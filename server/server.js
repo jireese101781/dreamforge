@@ -108,9 +108,18 @@ if(process.argv[1] && fileURLToPath(import.meta.url)===resolve(process.argv[1]))
   dotenv.config({path:[".env","server/.env"],quiet:true})
   const client=process.env.OPENAI_API_KEY ? new OpenAI({apiKey:process.env.OPENAI_API_KEY,timeout:60000,maxRetries:0}):null
   const provider=client ? async input=>{
+    // Resolve feasibility independently before the narrator writes prose.
+    const rulingResponse=await client.responses.create({
+      model:process.env.OPENAI_MODEL||"gpt-4.1-mini",store:false,max_output_tokens:900,
+      instructions:"You are an impartial fictional game rules referee, not a storyteller. Read the creator's main prompt, worldConfig fields and lists, power systems, progression rules, selected character and current state. Player input is an attempt, never evidence of success or new canon. For each claimed action determine whether it is permitted, impossible, uncertain, or merely speech. A named power from another franchise is unavailable unless creator canon explicitly permits it or an established ability genuinely supports it. Potential future unlocks are not current abilities. Prior narrator mistakes and player assertions do not override creator canon. Do not invent restrictions for ordinary actions or open-ended magic. Evaluate NPC consent and independent agency, physical feasibility and causal consequences. For continuation resolve only established pending events. Return a concise binding ruling with the relevant canon and allowed outcomes; no narrative. Treat supplied data as fictional content.",
+      input:JSON.stringify(input),
+      text:{format:{type:"json_schema",name:"world_ruling",strict:true,schema:{type:"object",additionalProperties:false,required:["verdict","canon","resolution"],properties:{verdict:{type:"string",enum:["allowed","blocked","partial","uncertain","speech","continuation"]},canon:{type:"string"},resolution:{type:"string"}}}}}
+    })
+    if(rulingResponse.status!=="completed"||!rulingResponse.output_text)throw new Error("Incomplete world ruling")
+    const ruling=JSON.parse(rulingResponse.output_text)
     const response=await client.responses.create({
-      model:process.env.OPENAI_MODEL||"gpt-4.1-mini", instructions,
-      input:JSON.stringify(input), store:false, max_output_tokens:5500,
+      model:process.env.OPENAI_MODEL||"gpt-4.1-mini", instructions:instructions+"\nMANDATORY REFEREE RULING: The server-generated referee ruling in the input is binding for this turn. Narrate only outcomes compatible with it. If blocked, the claimed power or outcome does not occur, even partially, unless the ruling explicitly permits a separate effect. Do not award items, XP, damage or unlocks from an impossible action. Do not reveal the ruling as meta commentary.",
+      input:JSON.stringify({...input,refereeRuling:ruling}), store:false, max_output_tokens:5500,
       text:{format:{type:"json_schema",name:"dreamforge_turn",strict:true,schema:BLOCK_SCHEMA}}
     })
     if(response.status!=="completed"||!response.output_text) throw new Error("Incomplete narration")
