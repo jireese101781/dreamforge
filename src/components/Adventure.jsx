@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import "./Adventure.css"
 import ForgeIcon from "./ForgeIcon"
+import { readTurnState } from "../game/storyTurn"
 import { readWorldConfig } from "../game/worldConfig"
 
 function readAdventureState(storyId, characterId) {
@@ -20,66 +21,33 @@ function Portrait({ character, className = "" }) {
     : <span className={`df-portrait df-portrait-fallback ${className}`} aria-hidden="true">{character.name?.trim().slice(0, 1).toUpperCase() || "?"}</span>
 }
 
-function HealthMeter({ state }) {
-  const health = state?.health
-  const max = state?.maxHealth
-  const percent = Number.isFinite(health) && max > 0 ? Math.min(100, Math.max(0, health / max * 100)) : null
-  return (
-    <div className="df-health">
-      <div className="df-health-label"><span>Health</span><strong>{percent === null ? "—" : `${health} / ${max}`}</strong></div>
-      {percent !== null && (
-        <div className="df-health-track" role="meter" aria-label="Health" aria-valuemin={0} aria-valuemax={max} aria-valuenow={Math.min(max, Math.max(0, health))}>
-          <div style={{ width: `${percent}%` }} className={percent <= 25 ? "df-health-low" : ""} />
-        </div>
-      )}
-    </div>
-  )
+function HudMeter({label,icon,value,max,kind}) {
+  const percent=Math.max(0,Math.min(100,Number(value||0)/Math.max(1,Number(max)||1)*100))
+  return <div className={"df-hud-meter "+kind}><div className="df-hud-label"><ForgeIcon name={icon}/><span>{label}</span><strong>{value ?? 0} / {max}</strong></div><div className="df-hud-track" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={Number(max)||1} aria-valuenow={Number(value)||0}><div style={{width:percent+"%"}}/></div></div>
 }
-
-function AdventureDossier({ character, state, expanded, systems }) {
-  const items = Array.isArray(state?.inventory) ? state.inventory : []
-  const stats = state?.stats && typeof state.stats === "object" && !Array.isArray(state.stats) ? Object.entries(state.stats).filter(([, value]) => typeof value === "number" || typeof value === "string") : []
-  return (
-    <aside id="adventure-dossier" className={`df-adventure-dossier${expanded ? " is-expanded" : ""}`} aria-label="Character and adventure status">
-      <section className="df-dossier-character">
-        <Portrait character={character} />
-        <div className="df-dossier-identity">
-          <span className="df-adventure-label">Your character</span>
-          <h2>{character.name}</h2>
-          {(character.age || character.gender) && <p>{[character.age && `Age ${character.age}`, character.gender].filter(Boolean).join(" · ")}</p>}
-        </div>
-      </section>
-      <section className="df-dossier-section">
-        {systems.health && <HealthMeter state={state} />}
-        <div className="df-status-grid">
-          <div><span>Location</span><strong>{state?.location || "—"}</strong></div>
-
-        </div>
-      </section>
-      {systems.inventory && <section className="df-dossier-section">
-        <div className="df-dossier-heading"><h3>Inventory</h3><span>{items.length} items</span></div>
-        {items.length ? <ul className="df-inventory">{items.map((item, index) => <li key={index}>{typeof item === "object" && item !== null ? String(item.name ?? "Item") : String(item)}</li>)}</ul> : <p className="df-dossier-muted">Your inventory is empty.</p>}
-      </section>}
-      {(systems.stats || systems.mana || systems.progression || systems.relationships) && stats.length > 0 && (
-        <section className="df-dossier-section">
-          <div className="df-dossier-heading"><h3>Stats</h3></div>
-          <dl className="df-custom-stats">{stats.map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
-        </section>
-      )}
-      {systems.simulation && <section className="df-dossier-section"><div className="df-dossier-heading"><h3>World time</h3></div><p className="df-dossier-muted">{state?.minutes || 0} minutes elapsed</p></section>}
-      {systems.quests && <section className="df-dossier-section"><div className="df-dossier-heading"><h3>Completed quests</h3></div>{state?.completedQuests?.length ? <ul className="df-inventory">{state.completedQuests.map(name=><li key={name}>{name}</li>)}</ul>:<p className="df-dossier-muted">No completed quests yet.</p>}</section>}
-      {(character.abilities || character.personality || character.appearance) && (
-        <section className="df-dossier-section">
-          <details className="df-profile-details">
-            <summary>Character details</summary>
-            {character.abilities && <div><h4>Abilities</h4><p>{character.abilities}</p></div>}
-            {character.personality && <div><h4>Personality</h4><p>{character.personality}</p></div>}
-            {character.appearance && <div><h4>Appearance</h4><p>{character.appearance}</p></div>}
-          </details>
-        </section>
-      )}
-    </aside>
-  )
+const panelNames={inventory:"Inventory",stats:"Character stats",simulation:"World time",quests:"Quests",relationships:"Relationships",profile:"Character",combat:"Combat",commands:"Commands",endings:"Adventure status",npcs:"World characters",media:"Scene media",multiplayer:"Multiplayer",mana:"Mana",progression:"Progression"}
+function GamePanel({kind,state,config,character,story,onClose}) {
+  const {fields,lists}=config
+  const stats=Object.entries(state.stats||{})
+  const items=Object.entries((state.inventory||[]).reduce((a,x)=>(a[x]=(a[x]||0)+1,a),Object.create(null)))
+  const rows=(entries,empty="Nothing recorded yet.")=>entries.length?<dl className="df-game-panel-rows">{entries.map(([k,v],i)=><div key={i}><dt>{k}</dt><dd>{String(v)}</dd></div>)}</dl>:<p>{empty}</p>
+  const named=(list,empty)=>rows(list.map(x=>[x.name||"Unnamed",x.description||x.details||""]),empty)
+  return <section className="df-game-panel" aria-label={panelNames[kind]}><header><ForgeIcon name={kind}/><h3>{panelNames[kind]}</h3><button type="button" onClick={onClose} aria-label="Close panel">×</button></header>
+  {kind==="inventory"&&rows(items,"Your inventory is empty.")}
+  {kind==="stats"&&rows(stats.filter(([k])=>!["Mana","Level","XP"].includes(k)&&!k.startsWith("Relationship: ")))}
+  {kind==="relationships"&&rows(stats.filter(([k])=>k.startsWith("Relationship: ")).map(([k,v])=>[k.slice(14),v]))}
+  {kind==="simulation"&&rows([["Location",state.location],["Starting date",fields.dateStart||"Not specified"],["Starting time",fields.timeStart||"Not specified"],["Elapsed",Math.floor((state.minutes||0)/1440)+"d "+Math.floor((state.minutes||0)%1440/60)+"h "+(state.minutes||0)%60+"m"]])}
+  {kind==="quests"&&rows([...lists.quests.map(q=>[q.name,(state.completedQuests||[]).includes(q.name)?"Completed":"Not completed"]),...(state.completedQuests||[]).filter(n=>!lists.quests.some(q=>q.name===n)).map(n=>[n,"Completed"])],"No quests configured.")}
+  {kind==="profile"&&<><div className="df-panel-profile"><Portrait character={character}/><strong>{character.name}</strong></div>{rows([["Location",state.location],...["age","gender","abilities","personality","appearance"].filter(k=>character[k]).map(k=>[k,character[k]])])}</>}
+  {kind==="combat"&&rows([["Rules",fields.combatRules||"World-defined"],["Defeat",fields.deathRule]])}
+  {kind==="commands"&&named(lists.commands,"No commands configured.")}
+  {kind==="npcs"&&rows(lists.npcs.filter(n=>n.name&&state.discovered?.includes(n.name)).map(n=>[n.name,"Encountered"]),"No characters recorded as discovered.")}
+  {kind==="media"&&<p>{(story.media||[]).length} scene assets configured. Images appear when their story triggers are met.</p>}
+  {kind==="endings"&&<p>{state.ending||"Adventure ongoing."}</p>}
+  {kind==="multiplayer"&&rows([["Mode",fields.multiplayerMode],["Player limit",fields.maxPlayers],["Session","Local adventure"]])}
+  {kind==="mana"&&rows([["Mana",state.stats?.Mana??0],["Maximum",fields.manaMax]])}
+  {kind==="progression"&&rows([["Level",state.stats?.Level??1],["XP",state.stats?.XP??0],["Maximum level",fields.levelMax]])}
+  </section>
 }
 
 export function PrologueScreen({ story, character, onBegin, onBack }) {
@@ -140,7 +108,7 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
   const [menu,setMenu]=useState(null)
   const [editing,setEditing]=useState(null)
   const [draft,setDraft]=useState("")
-  const [dossierOpen, setDossierOpen] = useState(() => typeof window !== "undefined" && window.innerWidth > 900)
+  const [gamePanel,setGamePanel]=useState(null)
   const [suggestOpen,setSuggestOpen]=useState(false)
   const [suggestions,setSuggestions]=useState([])
   const [suggestStatus,setSuggestStatus]=useState("")
@@ -151,8 +119,9 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
   const transcript = useRef(null)
   const inputRef = useRef(null)
   const pinnedToEnd = useRef(true)
-  const state = readAdventureState(story.id, character.id)
-  const {systems} = readWorldConfig(story)
+  const state = readTurnState(story,readAdventureState(story.id, character.id))
+  const config = readWorldConfig(story)
+  const {systems,fields} = config
   const ended = (systems.endings && !!state?.ending) || (systems.health && readWorldConfig(story).fields.deathRule==="permadeath" && state?.health===0)
   const canSend = !busy && !ended && coins > 0 && input.trim().length > 0
 
@@ -248,16 +217,15 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
         </div>
         <div className="df-adventure-controls">
           <span className="df-game-coins" title="One coin per action" aria-label={`${coins} coins remaining`}><span className="df-currency-icon" aria-hidden="true"><ForgeIcon name="forge"/></span>{coins}</span>
-          <button className="df-dossier-toggle" title={dossierOpen?"Hide character panel":"Show character panel"} aria-label={dossierOpen?"Hide character panel":"Show character panel"} aria-controls="adventure-dossier" aria-expanded={dossierOpen} onClick={() => setDossierOpen(open => !open)}>{dossierOpen ? "▣ ›" : "‹ ▣"}</button>
           <button className="df-exit-button" disabled={busy} onClick={onExit}>Exit <span aria-hidden="true">↗</span></button>
         </div>
       </header>
-      <div className={`df-adventure-body${dossierOpen?"":" df-dossier-collapsed"}`}>
+      <div className="df-adventure-body df-rpg-body">
         <div className="df-adventure-reader">
+          {(systems.health||systems.mana||systems.progression)&&<div className="df-rpg-hud"><div>{systems.health&&<HudMeter label="Health" icon="health" value={state.health} max={state.maxHealth} kind="hp"/>}</div><div className="df-hud-level">{systems.progression&&<><strong>LEVEL {state.stats.Level??1}</strong><div className="df-hud-track"><div style={{width:(state.stats.XP||0)+"%"}}/></div><small>{state.stats.XP||0} / 100 XP</small></>}</div><div>{systems.mana&&<HudMeter label="Mana" icon="mana" value={state.stats.Mana} max={fields.manaMax} kind="mp"/>}</div></div>}
           <div className="df-reader-top">
             <h2>Adventure log</h2>
             <span className="df-storage-note">Saved on this device</span>
-            <span className="df-mobile-health">{systems.health && `HP ${state?.health ?? "—"}/${state?.maxHealth ?? "—"} · `}{state?.location || "Location not established yet"}</span>
           </div>
           <div ref={transcript} className="story-game-content df-adventure-log" role="log" aria-label="Adventure narration" tabIndex={0}>
             <div className="df-log-inner">
@@ -296,8 +264,9 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
             <div className="df-action-shortcuts df-tech-tools" aria-label="Chat tools">
               <button type="button" title="Format action" aria-label="Format action" disabled={busy||ended} onMouseDown={e=>e.preventDefault()} onClick={markAction}>✱</button>
               <button type="button" title="AI suggestions" aria-label="AI suggestions" aria-pressed={suggestOpen} disabled={busy||ended||mode!=="ai"} onClick={()=>setSuggestOpen(v=>!v)}>✦</button>
-              {systems.inventory&&<button type="button" title="Inventory" aria-label="Inventory" onClick={()=>setDossierOpen(true)}>▧</button>}
+              {["inventory","stats","simulation","quests","relationships","mana","progression","combat","npcs","media","commands","endings","multiplayer","profile"].filter(k=>k==="profile"||systems[k]).map(k=><button key={k} type="button" title={panelNames[k]} aria-label={panelNames[k]} aria-pressed={gamePanel===k} onClick={()=>setGamePanel(v=>v===k?null:k)}><ForgeIcon name={k}/></button>)}
             </div>
+            {gamePanel&&<GamePanel kind={gamePanel} state={state} config={config} character={character} story={story} onClose={()=>setGamePanel(null)}/>}
             <div className="story-input-area">
               <textarea ref={inputRef} onInput={e=>{e.currentTarget.style.height="auto";e.currentTarget.style.height=Math.min(e.currentTarget.scrollHeight,180)+"px"}} aria-label="Your action" maxLength={6000} disabled={busy||ended} value={input} onChange={event => setInput(event.target.value)} onKeyDown={handleKeyDown} placeholder="What do you do?" rows={1} />
               <button aria-label="Send action" onClick={()=>sendMessage()} disabled={!canSend||editing!==null}><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button>
@@ -310,7 +279,7 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
             {coins<=0&&<div role="status">No coins left.</div>}
           </div>
         </div>
-        <AdventureDossier character={character} state={state} expanded={dossierOpen} systems={systems} />
+
       </div>
     </main>
   )
