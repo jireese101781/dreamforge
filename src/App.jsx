@@ -1099,6 +1099,7 @@ function generateLocalStoryResponse(text, state) {
       const {systems,fields}=readWorldConfig(playingStory)
       if(systems.endings&&saved.state.ending) throw new Error("This adventure has reached its ending.")
       if(systems.health&&fields.deathRule==="permadeath"&&saved.state.health===0) throw new Error("This character's adventure has ended.")
+      const beforeState=JSON.parse(JSON.stringify(saved.state))
       let result
       if(mode==="local") {
         result=generateLocalStoryResponse(text,saved.state)
@@ -1125,12 +1126,30 @@ function generateLocalStoryResponse(text, state) {
       }
       // If another tab advanced the story while we waited, don't overwrite its save.
       if(loadTurnProgress().updatedAt!==saved.updatedAt) throw new Error("This adventure changed in another tab. Exit and reopen it before continuing.")
-      const updatedMessages=[...saved.messages,{id:crypto.randomUUID(),type:"player",text},{id:crypto.randomUUID(),type:"ai",text:result.narration,receipts:result.receipts,engine:mode}]
+      const updatedMessages=[...saved.messages,{id:crypto.randomUUID(),type:"player",text,beforeState},{id:crypto.randomUUID(),type:"ai",text:result.narration,receipts:result.receipts,engine:mode}]
       saveTurnProgress(updatedMessages,result.state,result.memory||"")
       setStoryMessages(updatedMessages)
       setCoins(current=>Math.max(0,current-1))
       return true
     } finally {turnLock.current=false}
+  }
+
+  function reviseStoryMessage(index, replacement) {
+    if(turnLock.current) throw new Error("Wait for the current turn to finish.")
+    const saved=loadTurnProgress()
+    const target=saved.messages[index]
+    if(!target || target.id!==storyMessages[index]?.id) throw new Error("Message changed. Reopen the adventure.")
+    const previous=saved.messages.slice(0,index)
+    const turnStart=target.type==="player"?target:previous[previous.length-1]
+    const checkpoint=turnStart?.beforeState
+    const state=checkpoint||initialWorldState(playingStory)
+    const warning="This rewrites the story from this message onward, removes later messages and clears AI memory. "+(checkpoint?"Gameplay state returns to before this turn.":"No older checkpoint exists; gameplay stats reset to initial values.")+" Continue?"
+    if(!window.confirm(warning)) return false
+    const next=replacement===null?previous:[...previous,{...target,text:replacement,receipts:[],edited:true}]
+    if(!next.length) throw new Error("Keep at least one message in the adventure.")
+    saveTurnProgress(next,state,"")
+    setStoryMessages(next)
+    return true
   }
 
   function exitStory() {
@@ -1240,6 +1259,7 @@ function generateLocalStoryResponse(text, state) {
           messages={storyMessages}
           coins={coins}
           onSend={sendStoryAction}
+          onRevise={reviseStoryMessage}
           onExit={exitStory}
         />
       )
