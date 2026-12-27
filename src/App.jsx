@@ -11,7 +11,7 @@ import MultiplayerPage from "./components/MultiplayerPage"
 import { initialWorldState, readWorldConfig, boundNumber } from "./game/worldConfig"
 import { readTurnState } from "./game/storyTurn"
 import { recallAdventure } from "./game/recall"
-import { AI_TURN_TIMEOUT_MS, prepareRecentHistory } from "./game/storyLimits"
+import { AI_TURN_TIMEOUT_MS, prepareRecentHistory, turnCoinCost, canAffordTurn } from "./game/storyLimits"
 import { finishAdvancedTurn } from "./game/advancedSystems"
 import "./obsidian.css"
 import "./holographic.css"
@@ -1109,8 +1109,10 @@ function generateLocalStoryResponse(text, state) {
   return {narration:response,state,receipts}
 }
 
-  async function sendStoryAction(text, mode, continuing=false) {
-    if (!playingStory || !playerCharacter || coins <= 0 || turnLock.current) return false
+  async function sendStoryAction(text, mode, continuing=false, narrationTier="basic") {
+    if (!playingStory || !playerCharacter || turnLock.current) return false
+    const coinCost=turnCoinCost(mode,narrationTier)
+    if(!canAffordTurn(coins,mode,narrationTier))throw new Error("You need "+coinCost+" coins for this response.")
     turnLock.current = true
     try {
       const saved=loadTurnProgress()
@@ -1131,10 +1133,11 @@ function generateLocalStoryResponse(text, state) {
         try {
           const response=await fetch("/api/story/turn",{
             method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,
-            body:JSON.stringify({story,character,state:saved.state,memory:saved.memory||"",messages:prepareRecentHistory(saved.messages),recall:systems.memory?recallAdventure(saved.messages,text,saved.state.location):[],action:continuing?"Continue the scene without any new player action.":text,continuing})
+            body:JSON.stringify({story,character,state:saved.state,memory:saved.memory||"",messages:prepareRecentHistory(saved.messages),recall:systems.memory?recallAdventure(saved.messages,text,saved.state.location):[],action:continuing?"Continue the scene without any new player action.":text,continuing,narrationTier})
           })
           const data=await response.json().catch(()=>null)
           if(!response.ok||!data?.state||typeof data.narration!=="string") throw new Error(data?.error||"AI server unavailable. Start npm run ai in a second terminal.")
+          if(data.narrationTier!==narrationTier||data.coinCost!==coinCost)throw new Error("Story server version mismatch. Restart npm run ai before trying again.")
           result=data
         } catch(error) {
           if(error.name==="AbortError") throw new Error("The narrator timed out. Your action was not saved.",{cause:error})
@@ -1144,10 +1147,10 @@ function generateLocalStoryResponse(text, state) {
       }
       // If another tab advanced the story while we waited, don't overwrite its save.
       if(loadTurnProgress().updatedAt!==saved.updatedAt) throw new Error("This adventure changed in another tab. Exit and reopen it before continuing.")
-      const updatedMessages=[...saved.messages,...(continuing?[]:[{id:crypto.randomUUID(),type:"player",text,beforeState}]),{id:crypto.randomUUID(),type:"ai",text:result.narration,receipts:result.receipts,engine:mode,...(continuing?{beforeState}:{})}]
+      const updatedMessages=[...saved.messages,...(continuing?[]:[{id:crypto.randomUUID(),type:"player",text,beforeState}]),{id:crypto.randomUUID(),type:"ai",text:result.narration,receipts:result.receipts,engine:mode,coinCost,...(mode==="ai"?{narrationTier}:{}),...(continuing?{beforeState}:{})}]
       saveTurnProgress(updatedMessages,result.state,result.memory||"")
       setStoryMessages(updatedMessages)
-      setCoins(current=>Math.max(0,current-1))
+      setCoins(current=>Math.max(0,current-coinCost))
       return true
     } finally {turnLock.current=false}
   }

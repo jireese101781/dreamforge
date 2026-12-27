@@ -5,7 +5,7 @@ import { GamePanel, PanelFrame } from "./AdventurePanels"
 import { panelNames } from "./adventurePanelNames"
 import { readTurnState } from "../game/storyTurn"
 import { readWorldConfig } from "../game/worldConfig"
-import { MAX_NARRATION_CHARS, prepareRecentHistory } from "../game/storyLimits"
+import { MAX_NARRATION_CHARS, prepareRecentHistory, NARRATION_TIERS, turnCoinCost, canAffordTurn } from "../game/storyLimits"
 
 function readAdventureState(storyId, characterId) {
   try {
@@ -92,6 +92,7 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
   const [suggestions,setSuggestions]=useState([])
   const [suggestStatus,setSuggestStatus]=useState("")
   const [mode,setMode] = useState("ai")
+  const [narrationTier,setNarrationTier] = useState("basic")
   const [busy,setBusy] = useState(false)
   const [error,setError] = useState("")
   const sendLock=useRef(false)
@@ -103,7 +104,9 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
   const config = readWorldConfig(story)
   const {systems,fields} = config
   const ended = (systems.endings && !!state?.ending) || (systems.health && readWorldConfig(story).fields.deathRule==="permadeath" && state?.health===0)
-  const canSend = !busy && !ended && coins > 0 && input.trim().length > 0
+  const coinCost=turnCoinCost(mode,narrationTier)
+  const affordable=canAffordTurn(coins,mode,narrationTier)
+  const canSend = !busy && !ended && affordable && input.trim().length > 0
 
   useEffect(() => {
     const element = transcript.current
@@ -164,12 +167,12 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
   },[gamePanel,suggestOpen])
 
   async function sendMessage(continuing=false) {
-    if (!(continuing ? !busy&&!ended&&coins>0&&mode==="ai" : canSend) || editing!==null || sendLock.current) return
+    if (!(continuing ? !busy&&!ended&&affordable&&mode==="ai" : canSend) || editing!==null || sendLock.current) return
     sendLock.current=true
     setBusy(true)
     setError("")
     try {
-      if (await onSend(continuing?"":input.trim(),mode,continuing) !== false) {
+      if (await onSend(continuing?"":input.trim(),mode,continuing,narrationTier) !== false) {
         if(!continuing)setInput("")
         setSuggestOpen(false)
         inputRef.current?.focus()
@@ -215,7 +218,7 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
           <div className="df-adventure-title"><h1>{story.title}</h1><span>{story.genre} · Playing as {character.name}</span></div>
         </div>
         <div className="df-adventure-controls">
-          <span className="df-game-coins" title="One coin per action" aria-label={`${coins} coins remaining`}><span className="df-currency-icon" aria-hidden="true"><ForgeIcon name="forge"/></span>{coins}</span>
+          <span className="df-game-coins" title={coinCost+" coins per response"} aria-label={`${coins} coins remaining`}><span className="df-currency-icon" aria-hidden="true"><ForgeIcon name="forge"/></span>{coins}</span>
           <button className="df-exit-button" disabled={busy} onClick={onExit}>Exit <span aria-hidden="true">↗</span></button>
         </div>
       </header>
@@ -255,7 +258,8 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
             <div className="df-engine-row">
               <label>Story engine <select aria-label="Story engine" value={mode} disabled={busy} onChange={e=>{setMode(e.target.value);setSuggestOpen(false);setError("")}}><option value="ai">AI narrator</option><option value="local">Offline test mode</option></select></label>
 
-              <button type="button" className="df-continue" disabled={busy||ended||coins<=0||editing!==null||mode!=="ai"} onClick={()=>sendMessage(true)}>Continue generating</button>
+              {mode==="ai"&&<div className="df-narration-tier"><label>Response length <select aria-label="Response length" value={narrationTier} disabled={busy||ended} onChange={e=>{setNarrationTier(e.target.value);setError("")}}>{Object.values(NARRATION_TIERS).map(option=><option key={option.id} value={option.id}>{option.label} · {option.coins} {option.coins===1?"coin":"coins"} ({option.min.toLocaleString("en-US")}–{option.max.toLocaleString("en-US")} chars)</option>)}</select></label></div>}
+              <button type="button" className="df-continue" disabled={busy||ended||!affordable||editing!==null||mode!=="ai"} onClick={()=>sendMessage(true)}>Continue generating</button>
             </div>
             {busy&&<div className="df-narrator-progress" role="status">✦ Dreamforge is weaving the next scene…</div>}
             {error&&<div className="df-turn-error" role="alert">{error}</div>}
@@ -265,16 +269,16 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
               <button type="button" title="AI suggestions" aria-label="AI suggestions" aria-pressed={suggestOpen} disabled={busy||ended||mode!=="ai"} aria-controls={suggestOpen?"df-suggestions-panel":undefined} onClick={e=>{panelTrigger.current=e.currentTarget;setGamePanel(null);setSuggestOpen(v=>!v)}}>✦</button>
               {["inventory","equipment","economy","stats","skills","simulation","worldEvents","quests","relationships","memory","mana","progression","combat","conditions","npcs","media","commands","endings","multiplayer","profile"].filter(k=>k==="profile"||systems[k]).map(k=><button key={k} type="button" title={panelNames[k]} aria-label={panelNames[k]} aria-pressed={gamePanel===k} aria-controls={gamePanel===k?"df-game-panel":undefined} onClick={e=>{panelTrigger.current=e.currentTarget;setSuggestOpen(false);setGamePanel(v=>v===k?null:k)}}><ForgeIcon name={k}/></button>)}
             </div>
-            {gamePanel&&<GamePanel kind={gamePanel} state={state} config={config} character={character} story={story} busy={busy||ended||coins<=0||mode!=="ai"} onAction={text=>{setInput(text);setGamePanel(null);inputRef.current?.focus()}} onClose={closePanel}/>}
+            {gamePanel&&<GamePanel kind={gamePanel} state={state} config={config} character={character} story={story} busy={busy||ended||!affordable||mode!=="ai"} onAction={text=>{setInput(text);setGamePanel(null);inputRef.current?.focus()}} onClose={closePanel}/>}
             <div className="story-input-area">
               <textarea ref={inputRef} onInput={e=>{e.currentTarget.style.height="auto";e.currentTarget.style.height=Math.min(e.currentTarget.scrollHeight,180)+"px"}} aria-label="Your action" maxLength={6000} disabled={busy||ended} value={input} onChange={event => setInput(event.target.value)} onKeyDown={handleKeyDown} placeholder="What do you do?" rows={1} />
-              <button aria-label="Send action" onClick={()=>sendMessage()} disabled={!canSend||editing!==null}><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button>
+              <button aria-label="Send action" title={"Send · "+coinCost+(coinCost===1?" coin":" coins")} onClick={()=>sendMessage()} disabled={!canSend||editing!==null}><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button>
             </div>
             {suggestOpen&&mode==="ai"&&!ended&&<PanelFrame kind="advanced" title="Possible responses" id="df-suggestions-panel" onClose={closePanel}>
               {suggestStatus&&<p className="df-panel-note" role="status">{suggestStatus}</p>}
               <div className="df-suggestion-options">{suggestions.map((option,i)=><button key={i} type="button" disabled={busy} onClick={()=>{setInput(option);setSuggestOpen(false);inputRef.current?.focus()}}><ForgeIcon name="advanced"/><span>{option}</span><span aria-hidden="true">↗</span></button>)}</div>
             </PanelFrame>}
-            {coins<=0&&<div role="status">No coins left.</div>}
+            {!affordable&&!ended&&<div className="df-turn-error" role="status">You need {coinCost} {coinCost===1?"coin":"coins"} for this response. Balance: {coins}. {mode==="ai"&&narrationTier!=="basic"&&"Choose a lower response tier to continue."}</div>}
           </div>
         </div>
 

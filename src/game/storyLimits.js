@@ -1,6 +1,22 @@
 // Shared limits keep long generated turns, editing, and recent history in sync.
 export const MIN_NARRATION_CHARS = 2000
+// Keep the older 24k limit for historical saves and message editing.
 export const MAX_NARRATION_CHARS = 24000
+export const NARRATION_TIERS = Object.freeze({
+  basic:Object.freeze({id:"basic",label:"Basic",coins:1,min:MIN_NARRATION_CHARS,max:10000,target:6000,outputTokens:8500}),
+  extended:Object.freeze({id:"extended",label:"Extended",coins:5,min:10000,max:15000,target:12500,outputTokens:11000}),
+  epic:Object.freeze({id:"epic",label:"Epic",coins:10,min:15000,max:20000,target:17500,outputTokens:14000})
+})
+export function getNarrationTier(id="basic") {
+  if(typeof id!=="string"||!Object.hasOwn(NARRATION_TIERS,id))throw new Error("Invalid narration tier.")
+  return NARRATION_TIERS[id]
+}
+export function turnCoinCost(mode,tier="basic") {
+  return mode==="local"?1:getNarrationTier(tier).coins
+}
+export function canAffordTurn(coins,mode,tier="basic") {
+  return Number.isFinite(coins)&&coins>=turnCoinCost(mode,tier)
+}
 export const AI_REQUEST_TIMEOUT_MS = 120000
 export const AI_TURN_TIMEOUT_MS = AI_REQUEST_TIMEOUT_MS * 3 + 15000
 

@@ -2,7 +2,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { createNarratorProvider, createApp } from "../server/server.js"
 import { initialWorldState } from "../src/game/worldConfig.js"
-import { MIN_NARRATION_CHARS } from "../src/game/storyLimits.js"
+import { MIN_NARRATION_CHARS, NARRATION_TIERS, getNarrationTier, turnCoinCost, canAffordTurn } from "../src/game/storyLimits.js"
 
 const story={title:"Ember Academy",worldConfig:{systems:{}}}
 const input={story,character:{name:"Ari"},action:"*I raise my hands and attempt a forbidden flame technique.* Where is the teacher? *I step back.*",continuing:false,state:initialWorldState(story)}
@@ -35,9 +35,8 @@ test("referee and narrator receive ordered action, failed technique, speech and 
   const result=await provider(input)
   assert.equal(requests.length,2)
   assert.equal(requests[1].max_output_tokens,8500)
-  assert.match(requests[1].instructions,/1,000–1,500 words/)
-  assert.match(requests[1].instructions,/1,500–2,200/)
-  assert.match(requests[1].instructions,/at least 2000 visible/)
+  assert.match(requests[1].instructions,/Mandatory minimum 2000 visible/)
+  assert.match(requests[1].instructions,/maximum 10000 rendered/)
   assert.equal(JSON.parse(requests[0].input).action,input.action)
   const passed=JSON.parse(requests[1].input).refereeRuling
   assert.deepEqual(passed.beats.map(x=>x.id),[1,2,3,4])
@@ -128,4 +127,59 @@ test("HTTP rejects a still-short expansion without returning state or advancing 
     assert.equal(body.state,undefined)
     assert.equal(requests.length,3)
   } finally {server.close()}
+})
+
+const withLength=length=>({...output,blocks:[{kind:"action",speaker:"",text:"x".repeat(length)}],coverage:ruling.beats.map((_,index)=>({beat:index+1,blocks:[1]}))})
+
+test("all three tiers expose the configured character windows and local coin prices",()=>{
+  assert.deepEqual(Object.values(NARRATION_TIERS).map(t=>[t.coins,t.min,t.max]),[[1,2000,10000],[5,10000,15000],[10,15000,20000]])
+  assert.equal(getNarrationTier().id,"basic")
+  assert.throws(()=>getNarrationTier("constructor"),/Invalid/)
+  for(const tier of Object.values(NARRATION_TIERS)){
+    assert.equal(turnCoinCost("ai",tier.id),tier.coins)
+    assert.equal(canAffordTurn(tier.coins-1,"ai",tier.id),false)
+    assert.equal(canAffordTurn(tier.coins,"ai",tier.id),true)
+    assert.equal(turnCoinCost("local",tier.id),1)
+  }
+})
+
+test("server enforces each selected range including the 20k Epic ceiling",async()=>{
+  for(const tier of Object.values(NARRATION_TIERS)){
+    const selected={...input,narrationTier:tier.id}
+    const {provider,requests}=mock(ruling,withLength(tier.min))
+    const result=await provider(selected)
+    assert.equal(requests.length,2)
+    assert.equal(result.narration.length,tier.min+2)
+    assert.match(requests[1].instructions,new RegExp("Mandatory minimum "+tier.min))
+    assert.match(requests[1].instructions,new RegExp("maximum "+tier.max))
+    assert.equal(requests[1].max_output_tokens,tier.outputTokens)
+    const short=mock(ruling,withLength(tier.min-1),withLength(tier.min))
+    await short.provider(selected)
+    assert.equal(short.requests.length,3)
+    const tooLong=mock(ruling,withLength(tier.max),withLength(tier.max))
+    await assert.rejects(tooLong.provider(selected),{code:"NARRATION_TOO_LONG"})
+    assert.equal(tooLong.requests.length,3)
+    const fixed=mock(ruling,withLength(tier.max),withLength(tier.max-2))
+    assert.equal((await fixed.provider(selected)).narration.length,tier.max)
+  }
+})
+
+test("HTTP passes tier selection and returns the matching coin cost, rejecting unknown tiers",async()=>{
+  let called=0,received
+  const server=createApp({provider:async data=>{called++;received=data;return {narration:"x".repeat(getNarrationTier(data.narrationTier).min),memory:"",events:[]}}}).listen(0,"127.0.0.1")
+  await new Promise(resolve=>server.once("listening",resolve))
+  try {
+    const call=narrationTier=>fetch("http://127.0.0.1:"+server.address().port+"/api/story/turn",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({...input,narrationTier})})
+    for(const tier of Object.values(NARRATION_TIERS)){
+      const response=await call(tier.id)
+      assert.equal(response.status,200)
+      const body=await response.json()
+      assert.equal(received.narrationTier,tier.id)
+      assert.equal(body.narrationTier,tier.id)
+      assert.equal(body.coinCost,tier.coins)
+    }
+    const invalid=await call("free_epic")
+    assert.equal(invalid.status,400)
+    assert.equal(called,3)
+  }finally{server.close()}
 })

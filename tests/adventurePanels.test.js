@@ -43,6 +43,10 @@ test("every adventure panel renders with empty and populated data", async () => 
     assert.match(render("memory",state),/Entered town/)
     const game=(s)=>renderToStaticMarkup(React.createElement(StoryGame,{story:s,character,messages:[],coins:50,onSend(){},onExit(){}}))
     const enabled=game(story),disabled=game({id:2,title:"Minimal",worldConfig:{systems:{}}})
+    assert.match(enabled,/aria-label="Response length"/)
+    assert.match(enabled,/Basic · 1 coin/)
+    assert.match(enabled,/Extended · 5 coins/)
+    assert.match(enabled,/Epic · 10 coins/)
     for(const [key,title] of Object.entries(panelNames)){
       assert.ok(enabled.includes('aria-label="'+title+'"'),key)
       if(key!=="profile")assert.ok(!disabled.includes('aria-label="'+title+'"'),key)
