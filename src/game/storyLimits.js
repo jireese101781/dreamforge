@@ -1,7 +1,8 @@
 // Shared limits keep long generated turns, editing, and recent history in sync.
+export const MIN_NARRATION_CHARS = 2000
 export const MAX_NARRATION_CHARS = 24000
 export const AI_REQUEST_TIMEOUT_MS = 120000
-export const AI_TURN_TIMEOUT_MS = AI_REQUEST_TIMEOUT_MS * 2 + 15000
+export const AI_TURN_TIMEOUT_MS = AI_REQUEST_TIMEOUT_MS * 3 + 15000
 
 function shorten(text,limit) {
   const value=String(text||"")

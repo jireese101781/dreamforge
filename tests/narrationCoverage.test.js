@@ -2,6 +2,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { createNarratorProvider, createApp } from "../server/server.js"
 import { initialWorldState } from "../src/game/worldConfig.js"
+import { MIN_NARRATION_CHARS } from "../src/game/storyLimits.js"
 
 const story={title:"Ember Academy",worldConfig:{systems:{}}}
 const input={story,character:{name:"Ari"},action:"*I raise my hands and attempt a forbidden flame technique.* Where is the teacher? *I step back.*",continuing:false,state:initialWorldState(story)}
@@ -17,11 +18,14 @@ const output={blocks:[
   {kind:"action",speaker:"",text:"You step back, leaving space between you and Ren."}
 ],coverage:[{beat:1,blocks:[1]},{beat:2,blocks:[1]},{beat:3,blocks:[2]},{beat:4,blocks:[3]}],memory:"Ren witnessed the failed attempt.",events:[]}
 
-function mock(rulingResult=ruling,narrationResult=output){
+// Synthetic text only exercises character-count boundaries; real prose quality is a live-model concern.
+const longOutput={...output,blocks:[{...output.blocks[0],text:output.blocks[0].text+" "+("The courtyard remains quiet as the observer watches. ".repeat(45)).trim()},...output.blocks.slice(1)]}
+
+function mock(rulingResult=ruling,narrationResult=longOutput,expansionResult=narrationResult){
   const requests=[]
   const client={responses:{create:async args=>{
     requests.push(args)
-    return {status:"completed",output_text:JSON.stringify(requests.length===1?rulingResult:narrationResult)}
+    return {status:"completed",output_text:JSON.stringify(requests.length===1?rulingResult:requests.length===2?narrationResult:expansionResult)}
   }}}
   return {provider:createNarratorProvider(client,"test-model"),requests}
 }
@@ -33,6 +37,7 @@ test("referee and narrator receive ordered action, failed technique, speech and 
   assert.equal(requests[1].max_output_tokens,8500)
   assert.match(requests[1].instructions,/1,000–1,500 words/)
   assert.match(requests[1].instructions,/1,500–2,200/)
+  assert.match(requests[1].instructions,/at least 2000 visible/)
   assert.equal(JSON.parse(requests[0].input).action,input.action)
   const passed=JSON.parse(requests[1].input).refereeRuling
   assert.deepEqual(passed.beats.map(x=>x.id),[1,2,3,4])
@@ -65,7 +70,7 @@ test("player dialogue cannot be used as the sole coverage of a speech beat",asyn
 
 test("continuation requires no new player beats and returns normal narration",async()=>{
   const continuation={...input,continuing:true,action:"Continue the story."}
-  const {provider}=mock({canon:"Ren is nearby.",resolution:"Ren speaks.",beats:[]},{...output,blocks:[output.blocks[1]],coverage:[]})
+  const {provider}=mock({canon:"Ren is nearby.",resolution:"Ren speaks.",beats:[]},{...output,blocks:[longOutput.blocks[0],output.blocks[1]],coverage:[]})
   assert.match((await provider(continuation)).narration,/Ren/)
   await assert.rejects(mock().provider(continuation),/unexpected referee beats/)
 })
@@ -80,5 +85,47 @@ test("HTTP returns a clear retry message for omitted beats without returning sta
     const body=await response.json()
     assert.match(body.error,/missed part of your action/)
     assert.equal(body.state,undefined)
+  } finally {server.close()}
+})
+
+test("short draft expands once without changing the first turn's memory or events",async()=>{
+  const draft={...output,events:[{type:"location",target:"Courtyard",amount:0,reason:"Observed surroundings"}]}
+  const {provider,requests}=mock(ruling,draft,{...longOutput,events:[],memory:"Do not use this expansion memory"})
+  const result=await provider(input)
+  assert.equal(requests.length,3)
+  assert.equal(requests[2].text.format.name,"dreamforge_expansion")
+  assert.deepEqual(requests[2].text.format.schema.required,["blocks","coverage"])
+  assert.equal(JSON.parse(requests[2].input).shortDraft.includes("no flame"),true)
+  assert.deepEqual(result.events,draft.events)
+  assert.equal(result.memory,draft.memory)
+  assert.ok(result.narration.length>=MIN_NARRATION_CHARS)
+  assert.equal(result.coverage,undefined)
+})
+
+test("speaker labels, discarded player lines and repeated whitespace do not satisfy the minimum",async()=>{
+  const padded={...output,blocks:[...output.blocks.slice(0,2),{...output.blocks[2],text:"You step back."+ " ".repeat(4000)+" The observer stands still."},{kind:"dialogue",speaker:"Ari",text:"X".repeat(3000)},{kind:"dialogue",speaker:"N".repeat(3000),text:"Hello."}]}
+  const {provider,requests}=mock(ruling,padded,output)
+  await assert.rejects(provider(input),{code:"NARRATION_TOO_SHORT"})
+  assert.equal(requests.length,3)
+})
+
+test("exact 2000-character narration passes without additional request",async()=>{
+  const boundary={...output,blocks:[{kind:"action",speaker:"",text:"x".repeat(MIN_NARRATION_CHARS)}],coverage:ruling.beats.map((_,index)=>({beat:index+1,blocks:[1]}))}
+  const {provider,requests}=mock(ruling,boundary)
+  await provider(input)
+  assert.equal(requests.length,2)
+})
+
+test("HTTP rejects a still-short expansion without returning state or advancing the turn",async()=>{
+  const {provider,requests}=mock(ruling,output,output)
+  const server=createApp({provider}).listen(0,"127.0.0.1")
+  await new Promise(resolve=>server.once("listening",resolve))
+  try {
+    const response=await fetch("http://127.0.0.1:"+server.address().port+"/api/story/turn",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(input)})
+    assert.equal(response.status,502)
+    const body=await response.json()
+    assert.match(body.error,/2,000-character minimum/)
+    assert.equal(body.state,undefined)
+    assert.equal(requests.length,3)
   } finally {server.close()}
 })

@@ -28,7 +28,7 @@ test("recent history preserves complete latest scene and both ends of older long
   assert.equal(history[0].beforeState,undefined)
   assert.equal(messages[0].text,older)
   assert.deepEqual(prepareRecentHistory(history),history)
-  assert.ok(AI_TURN_TIMEOUT_MS>2*AI_REQUEST_TIMEOUT_MS)
+  assert.ok(AI_TURN_TIMEOUT_MS>3*AI_REQUEST_TIMEOUT_MS)
 })
 
 test("HTTP narrator gets complete latest long passage and retains older decision point",async()=>{
