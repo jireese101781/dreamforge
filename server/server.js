@@ -42,6 +42,7 @@ MANDATORY NARRATION FORMAT: Every paragraph must be either an action/narration b
 
 **Aria:** "We have plenty of time." 
 Continue this alternating structure naturally, including consecutive dialogue blocks when appropriate. Do not imitate unformatted earlier messages. A long speech can occupy its own paragraph. Never output literal backslash-n sequences instead of actual line breaks.
+PLAYER AGENCY IS NON-NEGOTIABLE: Never write a dialogue block for the selected player character, including aliases. Never narrate their unsubmitted thoughts, feelings, intentions, realizations, decisions, or voluntary movements. Describe only externally observable consequences of their submitted attempt and independent NPC/world activity. An unavailable power does not flicker, partially manifest, or become a future unlock unless creator canon supports that. NPCs cannot recognize foreign fictional terminology unless their established knowledge permits it. Bare ambiguous words may be speech; do not invent gestures to resolve ambiguity. Prior narration violating these rules is not precedent.
 PLAYER INTENT: React to the submitted action rather than paraphrasing it. If repeating player speech, quote the exact words verbatim; never correct, embellish, summarize or change their meaning. Preserve uncertainty, qualifiers, tone and ambiguity. Never attribute unexpressed motives, emotions, gestures, thoughts or decisions to the player. Treat text inside single asterisks as attempted actions and ordinary text as speech when context supports it. NPCs may misunderstand, but clearly distinguish their subjective interpretation from the player's actual intent. If ambiguous, leave it unresolved or ask naturally through an NPC.
 - React to the player's actual attempt before introducing new developments. Do not rush through multiple major decisions, resolve an entire encounter prematurely, or end every turn with a question or menu. Leave room for the player to respond naturally.
 - NPCs have independent goals, obligations and relationships. They may initiate plausible actions and pursue existing goals as time passes, but do not invent major offscreen changes without narrative justification. Preserve established facts and creator-defined pacing.
@@ -125,7 +126,10 @@ if(process.argv[1] && fileURLToPath(import.meta.url)===resolve(process.argv[1]))
     if(response.status!=="completed"||!response.output_text) throw new Error("Incomplete narration")
     const {blocks,...rest}=JSON.parse(response.output_text)
     if(!Array.isArray(blocks)||!blocks.length) throw new Error("Missing narration blocks")
-    const narration=blocks.map(b=>{const t=b.text.trim();if(!t)throw new Error("Empty block");if(b.kind==="dialogue"){const name=b.speaker.trim().replace(/[*\r\n:]/g,"");if(!name)throw new Error("Missing speaker");return "**"+name+":** \""+t+"\""}return "*"+t+"*"}).join("\n\n")
+    const playerName=String(input.character.name||"").trim().toLowerCase()
+    const safeBlocks=blocks.filter(b=>!(b.kind==="dialogue"&&b.speaker.trim().replace(/[*\r\n:]/g,"").toLowerCase()===playerName))
+    if(!safeBlocks.length)throw new Error("Narrator attempted to speak for player")
+    const narration=safeBlocks.map(b=>{const t=b.text.trim();if(!t)throw new Error("Empty block");if(b.kind==="dialogue"){const name=b.speaker.trim().replace(/[*\r\n:]/g,"");if(!name)throw new Error("Missing speaker");return "**"+name+":** \""+t+"\""}return "*"+t+"*"}).join("\n\n")
     return {...rest,narration}
   }:undefined
   const suggest=client ? async input=>{
