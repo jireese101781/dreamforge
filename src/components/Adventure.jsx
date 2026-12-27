@@ -53,7 +53,7 @@ function AdventureDossier({ character, state, expanded, systems }) {
         {systems.health && <HealthMeter state={state} />}
         <div className="df-status-grid">
           <div><span>Location</span><strong>{state?.location || "—"}</strong></div>
-          <div><span>Turn</span><strong>{state?.turn ?? "—"}</strong></div>
+
         </div>
       </section>
       {systems.inventory && <section className="df-dossier-section">
@@ -257,7 +257,7 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
           <div className="df-reader-top">
             <h2>Adventure log</h2>
             <span className="df-storage-note">Saved on this device</span>
-            <span className="df-mobile-health">{systems.health && `HP ${state?.health ?? "—"}/${state?.maxHealth ?? "—"} · `}Turn {state?.turn ?? "—"}</span>
+            <span className="df-mobile-health">{systems.health && `HP ${state?.health ?? "—"}/${state?.maxHealth ?? "—"} · `}{state?.location || "Location not established yet"}</span>
           </div>
           <div ref={transcript} className="story-game-content df-adventure-log" role="log" aria-label="Adventure narration" tabIndex={0}>
             <div className="df-log-inner">
