@@ -1,3 +1,5 @@
+import {useState,useEffect} from "react"
+import {HistoryList,readProfile} from "./WorldHub"
 import ForgeIcon from "./ForgeIcon"
 
 const links = [
@@ -6,10 +8,14 @@ const links = [
   ["multiplayer", "Multiplayer"],
   ["characters", "Characters"],
   ["library", "Library"],
+  ["worlds","Worlds"],
+  ["favorites","Favorites"],
   ["settings", "Settings"]
 ]
 
-function BottomNav({ onNavigate, currentPage }) {
+function BottomNav({ onNavigate, currentPage,stories=[],onPlay }) {
+  const [profile,setProfile]=useState(readProfile)
+  useEffect(()=>{const fn=()=>setProfile(readProfile());window.addEventListener("dreamforge-change",fn);return()=>window.removeEventListener("dreamforge-change",fn)},[])
   const activePage = currentPage === "category" ? "categories" : currentPage
   return (
     <nav className="df-nav" aria-label="Main navigation">
@@ -23,6 +29,8 @@ function BottomNav({ onNavigate, currentPage }) {
           </button>
         ))}
       </div>
+      <section className="df-nav-history"><h3>History</h3><HistoryList stories={stories} onPlay={onPlay} compact/></section>
+      <button className="df-nav-profile" onClick={()=>onNavigate("profile")}>{profile.avatar?<img src={profile.avatar} alt=""/>:<span>✦</span>}<strong>{profile.name||"Player"}</strong><span>›</span></button>
     </nav>
   )
 }
