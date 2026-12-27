@@ -179,3 +179,13 @@
 .df-adventure .ai-message .message-text strong {color:#fff;font-weight:700;}
 .df-adventure .df-composer {background:linear-gradient(135deg,#171326,#211735);box-shadow:0 -8px 32px #08061133;}
 @media(max-width:600px){.df-suggestion-grid {grid-template-columns:1fr;max-height:150px;overflow:auto;}}
+
+.df-adventure .story-message {position:relative;}
+.df-adventure .player-message {background:linear-gradient(135deg,#8b5cf619,#21182f55)!important;border:1px solid #a78bfa55!important;box-shadow:inset 0 0 16px #a78bfa0b,0 3px 18px #09061133;backdrop-filter:blur(10px);}
+.df-adventure .story-input-area {background:#17122555!important;border:1px solid #a78bfa88!important;box-shadow:0 0 14px #8b5cf633,inset 0 0 12px #a78bfa0c;backdrop-filter:blur(12px);}
+.df-adventure .story-input-area textarea {background:transparent!important;}
+.df-message-tools {display:flex;justify-content:flex-end;position:relative;margin-top:4px;}
+.df-message-tools button,.df-message-editor button {background:#241a3c99;color:#d9c5ff;border:1px solid #a78bfa55;border-radius:7px;padding:4px 10px;cursor:pointer;}
+.df-message-menu {position:absolute;right:0;top:100%;z-index:5;display:grid;min-width:100px;padding:5px;gap:4px;background:#20182f;border:1px solid #a78bfa66;border-radius:9px;box-shadow:0 8px 24px #0006;}
+.df-message-editor textarea {display:block;width:100%;box-sizing:border-box;min-height:150px;background:#161020;color:#f5efff;border:1px solid #a78bfa77;border-radius:8px;padding:10px;margin-bottom:8px;}
+.df-message-editor button {margin-right:8px;}
