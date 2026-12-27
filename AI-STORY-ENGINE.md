@@ -16,3 +16,9 @@ AI proposes structured actions; the server commits only supported changes to ena
 Checks: `npm test` for mocked server/reducer tests; `npm run build` for the production frontend.
 
 See [Advanced world systems](ADVANCED-WORLD-SYSTEMS.md) for the new modules and limits.
+
+## Narration fidelity
+
+The AI referee now returns ordered rulings for each meaningful part of the submitted message (including speech, failed attempts and dependent actions). The narrator depicts the submitted actions and their immediate observable consequences in scene, with appropriate cinematic detail for important techniques, while respecting resource limits, character knowledge, player agency and creator canon. Failed or unavailable powers are narrated as attempts, not granted effects. Speech is responded to rather than silently skipped. The narrator also supplies an internal beat-to-block coverage map; the server validates its references and rejects incomplete maps before committing a turn. This is a structural check, not a guarantee that AI prose is semantically perfect.
+
+This uses the same two AI requests per turn, with a larger referee output allowance for complex messages. No separate AI service or model configuration changes are required. Longer detailed responses and rulings can use more API tokens.
