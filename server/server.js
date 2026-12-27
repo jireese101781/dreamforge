@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url"
 import { resolve } from "node:path"
 import { applyStoryTurn, readTurnState, TURN_SCHEMA } from "../src/game/storyTurn.js"
 import { readWorldConfig } from "../src/game/worldConfig.js"
-import { AI_REQUEST_TIMEOUT_MS, getNarrationTier, prepareRecentHistory } from "../src/game/storyLimits.js"
+import { AI_REQUEST_TIMEOUT_MS, STORY_API_PROTOCOL, NARRATION_TIERS, getNarrationTier, prepareRecentHistory } from "../src/game/storyLimits.js"
 
 const turnProperties=Object.fromEntries(Object.entries(TURN_SCHEMA.properties).filter(([key])=>key!=="narration"))
 const BLOCK_SCHEMA={...TURN_SCHEMA,required:["blocks","coverage","memory","events"],properties:{...turnProperties,coverage:{type:"array",items:{type:"object",additionalProperties:false,required:["beat","blocks"],properties:{beat:{type:"integer"},blocks:{type:"array",items:{type:"integer"}}}}},blocks:{type:"array",items:{type:"object",additionalProperties:false,required:["kind","speaker","text"],properties:{kind:{type:"string",enum:["action","dialogue"]},speaker:{type:"string"},text:{type:"string"}}}}}}
@@ -100,7 +100,11 @@ export function createApp({provider,suggest}={}) {
     if(origin && !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return res.status(403).json({error:"Local app requests only."})
     next()
   })
-  app.get("/api/health",(_req,res)=>res.json({success:true,configured:!!provider,message:"Dreamforge story server is running."}))
+  app.get("/api/health",(_req,res)=>res.set("Cache-Control","no-store").json({
+    success:true,configured:!!provider,protocol:STORY_API_PROTOCOL,
+    narrationTiers:Object.values(NARRATION_TIERS).map(({id,coins,min,max})=>({id,coins,min,max})),
+    message:"Dreamforge story server is running."
+  }))
   app.post("/api/story/suggestions",async(req,res)=>{
     if(!suggest) return res.status(503).json({error:"AI suggestions unavailable."})
     try {
@@ -119,7 +123,7 @@ export function createApp({provider,suggest}={}) {
       let result
       try { result=applyStoryTurn(input.story,input.state,proposal) }
       catch { return res.status(422).json({error:"The narrator proposed invalid gameplay changes. Nothing was saved. Try sending your action again."}) }
-      return res.json({...result,narrationTier:input.narrationTier,coinCost:getNarrationTier(input.narrationTier).coins})
+      return res.json({...result,protocol:STORY_API_PROTOCOL,narrationTier:input.narrationTier,coinCost:getNarrationTier(input.narrationTier).coins})
     } catch(error) {
       console.error("Dreamforge generation failed:",error?.status||error?.name||"Unknown error")
       const message=error?.code==="NARRATION_TOO_SHORT"?"The narrator could not reach the "+getNarrationTier(input.narrationTier).min.toLocaleString("en-US")+"-character minimum. Nothing was saved. Try sending your action again.":error?.code==="NARRATION_TOO_LONG"?"The narrator exceeded the "+getNarrationTier(input.narrationTier).max.toLocaleString("en-US")+"-character limit. Nothing was saved. Try sending your action again.":error?.code==="NARRATION_COVERAGE"?"The narrator missed part of your action. Nothing was saved. Try sending it again.":error?.status===401?"OpenAI rejected the API key. Check the server .env file.":error?.status===429?"OpenAI rate or credit limit reached. Check your API account.":"The narrator could not respond. Your adventure is unchanged. Try again."
@@ -232,5 +236,10 @@ if(process.argv[1] && fileURLToPath(import.meta.url)===resolve(process.argv[1]))
     })
     return JSON.parse(response.output_text).options
   }:undefined
-  createApp({provider,suggest}).listen(3001,"127.0.0.1",()=>console.log("Dreamforge story server: http://127.0.0.1:3001 — "+(client?"AI configured":"no API key configured")))
+  const server=createApp({provider,suggest}).listen(3001,"127.0.0.1",()=>console.log("Dreamforge story server: http://127.0.0.1:3001 — "+STORY_API_PROTOCOL+" — "+(client?"AI configured":"no API key configured")))
+  server.on("error",error=>{
+    if(error.code==="EADDRINUSE")console.error("Port 3001 is already in use. Stop the previous Dreamforge AI server (Ctrl+C in its terminal), then run npm run ai again from the same folder as npm run dev.")
+    else console.error("Dreamforge could not start:",error.message)
+    process.exitCode=1
+  })
 }

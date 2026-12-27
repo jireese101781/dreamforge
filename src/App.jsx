@@ -11,7 +11,8 @@ import MultiplayerPage from "./components/MultiplayerPage"
 import { initialWorldState, readWorldConfig, boundNumber } from "./game/worldConfig"
 import { readTurnState } from "./game/storyTurn"
 import { recallAdventure } from "./game/recall"
-import { AI_TURN_TIMEOUT_MS, prepareRecentHistory, turnCoinCost, canAffordTurn } from "./game/storyLimits"
+import { checkStoryServer } from "./game/storyApi"
+import { AI_TURN_TIMEOUT_MS, STORY_API_PROTOCOL, prepareRecentHistory, turnCoinCost, canAffordTurn } from "./game/storyLimits"
 import { finishAdvancedTurn } from "./game/advancedSystems"
 import "./obsidian.css"
 import "./holographic.css"
@@ -1131,13 +1132,14 @@ function generateLocalStoryResponse(text, state) {
         const controller=new AbortController()
         const timeout=setTimeout(()=>controller.abort(),AI_TURN_TIMEOUT_MS)
         try {
+          await checkStoryServer({tier:narrationTier,signal:controller.signal})
           const response=await fetch("/api/story/turn",{
             method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,
             body:JSON.stringify({story,character,state:saved.state,memory:saved.memory||"",messages:prepareRecentHistory(saved.messages),recall:systems.memory?recallAdventure(saved.messages,text,saved.state.location):[],action:continuing?"Continue the scene without any new player action.":text,continuing,narrationTier})
           })
           const data=await response.json().catch(()=>null)
           if(!response.ok||!data?.state||typeof data.narration!=="string") throw new Error(data?.error||"AI server unavailable. Start npm run ai in a second terminal.")
-          if(data.narrationTier!==narrationTier||data.coinCost!==coinCost)throw new Error("Story server version mismatch. Restart npm run ai before trying again.")
+          if(data.protocol!==STORY_API_PROTOCOL||data.narrationTier!==narrationTier||data.coinCost!==coinCost)throw new Error("The AI server changed while generating. Stop both terminals, then restart npm run ai and npm run dev from the same Dreamforge folder. Your adventure and coins are unchanged.")
           result=data
         } catch(error) {
           if(error.name==="AbortError") throw new Error("The narrator timed out. Your action was not saved.",{cause:error})

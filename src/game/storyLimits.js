@@ -1,4 +1,5 @@
 // Shared limits keep long generated turns, editing, and recent history in sync.
+export const STORY_API_PROTOCOL = "narration-tiers-v1"
 export const MIN_NARRATION_CHARS = 2000
 // Keep the older 24k limit for historical saves and message editing.
 export const MAX_NARRATION_CHARS = 24000
