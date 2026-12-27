@@ -1,5 +1,6 @@
 import { useState } from "react"
 import BottomNav from "./components/BottomNav"
+import ForgeIcon from "./components/ForgeIcon"
 import StoryCard from "./components/StoryCard"
 import { PrologueScreen, StoryGame } from "./components/Adventure"
 import StoryCreator from "./components/CreatorStudio"
@@ -941,22 +942,36 @@ function LibraryPage({
 ========================= */
 
 function SettingsPage({ coins, characters, stories }) {
+  const groups = [
+    ["library", "Your collection", [
+      ["characters", "Characters", characters.length],
+      ["library", "Created stories", stories.length],
+      ["mana", "Coin balance", coins]
+    ]],
+    ["settings", "Application", [
+      ["forge", "Appearance", "Obsidian violet"],
+      ["inventory", "Story and character storage", "This browser"],
+      ["lock", "Account services", "Not connected"]
+    ]]
+  ]
   return (
-    <main className="df-page">
-      <div className="df-page-heading"><h1>Settings</h1><p>Manage your Dreamforge experience.</p></div>
+    <main className="df-page df-arcane-settings">
+      <div className="df-page-heading df-settings-heading">
+        <span className="df-settings-emblem"><ForgeIcon name="settings"/></span>
+        <div><h1>Settings</h1><p>Manage your Dreamforge experience.</p></div>
+      </div>
       <div className="df-settings-grid">
-        <section className="df-settings-panel">
-          <h2>Your collection</h2>
-          <div className="df-setting-row"><span>Characters</span><strong>{characters.length}</strong></div>
-          <div className="df-setting-row"><span>Created stories</span><strong>{stories.length}</strong></div>
-          <div className="df-setting-row"><span>Coin balance</span><strong>{coins}</strong></div>
-        </section>
-        <section className="df-settings-panel">
-          <h2>Application</h2>
-          <div className="df-setting-row"><span>Appearance</span><strong>Obsidian violet</strong></div>
-          <div className="df-setting-row"><span>Story and character storage</span><strong>This browser</strong></div>
-          <div className="df-setting-row"><span>Account services</span><small>Not connected</small></div>
-        </section>
+        {groups.map(([icon, title, rows]) => (
+          <section className="df-settings-panel" key={title}>
+            <h2><ForgeIcon name={icon}/>{title}</h2>
+            {rows.map(([symbol, label, value]) => (
+              <div className="df-setting-row" key={label}>
+                <span className="df-setting-label"><span className="df-setting-icon"><ForgeIcon name={symbol}/></span>{label}</span>
+                <strong className={value === "Not connected" ? "df-setting-inactive" : ""}>{value}</strong>
+              </div>
+            ))}
+          </section>
+        ))}
       </div>
     </main>
   )

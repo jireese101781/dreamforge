@@ -72,3 +72,194 @@
 .party-status p,.party-status small{color:#b8afca;font-size:13px;line-height:1.5}
 .party-status progress{width:100%;accent-color:#5dcf94}
 @media(max-width:800px){.party-layout{grid-template-columns:1fr}.party-page .studio-heading{flex-wrap:wrap}}
+
+/* Arcane forge — ornamental, precision-cut controls. The actual form elements
+   remain native and accessible; all engraving is non-interactive CSS. */
+.studio-page {
+  --studio-line: #75609635;
+  --forge-ink: #a998c7;
+  --forge-edge: #5e477e;
+  --forge-glow: #b797ff;
+}
+.forge-glyph {display:block;width:24px;height:24px;flex:none}
+.studio-page .studio-top {padding: 0 0 6px}
+.studio-page .studio-top-actions button,.studio-page .studio-bottom button,.studio-page .studio-primary {
+  border-radius:5px 12px 5px 12px;min-height:42px;
+  background:linear-gradient(135deg,#29213b,#15131f);
+  border-color:#8263b94d;box-shadow:inset 0 1px #ffffff12;
+}
+.studio-page button.studio-primary {
+  background:linear-gradient(115deg,#a67bf8 0%,#8050e0 43%,#5525ad 100%);
+  border-color:#d9bfff70;box-shadow:0 4px 20px #6433d54c,inset 0 1px #ffffff45;
+  color:#fff;
+}
+.studio-page button.studio-primary:hover:not(:disabled) {background:linear-gradient(115deg,#bb9bff,#8346eb 60%,#6334c8);box-shadow:0 5px 28px #9c6cff66}
+.studio-title {
+  position:relative;isolation:isolate;overflow:hidden;align-items:center;
+  min-height:146px;padding:26px clamp(18px,3vw,34px);margin:17px 0 17px;
+  background:linear-gradient(95deg,#151122 15%,#171229f5 40%,#1c1430b0 75%,#19102dbd),url('/art/obsidian-world.webp') right 54% / cover;
+  border:1px solid #8764bf69;border-radius:8px 25px 8px 25px;
+  box-shadow:0 14px 40px #0005,inset 0 1px #cfb5ff15;
+}
+.studio-title::before,.studio-title::after {
+  content:"";position:absolute;pointer-events:none;z-index:-1;
+}
+.studio-title::before {inset:5px;border:1px solid #b08cf02b;border-radius:5px 20px 5px 20px}
+.studio-title::after {width:44%;height:2px;left:5px;top:0;background:linear-gradient(90deg,#c5a6ff,transparent);box-shadow:0 0 14px #9a60ff}
+.studio-title-copy {display:flex;align-items:center;gap:19px;min-width:0}
+.studio-title-emblem,.studio-panel-icon,.studio-preset-icon,.studio-system-icon {
+  flex:none;display:grid;place-items:center;color:#c4a8fa;
+  background:radial-gradient(circle at 50% 35%,#7650bd50,transparent 72%),linear-gradient(145deg,#30253f,#171322);
+  border:1px solid #9c74d467;box-shadow:inset 0 0 12px #ad85ff0b,0 3px 13px #0004;
+}
+.studio-title-emblem {width:67px;height:67px;clip-path:polygon(15% 0,85% 0,100% 15%,100% 85%,85% 100%,15% 100%,0 85%,0 15%);box-shadow:inset 0 0 22px #9265ff35;position:relative}
+.studio-title-emblem::before {content:"";position:absolute;inset:7px;transform:rotate(45deg);border:1px solid #ac83ff30}
+.studio-title-emblem .forge-glyph {width:36px;height:36px;color:#ebd7ff;filter:drop-shadow(0 0 6px #9860ff)}
+.studio-title h1 {color:#f4eaff;text-shadow:0 0 24px #a264ff38;overflow-wrap:anywhere}
+.studio-title p {color:#c4b5dc}
+.studio-progress {padding:13px 16px;border:1px solid #9a7bc346;border-radius:4px 13px 4px 13px;background:#100c20bf;min-width:168px}
+.studio-progress progress {height:8px;appearance:none;border:none;border-radius:4px;overflow:hidden;background:#352748}
+.studio-progress progress::-webkit-progress-bar {background:#352748}
+.studio-progress progress::-webkit-progress-value {background:linear-gradient(90deg,#7b4bd7,#d8b5ff);border-radius:4px}
+.studio-progress progress::-moz-progress-bar {background:linear-gradient(90deg,#7b4bd7,#d8b5ff);border-radius:4px}
+.studio-page .studio-tabs {
+  padding:9px 8px 13px;gap:7px;
+  background:linear-gradient(180deg,#211a30,#14111f);border:1px solid #7956ad48;
+  box-shadow:0 10px 30px #0005,inset 0 1px #c8aeff10;border-radius:8px 8px 16px 16px;
+  scrollbar-color:#6d4ba3 #15111e;
+}
+.studio-page .studio-tabs button {
+  position:relative;display:flex;align-items:center;gap:7px;min-height:43px;padding:10px 13px;
+  border-radius:4px 10px 4px 10px;background:#15111f;color:#bfb4ce;border:1px solid #80709921;
+}
+.studio-tabs button .forge-glyph {width:18px;height:18px;color:#a589d1}
+.studio-page .studio-tabs button:hover:not(:disabled) {background:#2a203e;color:#fff}
+.studio-page .studio-tabs .active {
+  color:#fff0ff;background:linear-gradient(155deg,#4f327a,#24192e);
+  border-color:#c4a0ff9c;box-shadow:inset 0 -2px #b58aff,0 0 13px #8c4cf136;
+}
+.studio-tabs .active .forge-glyph {color:#f5dcff;filter:drop-shadow(0 0 4px #b480ff)}
+.studio-off {color:#a39aac;background:#0d0b15a6;border-radius:4px;padding:2px 4px}
+.studio-page .studio-panel {
+  position:relative;isolation:isolate;
+  background:radial-gradient(ellipse at 0 0,#34234e71,transparent 36%),radial-gradient(ellipse at 100% 100%,#21152d,transparent 45%),#15121e;
+  border:1px solid #76569465;border-radius:8px 24px 8px 24px;
+  box-shadow:inset 0 1px #d2b8ff1c,0 18px 50px #0005;
+  padding:clamp(18px,3vw,35px);margin-top:18px;
+}
+.studio-page .studio-panel::before {
+  content:"";position:absolute;inset:6px;z-index:-1;pointer-events:none;
+  border:1px solid #8e70b334;border-radius:5px 19px 5px 19px;
+  background:
+    linear-gradient(#c5a1f7,#c5a1f7) left top/23px 1px no-repeat,
+    linear-gradient(#c5a1f7,#c5a1f7) left top/1px 23px no-repeat,
+    linear-gradient(#c5a1f7,#c5a1f7) right bottom/23px 1px no-repeat,
+    linear-gradient(#c5a1f7,#c5a1f7) right bottom/1px 23px no-repeat;
+}
+.studio-panel-heading {position:relative;border:0;margin-bottom:27px;padding-bottom:18px}
+.studio-panel-heading::after {
+  content:"";position:absolute;height:1px;inset:auto 0 0;background:linear-gradient(90deg,#b68bf995,#8364a74d 35%,transparent);
+}
+.studio-panel-title {display:flex;align-items:center;gap:13px}
+.studio-panel-icon {width:43px;height:43px;border-radius:4px 13px 4px 13px}
+.studio-panel-icon .forge-glyph {width:25px;height:25px;filter:drop-shadow(0 0 4px #a966ff)}
+.studio-panel-heading h2 {font-size:25px;color:#f5eaff;letter-spacing:-.5px}
+.studio-page .studio-field {margin-bottom:22px;gap:9px;font-size:14px;font-weight:600;color:#e8dff4}
+.studio-page .studio-field > span:first-child {display:flex;align-items:center;gap:7px}
+.studio-page .studio-field > span:first-child::before {content:"";width:6px;height:6px;flex:none;transform:rotate(45deg);border:1px solid #b994f8;background:#8a5bc344;box-shadow:0 0 7px #9861fa50}
+.studio-page .studio-star {color:#d0a5ff;text-shadow:0 0 7px #ba76ff90}
+.studio-input-frame {display:block;position:relative;padding:3px;background:linear-gradient(135deg,#6f54915c,#30273e 35%,#33263e 65%,#7e5aa45e);border:1px solid #74528f4f;border-radius:5px 14px 5px 14px;isolation:isolate;transition:border-color .2s,box-shadow .2s}
+.studio-input-frame::before,.studio-input-frame::after {content:"";position:absolute;pointer-events:none;width:17px;height:17px;z-index:2;transition:filter .2s,border-color .2s}
+.studio-input-frame::before {left:0;top:0;border-top:1px solid #c39ae8;border-left:1px solid #c39ae8;border-radius:4px 0 0 0}
+.studio-input-frame::after {right:0;bottom:0;border-right:1px solid #c39ae8;border-bottom:1px solid #c39ae8;border-radius:0 0 4px 0}
+.studio-page .studio-input-frame :is(input,textarea,select) {
+  display:block;min-height:48px;border:1px solid #5140619c;border-radius:3px 10px 3px 10px;
+  padding:13px 15px;color:#f7efff;background:linear-gradient(105deg,#191425,#100d19);font-size:14px;
+  font-weight:400;box-shadow:inset 0 2px 8px #0004;
+}
+.studio-page .studio-input-frame textarea {min-height:130px;line-height:1.75}
+.studio-page .studio-input-frame input::placeholder,.studio-page .studio-input-frame textarea::placeholder {color:#9d8eaf}
+.studio-page .studio-input-frame:focus-within {border-color:#b189ff;box-shadow:0 0 0 3px #9f69ff22,0 0 21px #9b61ff25;background:linear-gradient(135deg,#ad85e5,#49365f 50%,#b483e6)}
+.studio-page .studio-input-frame:focus-within::before,.studio-page .studio-input-frame:focus-within::after {border-color:#ecd3ff;filter:drop-shadow(0 0 5px #b381ff)}
+.studio-page .studio-input-frame :is(input,textarea,select):focus {box-shadow:inset 0 1px 9px #0005;outline:none;border-color:#7450aa!important;background:#191326!important}
+.studio-page .studio-input-frame select {appearance:none;padding-right:40px;background-image:linear-gradient(45deg,transparent 50%,#c4a1fa 50%),linear-gradient(135deg,#c4a1fa 50%,transparent 50%),linear-gradient(105deg,#191425,#100d19);background-size:6px 6px,6px 6px,100%;background-position:right 20px center,right 14px center,0 0;background-repeat:no-repeat}
+.studio-page .studio-input-frame select:focus {background:#191326!important;appearance:auto}
+.studio-page .studio-field .story-cover-upload,.studio-page .studio-field > input[type=file] {
+  border:1px dashed #a47bc485;border-radius:6px 16px 6px 16px;
+  background:radial-gradient(ellipse at 0 0,#43265853,transparent 55%),#15111e;
+  padding:18px;box-shadow:inset 0 0 0 4px #8767aa16;
+}
+.studio-page .story-cover-placeholder,.studio-page .story-cover-preview {border:1px solid #a989dd7a;box-shadow:0 8px 20px #0005;border-radius:5px 13px 5px 13px}
+.studio-page .story-cover-placeholder {background:radial-gradient(circle,#5f3c915c,transparent 60%),#1c172a;color:#d6baff;text-shadow:0 0 16px #b984ff}
+.studio-page input[type=file]::file-selector-button {background:#312244;color:#ecdfff;border:1px solid #a57be473;border-radius:4px 8px 4px 8px;padding:8px 13px;margin-right:12px;cursor:pointer}
+.studio-page .studio-section {padding-bottom:23px;margin-bottom:25px;border-color:#8567ad45}
+.studio-page .studio-section h3,.studio-page .studio-builder h3,.studio-page .studio-review h3 {
+  color:#f2e6ff;letter-spacing:.05em;font-size:15px;text-transform:uppercase;display:flex;align-items:center;gap:9px;
+}
+.studio-page .studio-section h3::before,.studio-page .studio-builder h3::before,.studio-page .studio-review h3::before {content:"";width:9px;height:9px;flex:none;border:1px solid #c5a1f4;transform:rotate(45deg);background:#5e3d88;box-shadow:0 0 9px #a05eff59}
+.studio-page .studio-presets {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin-top:16px}
+.studio-page .studio-presets button {
+  display:flex;position:relative;flex-direction:column;align-items:flex-start;gap:11px;text-align:left;min-width:0;
+  padding:16px 13px;background:radial-gradient(ellipse at 15% 0,#452e664a,transparent 70%),#1b1627;
+  border:1px solid #76569470;border-radius:6px 19px 6px 19px;box-shadow:inset 0 1px #ba9bf21c,0 7px 18px #0003;
+}
+.studio-page .studio-presets button strong,.studio-page .studio-presets button small {display:block}
+.studio-page .studio-presets button strong {font-size:14px;color:#f5e5ff}
+.studio-page .studio-presets button small {font-size:11px;line-height:1.5;color:#b6a9c8;font-weight:400;margin-top:5px;overflow-wrap:anywhere}
+.studio-preset-icon {width:42px;height:42px;border-radius:4px 12px 4px 12px}
+.studio-preset-indicator {position:absolute;right:12px;top:13px;font-size:18px;color:#b08bd3}
+.studio-page .studio-presets .is-selected {
+  background:radial-gradient(ellipse at 0 0,#7141bb6e,transparent 85%),#271c37;
+  border-color:#cb9bff;box-shadow:inset 0 0 0 2px #b087fa17,0 0 20px #a16bfc28;
+}
+.studio-page .studio-presets .is-selected .studio-preset-icon {color:#f5dfff;border-color:#bf98ff;background:#6744a164;filter:drop-shadow(0 0 5px #965aff)}
+.studio-page .studio-system-grid {gap:13px}
+.studio-page .studio-toggle {
+  position:relative;min-height:95px;gap:13px;padding:15px;margin:0;
+  background:radial-gradient(ellipse at 0 0,#3c2a5438,transparent 65%),linear-gradient(140deg,#211b2e,#191522);
+  border:1px solid #72568b64;border-radius:5px 17px 5px 17px;
+  box-shadow:inset 0 1px #d2b9ff12,0 6px 15px #0002;cursor:pointer;transition:border-color .2s,background .2s,box-shadow .2s;
+}
+.studio-page .studio-toggle::after {content:"";position:absolute;right:0;bottom:0;width:15px;height:15px;border-right:1px solid #9774bc80;border-bottom:1px solid #9774bc80;border-radius:0 0 5px 0;pointer-events:none}
+.studio-system-icon {width:41px;height:41px;border-radius:4px 12px 4px 12px;color:#a28abf}
+.studio-system-icon .forge-glyph {width:23px;height:23px}
+.studio-system-copy {flex:1;min-width:0}
+.studio-page .studio-toggle strong {font-size:14px;color:#efe5f8;overflow-wrap:anywhere}
+.studio-page .studio-toggle small {font-size:11px;color:#b8aacb}
+.studio-page .studio-toggle.is-enabled {background:radial-gradient(ellipse at 0 0,#5c358b62,transparent 68%),linear-gradient(140deg,#2d203d,#1b1526);border-color:#ab7be079;box-shadow:inset 0 1px #d7b5ff22,0 0 16px #995eff13}
+.studio-toggle.is-enabled .studio-system-icon {color:#e9cbff;background:radial-gradient(circle,#8550ce7a,#2d203e);border-color:#c49bff99;box-shadow:0 0 13px #9e62ee3b}
+.studio-toggle.is-enabled .studio-system-icon .forge-glyph {filter:drop-shadow(0 0 5px #aa74fbc2)}
+.studio-page .studio-toggle:hover,.studio-page .studio-toggle:focus-within {border-color:#bd9aed;box-shadow:0 0 15px #a05eff22}
+.studio-page .studio-toggle.is-locked {cursor:default}
+.studio-page .studio-switch-area {gap:6px}
+.studio-page .studio-switch-area small {font-size:10px;margin:0;font-weight:600;letter-spacing:.03em}
+.studio-page .is-enabled .studio-switch-area small {color:#e0c2ff}
+.studio-page .studio-switch-area input {width:45px;height:25px;margin:0;background:#2d2539;border-color:#75618b;box-shadow:inset 0 2px 6px #0007}
+.studio-page .studio-switch-area input::before {top:3px;left:3px;width:17px;height:17px;background:#8e829e;border:1px solid #c2b3d5;box-shadow:0 1px 4px #0005}
+.studio-page .studio-switch-area input:checked {background:linear-gradient(90deg,#6e3dcb,#b184ff);border-color:#caa6ff;box-shadow:0 0 12px #aa73ff47,inset 0 1px #ffffff30}
+.studio-page .studio-switch-area input:checked::before {transform:translateX(20px);background:#f7e8ff;border-color:#fff;box-shadow:0 0 7px #e2caff}
+.studio-page .studio-switch-area input:focus-visible {outline:2px solid #d6baff;outline-offset:4px}
+.studio-page .studio-builder,.studio-page .studio-entry,.studio-page .studio-review,.studio-page .studio-preview,.studio-page .studio-disabled {
+  background:radial-gradient(ellipse at top left,#3927524d,transparent 50%),#171220;
+  border:1px solid #7656946b;border-radius:6px 17px 6px 17px;box-shadow:inset 0 1px #d7b7ff15;
+}
+.studio-page .studio-entry {background:linear-gradient(125deg,#21182e,#181321)}
+.studio-page .studio-note {background:linear-gradient(100deg,#482f655e,#20162f);border-color:#af84e774;border-left:3px solid #bb8cfc;border-radius:4px 12px 4px 12px}
+.studio-page .studio-bottom {border-top:1px solid #a27ad138;padding-top:17px;margin-top:22px}
+@media(max-width:1100px){.studio-page .studio-presets{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:850px){.studio-page .studio-system-grid{grid-template-columns:1fr}}
+@media(max-width:600px){
+  .studio-title{padding:20px 16px;align-items:stretch;gap:15px;min-height:0}
+  .studio-title-copy{gap:12px}.studio-title-emblem{width:47px;height:47px}.studio-title-emblem .forge-glyph{width:28px;height:28px}
+  .studio-title h1{font-size:27px}.studio-progress{width:100%;padding:9px 12px}
+  .studio-page .studio-panel{padding:19px 14px}
+  .studio-panel-heading{gap:8px}.studio-panel-heading h2{font-size:22px}.studio-panel-title{gap:9px}
+  .studio-panel-icon{width:35px;height:35px}.studio-panel-icon .forge-glyph{width:21px;height:21px}
+  .studio-page .studio-tabs button{padding:9px 11px}
+  .studio-page .studio-presets button{padding:12px;gap:8px}
+  .studio-page .studio-toggle{padding:13px 11px;gap:10px;min-height:90px}
+  .studio-system-icon{width:36px;height:36px}.studio-system-icon .forge-glyph{width:20px;height:20px}
+  .studio-page .studio-field .story-cover-upload{padding:11px;gap:12px}
+  .studio-page .studio-field input[type=file]{max-width:100%}
+}
+@media(max-width:600px){.studio-page .studio-top{align-items:flex-start}}

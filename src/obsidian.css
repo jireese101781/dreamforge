@@ -172,3 +172,71 @@ button:disabled { opacity: .52; cursor: not-allowed; transform: none !important;
   .df-nav-links button { font-size: 8px; }
 }
 @media(prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+/* Dreamforge arcane navigation — a custom glyph, faceted metal setting, and
+   distinct violet active state for every primary destination. */
+.df-nav {
+  background:radial-gradient(ellipse at 10% 0,#241638a8,transparent 42%),linear-gradient(180deg,#15121f,#0e0c16 75%);
+  border-right-color:#9365ca3b;
+  box-shadow:8px 0 36px #0003,inset -1px 0 #bc95ff0c;
+  gap:36px;
+}
+.df-nav .df-brand-mark {
+  width:37px;height:37px;flex:none;position:relative;color:#f1dfff;
+  background:radial-gradient(circle,#9264e4 0%,#48257b 58%,#241433);border:1px solid #c7a3ff;
+  border-radius:5px 13px 5px 13px;box-shadow:0 0 19px #a26bff64,inset 0 1px #ffffff55;
+}
+.df-brand-mark .forge-glyph {width:25px;height:25px;filter:drop-shadow(0 0 4px #f0d4ff)}
+.df-nav-links {gap:9px}
+.df-nav-links button {position:relative;min-width:0;padding:9px 10px;gap:12px;min-height:57px;border-radius:5px 15px 5px 15px;color:#c2b5d6}
+.df-nav-links .df-nav-icon {
+  position:relative;display:grid;place-items:center;flex:none;width:37px;height:37px;
+  color:#c8a7ff;border-radius:4px 12px 4px 12px;
+  border:1px solid #9d75ca6b;background:radial-gradient(circle at 40% 22%,#6846a075,transparent 74%),linear-gradient(145deg,#30243e,#21182d);
+  box-shadow:inset 0 1px #dcbaff27,0 2px 9px #0005,0 0 11px #9b62f41a;
+  transition:color .18s,box-shadow .18s,border-color .18s,background .18s;
+}
+.df-nav-icon::before,.df-nav-icon::after {content:"";position:absolute;width:8px;height:8px;pointer-events:none}
+.df-nav-icon::before {left:0;top:0;border-left:1px solid #c1a0e6;border-top:1px solid #c1a0e6;border-radius:3px 0 0 0}
+.df-nav-icon::after {right:0;bottom:0;border-right:1px solid #c1a0e6;border-bottom:1px solid #c1a0e6;border-radius:0 0 3px 0}
+.df-nav-icon .forge-glyph {width:24px;height:24px;filter:drop-shadow(0 0 4px #a76aff70)}
+.df-nav-links button:hover {background:linear-gradient(95deg,#342145ac,#21182d75);border-color:#8055b657;color:#fff}
+.df-nav-links button.active,.df-nav-links button.active:hover {
+  color:#f2e4ff;
+  background:linear-gradient(95deg,#5635808c,#2b1e40 45%,#21182c);
+  border-color:#ac7ce77a;box-shadow:inset 2px 0 #d3a8ff,0 0 18px #8f52e329;
+}
+.df-nav-links button.active .df-nav-icon,.df-nav-links button:hover .df-nav-icon {
+  color:#fff1ff;background:radial-gradient(circle at 50% 25%,#ae7df8,#6335a1 60%,#3a2154);
+  border-color:#d8b1ff;box-shadow:inset 0 1px #e9d0ff99,0 0 17px #ae75ff60;
+}
+.df-nav-links button.active .df-nav-icon .forge-glyph {filter:drop-shadow(0 0 5px #f0caff)}
+.df-nav-links button.active::after {content:"";width:5px;height:5px;position:absolute;right:9px;top:calc(50% - 2.5px);background:#e3bdff;transform:rotate(45deg);box-shadow:0 0 8px #e3bdff}
+.df-nav-links button:focus-visible {outline:2px solid #d5b0ff;outline-offset:2px}
+@media(max-width:1000px){.df-nav-links button{gap:9px;padding:9px 7px}.df-nav-links .df-nav-icon{width:33px;height:33px}.df-nav-links button.active::after{right:5px}.df-nav .df-brand-mark{width:32px;height:32px}}
+@media(max-width:760px){
+  .df-nav{border-right:0;border-top:1px solid #ac7be16b;gap:0;padding:5px 4px calc(5px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#20162ff5,#100d1afc);box-shadow:0 -5px 24px #0005,0 -1px 12px #9e68ef20}
+  .df-nav-links{gap:3px}
+  .df-nav-links button{padding:5px 1px;gap:4px;min-height:65px;border-radius:4px 10px 4px 10px}
+  .df-nav-links button.active{box-shadow:inset 0 2px #d3a8ff,0 0 11px #9b61ed33}
+  .df-nav-links .df-nav-icon{width:32px;height:32px;border-radius:4px 9px 4px 9px}
+  .df-nav-icon .forge-glyph{width:22px;height:22px}
+  .df-nav-links button.active::after{display:none}
+  .df-nav-label{max-width:100%;white-space:nowrap}
+}
+@media(max-width:350px){.df-nav-links .df-nav-icon{width:29px;height:29px}.df-nav-icon .forge-glyph{width:19px;height:19px}.df-nav-links button{font-size:8px}}
+
+/* Match the application's settings summary to the Creator Studio. */
+.df-arcane-settings .df-settings-heading {display:flex;align-items:center;gap:19px;padding:26px;min-height:125px;border:1px solid #9067c66e;border-radius:7px 23px 7px 23px;background:linear-gradient(95deg,#20162eea,#171221c7 60%,#171021b5),url('/art/obsidian-world.webp') right 52% / cover;box-shadow:inset 0 0 0 5px #a682cd13,0 15px 35px #0003}
+.df-settings-emblem {display:grid;place-items:center;flex:none;width:62px;height:62px;background:radial-gradient(circle,#9365d969,#2b1b45);border:1px solid #c5a2fc;border-radius:5px 17px 5px 17px;box-shadow:0 0 20px #ad6bff31;color:#e9ceff}
+.df-settings-emblem .forge-glyph {width:37px;height:37px;filter:drop-shadow(0 0 5px #b978ff)}
+.df-arcane-settings .df-settings-panel {position:relative;border-color:#8260ac73;border-radius:6px 19px 6px 19px;background:radial-gradient(ellipse at 0 0,#3524496b,transparent 65%),#171320;box-shadow:inset 0 0 0 4px #a47fce12,0 10px 30px #0003}
+.df-arcane-settings .df-settings-panel h2 {display:flex;align-items:center;gap:10px;margin-bottom:19px;color:#f0e4ff}
+.df-arcane-settings .df-settings-panel h2 .forge-glyph {color:#c9a0ff;filter:drop-shadow(0 0 4px #a76af9)}
+.df-arcane-settings .df-setting-row {padding:13px 0;border-top-color:#9974bc3c}
+.df-setting-label {display:flex;align-items:center;gap:11px;min-width:0}
+.df-setting-icon {width:35px;height:35px;display:grid;place-items:center;flex:none;border:1px solid #9f77c96b;border-radius:4px 10px 4px 10px;background:linear-gradient(145deg,#422c5f,#22172f);color:#d7b9ff}
+.df-setting-icon .forge-glyph {width:20px;height:20px}
+.df-arcane-settings .df-setting-row strong {font-size:12px;padding:7px 10px;background:#39264f;border:1px solid #a17bc54b;border-radius:4px 9px 4px 9px}
+.df-arcane-settings .df-setting-row .df-setting-inactive {background:#292330;border-color:#7461805c;color:#c3b6d1}
+@media(max-width:520px){.df-arcane-settings .df-settings-heading{padding:17px;gap:12px;min-height:102px}.df-settings-emblem{width:47px;height:47px}.df-settings-emblem .forge-glyph{width:28px;height:28px}.df-arcane-settings .df-settings-panel{padding:17px}.df-arcane-settings .df-setting-row{gap:9px}}

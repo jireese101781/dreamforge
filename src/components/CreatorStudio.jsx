@@ -1,4 +1,5 @@
 import { useState } from "react"
+import ForgeIcon from "./ForgeIcon"
 import { SYSTEMS, PRESETS, MODES, readWorldConfig, validateWorld } from "../game/worldConfig"
 import "./CreatorStudio.css"
 
@@ -8,6 +9,12 @@ const TABS = [
   ["simulation","Simulation"],["quests","Quests"],["multiplayer","Multiplayer"],["media","Media"],
   ["commands","Commands"],["endings","Endings"],["advanced","Advanced"],["publish","Publish"]
 ]
+const PRESET_DETAILS={
+  "Minimal":["minimal","The essentials, without game systems"],
+  "Fantasy RPG":["fantasy","Combat, progression and exploration"],
+  "Romance":["romance","Characters, relationships and story"],
+  "Shared RPG":["shared","All systems, including multiplayer"]
+}
 const GENRES=["Action","Romance","Fantasy","Dark Fantasy","Sci-Fi","Horror","Comedy","School","Drama","Mystery","Adventure","Other"]
 const TAB_SYSTEMS={npcs:["npcs"],stats:["health","mana","stats","progression"],combat:["combat"],inventory:["inventory"],relationships:["relationships"],simulation:["simulation"],quests:["quests"],multiplayer:["multiplayer"],media:["media"],commands:["commands"],endings:["endings"]}
 const LEGACY_KEY="dreamforge_story_creator_meta_v2"
@@ -28,13 +35,13 @@ const LIST_TITLES={npcs:"Character",stats:"Stat",items:"Item",relationships:"Rel
 function readStored(key) { try {return JSON.parse(localStorage.getItem(key)||"null")} catch{return null} }
 function Field({label,value,onChange,required=false,type="text",options=[],placeholder="",min,max}) {
   return <label className="studio-field"><span>{label}{required && <b className="studio-star" aria-label="required"> ★</b>}</span>
-    {type==="area"? <textarea value={value??""} onChange={e=>onChange(e.target.value)} placeholder={placeholder}/>
+    <span className="studio-input-frame">{type==="area"? <textarea value={value??""} onChange={e=>onChange(e.target.value)} placeholder={placeholder}/>
     :type==="select"? <select value={value??""} onChange={e=>onChange(e.target.value)}>{options.map(option=>{const [v,l]=Array.isArray(option)?option:[option,option];return <option key={v} value={v}>{l}</option>})}</select>
-    :<input type={type} value={value??""} min={min} max={max} onChange={e=>onChange(e.target.value)} placeholder={placeholder}/>}
+    :<input type={type} value={value??""} min={min} max={max} onChange={e=>onChange(e.target.value)} placeholder={placeholder}/>}</span>
   </label>
 }
-function Toggle({label,description,checked,onChange,locked=false}) {
-  return <label className="studio-toggle"><span><strong>{label}</strong>{description&&<small>{description}</small>}</span><span className="studio-switch-area"><small>{locked?"Required":checked?"Enabled":"Disabled"}</small><input type="checkbox" role="switch" checked={checked} disabled={locked} onChange={e=>onChange(e.target.checked)} aria-label={label}/></span></label>
+function Toggle({label,description,checked,onChange,locked=false,icon="forge"}) {
+  return <label className={`studio-toggle ${checked?"is-enabled":""} ${locked?"is-locked":""}`}><span className="studio-system-icon"><ForgeIcon name={locked?"lock":icon}/></span><span className="studio-system-copy"><strong>{label}</strong>{description&&<small>{description}</small>}</span><span className="studio-switch-area"><small>{locked?"Required":checked?"Enabled":"Disabled"}</small><input type="checkbox" role="switch" checked={checked} disabled={locked} onChange={e=>onChange(e.target.checked)} aria-label={label}/></span></label>
 }
 
 export default function CreatorStudio({editingStory,onSave,onBack}) {
@@ -96,7 +103,7 @@ export default function CreatorStudio({editingStory,onSave,onBack}) {
   if(off) content=<div className="studio-disabled"><h3>This system is disabled</h3><p>Enable only the features your world needs. Existing configuration is kept when you disable a system.</p>{systemsForTab.map(id=><button key={id} onClick={()=>setSystem(id,true)}>Enable {SYSTEMS.find(([k])=>k===id)[1]}</button>)}</div>
   else switch(tab){
     case "profile":content=<>{storyField("Story title","title","text",{required:true,placeholder:"Enter your story title..."})}{storyField("Genre","genre","select",{required:true,options:[["","Select genre"],...new Set([...GENRES,...(story.genre?[story.genre]:[])])]})}<div className="studio-field"><span>Cover image (optional)</span><div className="story-cover-upload">{story.cover?<img className="story-cover-preview" src={story.cover} alt="Story cover"/>:<div className="story-cover-placeholder">✦</div>}<div><input aria-label="Cover image" type="file" accept="image/*" onChange={e=>readImage(e.target.files[0],data=>setStoryField("cover",data))}/><small>1024 × 1535 · up to 5 MB</small>{story.cover&&<button onClick={()=>setStoryField("cover","")}>Remove cover</button>}</div></div></div>{field("One-line introduction","oneLine","text")}{storyField("Description","description")}{storyField("Tone / style","tone","text")}</>;break
-    case "settings":content=<>{section("World templates","Choose a starting configuration, then customize each switch. Templates only change enabled systems.",<div className="studio-presets">{Object.keys(PRESETS).map(name=><button key={name} onClick={()=>applyPreset(name)}>{name}</button>)}</div>)}{section("Required foundation","These four fields are the minimum for a playable story.",<Toggle label="Story identity, premise and prologue" description="Title, genre, main story prompt and opening scene" checked locked/>)}{section("Optional systems","Disabled modules are not required to publish; their configuration is retained.",<div className="studio-system-grid">{SYSTEMS.map(([id,label,description])=><Toggle key={id} label={label} description={description} checked={!!config.systems[id]} onChange={v=>setSystem(id,v)}/>)}</div>)}</>;break
+    case "settings":content=<>{section("World templates","Choose a starting configuration, then customize each switch. Templates only change enabled systems.",<div className="studio-presets">{Object.keys(PRESETS).map(name=>{const selected=SYSTEMS.every(([id])=>!!config.systems[id]===PRESETS[name].includes(id));return <button key={name} className={selected?"is-selected":""} aria-label={name} aria-pressed={selected} onClick={()=>applyPreset(name)}><span className="studio-preset-icon"><ForgeIcon name={PRESET_DETAILS[name][0]}/></span><span><strong>{name}</strong><small>{PRESET_DETAILS[name][1]}</small></span><span className="studio-preset-indicator" aria-hidden="true">{selected?"✓":"✧"}</span></button>})}</div>)}{section("Required foundation","These four fields are the minimum for a playable story.",<Toggle label="Story identity, premise and prologue" description="Title, genre, main story prompt and opening scene" checked locked/>)}{section("Optional systems","Disabled modules are not required to publish; their configuration is retained.",<div className="studio-system-grid">{SYSTEMS.map(([id,label,description])=><Toggle key={id} icon={id} label={label} description={description} checked={!!config.systems[id]} onChange={v=>setSystem(id,v)}/>)}</div>)}</>;break
     case "world":content=<>{field("Story premise / main prompt","prompt","area",{required:true,placeholder:"What should the narrator know about this story?"})}{field("Story details","details")}{storyField("World / setting","world")}{storyField("World lore","lore")}{storyField("World history","worldHistory")}{field("Magic / power systems","magic")}{field("Factions / important locations","factions")}</>;break
     case "npcs":content=<>{storyField("General NPC behavior","characterBehavior")}{builder("npcs")}</>;break
     case "intro":content=<>{storyField("Prologue / opening scene","prologue","area",{required:true})}{field("Starting location","startSituation","text")}{field("Play guide","playGuide")}</>;break
@@ -116,13 +123,13 @@ export default function CreatorStudio({editingStory,onSave,onBack}) {
   }
   return <main className="df-page studio-page">
     <div className="studio-top"><button className="df-back" onClick={onBack}>← Library</button><div className="studio-top-actions"><button onClick={()=>setPreview(!preview)}>{preview?"Close preview":"Preview"}</button><button onClick={saveDraft}>Save draft</button><button className="studio-primary" onClick={save}>{editingStory?"Save changes":"Create story"}</button></div></div>
-    <div className="studio-title"><div><h1>{editingStory?"Edit world":"Creator Studio"}</h1><p>{story.title||"Untitled world"} · {SYSTEMS.filter(([id])=>config.systems[id]).length} optional systems enabled</p></div><div className="studio-progress"><strong>{4-missing.length} / 4 essentials</strong><progress max="4" value={4-missing.length}/></div></div>
+    <div className="studio-title"><div className="studio-title-copy"><span className="studio-title-emblem"><ForgeIcon name="forge"/></span><div><h1>{editingStory?"Edit world":"Creator Studio"}</h1><p>{story.title||"Untitled world"} · {SYSTEMS.filter(([id])=>config.systems[id]).length} optional systems enabled</p></div></div><div className="studio-progress"><strong>{4-missing.length} / 4 essentials</strong><progress max="4" value={4-missing.length}/></div></div>
     {loadedDraft&&<p className="studio-note">Restored a saved draft for this world.</p>}
     {legacy&&<button className="studio-legacy" onClick={importPrevious}>Import previous creator draft</button>}
-    <div className="studio-tabs" role="tablist" aria-label="World creation sections">{TABS.map(([id,label])=><button role="tab" aria-selected={tab===id} id={`studio-tab-${id}`} aria-controls="studio-panel" key={id} className={tab===id?"active":""} onClick={()=>setTab(id)}>{label}{missing.some(([m])=>m===id)?<span className="studio-star"> ★</span>:TAB_SYSTEMS[id]&&!TAB_SYSTEMS[id].some(k=>config.systems[k])?<span className="studio-off"> Off</span>:null}</button>)}</div>
+    <div className="studio-tabs" role="tablist" aria-label="World creation sections">{TABS.map(([id,label])=><button role="tab" aria-selected={tab===id} id={`studio-tab-${id}`} aria-controls="studio-panel" key={id} className={tab===id?"active":""} onClick={()=>setTab(id)}><ForgeIcon name={id}/><span>{label}</span>{missing.some(([m])=>m===id)?<span className="studio-star"> ★</span>:TAB_SYSTEMS[id]&&!TAB_SYSTEMS[id].some(k=>config.systems[k])?<span className="studio-off"> Off</span>:null}</button>)}</div>
     {notice&&<p role={attempted&&missing.length?"alert":"status"} className="studio-note">{notice}</p>}
     {preview&&<section className="studio-preview">{story.cover&&<img src={story.cover} alt="Story cover"/>}<div><h2>{story.title||"Untitled world"}</h2><p>{story.genre} · {config.fields.oneLine||story.description}</p><p className="studio-preview-text">{story.prologue||"No opening scene yet."}</p></div></section>}
-    <div className="studio-panel" role="tabpanel" id="studio-panel" aria-labelledby={`studio-tab-${tab}`}><div className="studio-panel-heading"><h2>{TABS.find(([id])=>id===tab)[1]}</h2>{systemsForTab&&<button onClick={()=>setTab("settings")}>System settings</button>}</div>{content}</div>
+    <div className="studio-panel" role="tabpanel" id="studio-panel" aria-labelledby={`studio-tab-${tab}`}><div className="studio-panel-heading"><div className="studio-panel-title"><span className="studio-panel-icon"><ForgeIcon name={tab}/></span><h2>{TABS.find(([id])=>id===tab)[1]}</h2></div>{systemsForTab&&<button onClick={()=>setTab("settings")}>System settings</button>}</div>{content}</div>
     <div className="studio-bottom"><button disabled={tab===TABS[0][0]} onClick={()=>setTab(TABS[Math.max(0,TABS.findIndex(([id])=>id===tab)-1)][0])}>← Previous</button><button className="studio-primary" onClick={()=>tab==="publish"?save():setTab(TABS[TABS.findIndex(([id])=>id===tab)+1][0])}>{tab==="publish"?"Save world":"Next →"}</button></div>
   </main>
 }
