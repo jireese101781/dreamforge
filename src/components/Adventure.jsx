@@ -129,8 +129,11 @@ const actions = [
   ["Inventory", "I check my inventory."]
 ]
 
-export function StoryGame({ story, character, messages, coins, onSend, onExit }) {
+export function StoryGame({ story, character, messages, coins, onSend, onRevise, onExit }) {
   const [input, setInput] = useState("")
+  const [menu,setMenu]=useState(null)
+  const [editing,setEditing]=useState(null)
+  const [draft,setDraft]=useState("")
   const [dossierOpen, setDossierOpen] = useState(() => typeof window !== "undefined" && window.innerWidth > 900)
   const [suggestOpen,setSuggestOpen]=useState(false)
   const [suggestions,setSuggestions]=useState([])
@@ -185,7 +188,7 @@ export function StoryGame({ story, character, messages, coins, onSend, onExit })
   },[suggestOpen,busy,ended,mode,messages])
 
   async function sendMessage() {
-    if (!canSend || sendLock.current) return
+    if (!canSend || editing!==null || sendLock.current) return
     sendLock.current=true
     setBusy(true)
     setError("")
@@ -258,7 +261,15 @@ export function StoryGame({ story, character, messages, coins, onSend, onExit })
                       {player ? <Portrait character={character} className="df-message-portrait" /> : <span className="df-narrator-mark" aria-hidden="true">✦</span>}
                       <span className="message-name">{player ? character.name : index === 0 ? "Prologue" : "Narrator"}</span>
                     </div>
-                    <div className="message-text" style={{whiteSpace:"pre-wrap"}}><RoleplayText text={message.text} player={player}/></div>
+                    <div className="df-message-tools">
+                      <button type="button" aria-label="Message options" aria-expanded={menu===index} disabled={busy} onClick={()=>setMenu(menu===index?null:index)}>⋯</button>
+                      {menu===index&&<div className="df-message-menu">
+                        <button type="button" onClick={()=>{setEditing(index);setDraft(message.text);setMenu(null)}}>Edit</button>
+                        <button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(message.text);setMenu(null)}catch{setError("Could not copy message.")}}}>Copy</button>
+                        <button type="button" onClick={()=>{try{onRevise(index,null);setMenu(null);setSuggestOpen(false)}catch(e){setError(e.message)}}}>Delete</button>
+                      </div>}
+                    </div>
+                    {editing===index?<div className="df-message-editor"><textarea aria-label="Edit message" value={draft} maxLength={16000} onChange={e=>setDraft(e.target.value)}/><button type="button" disabled={busy||!draft.trim()} onClick={()=>{try{if(onRevise(index,draft.trim())){setEditing(null);setSuggestOpen(false)}}catch(e){setError(e.message)}}}>Save changes</button><button type="button" onClick={()=>setEditing(null)}>Cancel</button></div>:<div className="message-text" style={{whiteSpace:"pre-wrap"}}><RoleplayText text={message.text} player={player}/></div>}
                     {message.receipts?.length>0 && <ul className="df-turn-receipts" aria-label="Gameplay changes">{message.receipts.map((receipt,i)=><li key={i}>{receipt}</li>)}</ul>}
                   </article>
                 )
@@ -280,7 +291,7 @@ export function StoryGame({ story, character, messages, coins, onSend, onExit })
             </div>
             <div className="story-input-area">
               <textarea ref={inputRef} aria-label="Your action" maxLength={6000} disabled={busy||ended} value={input} onChange={event => setInput(event.target.value)} onKeyDown={handleKeyDown} placeholder="What do you do?" rows={2} />
-              <button aria-label="Send action" onClick={sendMessage} disabled={!canSend}>{busy?"Working…":"Send"} <span aria-hidden="true">↗</span></button>
+              <button aria-label="Send action" onClick={sendMessage} disabled={!canSend||editing!==null}>{busy?"Working…":"Send"} <span aria-hidden="true">↗</span></button>
             </div>
             {suggestOpen&&mode==="ai"&&!ended&&<section className="df-suggestions" aria-label="AI suggested responses">
               <span className="df-suggestion-label">✦ Possible responses</span>
