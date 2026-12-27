@@ -263,3 +263,5 @@
   .studio-page .studio-field input[type=file]{max-width:100%}
 }
 @media(max-width:600px){.studio-page .studio-top{align-items:flex-start}}
+
+.studio-field-help{display:block;color:#b7a7ce;font-size:12px;line-height:1.55;font-weight:400;margin-top:5px}.studio-field:focus-within .studio-field-help{color:#d8c2ff}
