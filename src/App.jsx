@@ -1,5 +1,6 @@
 import { useState, useRef } from "react"
 import BottomNav from "./components/BottomNav"
+import { readHistory, readFavorites, readProfile, ProfilePage, HistoryList } from "./components/WorldHub"
 import ForgeIcon from "./components/ForgeIcon"
 import HologramCarousel from "./components/HologramCarousel"
 import CharacterCreator from "./components/CharacterStudio"
@@ -91,7 +92,7 @@ const starterStories = [
     category: "Fantasy",
     description: "A strange moon appears over a cursed kingdom."
   }
-]
+].map((story,i)=>({...story,id:"starter-"+i}))
 
 const categories = [
   ["⚔", "Action", "Combat and high-stakes adventures"],
@@ -574,6 +575,7 @@ function LibraryPage({
                   >
                     {hasStoryProgress(story.id) ? "▶ Resume" : "▶ Play"}
                   </button>
+                  <button onClick={()=>onPlay(story,true)}>＋ New world</button>
 
                   <button
                     onClick={() => editStory(story)}
@@ -755,6 +757,9 @@ function App() {
     useState([])
 
   const turnLock = useRef(false)
+  function playDiscovered(e){startPlayingStory(e.detail.story,e.detail.fresh)}
+  // Story detail cards dispatch through the shared application entry point.
+  window.dreamforgePlayStory=startPlayingStory
 
   function saveCharacters(updatedCharacters) {
     setCharacters(updatedCharacters)
@@ -780,7 +785,8 @@ function App() {
      PLAY STORY FUNCTIONS
   ========================= */
 
-  function startPlayingStory(story) {
+  function startPlayingStory(story, fresh=false) {
+    if(fresh) story={...story,sourceStoryId:story.sourceStoryId||story.id,id:crypto.randomUUID()};
     let progress = null
     try {
       progress = JSON.parse(localStorage.getItem(`dreamforge_progress_${story.id}`) || "null")
@@ -836,7 +842,7 @@ function App() {
   }
 
   function saveTurnProgress(messages,state,memory) {
-    const progress={storyId:playingStory.id,characterId:playerCharacter.id,messages,state,memory,updatedAt:Date.now()}
+    const progress={story:playingStory,storyId:playingStory.id,characterId:playerCharacter.id,messages,state,memory,updatedAt:Date.now()}
     // The complete progress record is the source of truth; the old key is a compatibility mirror.
     localStorage.setItem(`dreamforge_progress_${playingStory.id}`,JSON.stringify(progress))
     try {localStorage.setItem(`dreamforge_state_${playingStory.id}_${playerCharacter.id}`,JSON.stringify(state))} catch { /* snapshot already saved */ }
@@ -1164,11 +1170,12 @@ function generateLocalStoryResponse(text, state) {
     setPlayerCharacter(null)
     setStoryMessages([])
     setPlayStage(null)
-    setPage("library")
+    setPage("worlds")
   }
 
   function navigate(destination) {
     window.scrollTo(0, 0)
+    if(["worlds","favorites","profile"].includes(destination)){setPage(destination);return}
 
     if (destination === "home") {
       setPage("home")
@@ -1300,6 +1307,8 @@ function generateLocalStoryResponse(text, state) {
     )
   }
 
+  if(["worlds","favorites","profile"].includes(page)) return <div className="df-shell"><main className="df-page"><h1>{page==="worlds"?"World history":page==="favorites"?"Favorites":"Profile"}</h1>{page==="worlds"?<HistoryList stories={[...userStories,...starterStories]} onPlay={startPlayingStory}/>:page==="favorites"?<div className="library-story-grid">{readFavorites().map(s=><StoryCard key={s.id||s.title} {...s}/>)}</div>:<ProfilePage stories={userStories} onNavigate={navigate}/>}</main><BottomNav onNavigate={navigate} currentPage={page} stories={[...userStories,...starterStories]} onPlay={startPlayingStory}/></div>
+
   /* =========================
      CATEGORIES
   ========================= */
@@ -1313,7 +1322,7 @@ function generateLocalStoryResponse(text, state) {
 
         <BottomNav
           onNavigate={navigate}
-          currentPage={page}
+          currentPage={page} stories={[...userStories,...starterStories]} onPlay={startPlayingStory}
         />
       </div>
     )
@@ -1331,7 +1340,7 @@ function generateLocalStoryResponse(text, state) {
 
         <BottomNav
           onNavigate={navigate}
-          currentPage={page}
+          currentPage={page} stories={[...userStories,...starterStories]} onPlay={startPlayingStory}
         />
 
       </div>
@@ -1388,7 +1397,7 @@ function generateLocalStoryResponse(text, state) {
 
         <BottomNav
           onNavigate={navigate}
-          currentPage={page}
+          currentPage={page} stories={[...userStories,...starterStories]} onPlay={startPlayingStory}
         />
 
       </div>
@@ -1451,7 +1460,7 @@ function generateLocalStoryResponse(text, state) {
 
         <BottomNav
           onNavigate={navigate}
-          currentPage={page}
+          currentPage={page} stories={[...userStories,...starterStories]} onPlay={startPlayingStory}
         />
 
       </div>
@@ -1470,7 +1479,7 @@ function generateLocalStoryResponse(text, state) {
 
         <BottomNav
           onNavigate={navigate}
-          currentPage={page}
+          currentPage={page} stories={[...userStories,...starterStories]} onPlay={startPlayingStory}
         />
 
       </div>
@@ -1504,7 +1513,7 @@ function generateLocalStoryResponse(text, state) {
 
         <BottomNav
           onNavigate={navigate}
-          currentPage={page}
+          currentPage={page} stories={[...userStories,...starterStories]} onPlay={startPlayingStory}
         />
 
       </div>
@@ -1551,7 +1560,7 @@ function generateLocalStoryResponse(text, state) {
           <StorySection title="Action & adventure" category="Action" onSeeAll={navigate} />
         </>}
       </main>
-      <BottomNav onNavigate={navigate} currentPage={page} />
+      <BottomNav onNavigate={navigate} currentPage={page} stories={[...userStories,...starterStories]} onPlay={startPlayingStory} />
       {showCoinStore && <CoinStore onClose={() => setShowCoinStore(false)} />}
     </div>
   )
