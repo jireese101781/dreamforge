@@ -209,3 +209,26 @@
 .df-adventure .story-input-area {padding:3px 6px!important;gap:4px;}
 .df-adventure .story-input-area textarea {min-height:32px!important;padding:5px 8px!important;line-height:20px;}
 .df-adventure .story-input-area > button {min-height:32px!important;width:34px;min-width:34px;}
+
+/* Mirror the narrator card on the player's side. */
+.df-adventure .story-message.player-message {
+  align-self:flex-end;
+  width:100%;
+  max-width:100%;
+  box-sizing:border-box;
+  background:transparent!important;
+  border:0!important;
+  border-right:2px solid #9164e66b!important;
+  border-bottom:1px solid #ffffff10!important;
+  border-radius:12px!important;
+  padding:0 16px 24px 4px;
+  text-align:right;
+}
+.df-adventure .player-message .df-message-header {
+  flex-direction:row;
+  justify-content:flex-end;
+  margin-bottom:14px;
+}
+.df-adventure .player-message .df-message-portrait {order:2;}
+.df-adventure .player-message .message-name {order:1;}
+.df-adventure .player-message .message-text {font:inherit;line-height:1.8;font-weight:400;}
