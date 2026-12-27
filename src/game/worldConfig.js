@@ -1,3 +1,4 @@
+import { EXTRA_SYSTEMS, EXTRA_FIELDS, EXTRA_LISTS, initAdvanced } from "./advancedSystems.js"
 // Versioned, per-story configuration. Existing story fields and saved games remain valid.
 export const SYSTEMS = [
   ["npcs", "Story characters", "NPC personalities, goals and individual memories"],
@@ -13,13 +14,14 @@ export const SYSTEMS = [
   ["media", "Scene media", "Images and appearance triggers"],
   ["commands", "Slash commands", "Custom text commands"],
   ["endings", "Endings", "Alternate story outcomes"],
-  ["multiplayer", "Multiplayer", "Shared worlds, player limits and action order"]
+  ["multiplayer", "Multiplayer", "Shared worlds, player limits and action order"],
+  ...EXTRA_SYSTEMS
 ]
 
 export const PRESETS = {
   "Minimal": [],
-  "Fantasy RPG": ["npcs","health","mana","stats","progression","combat","inventory","relationships","simulation","quests","media","commands","endings"],
-  "Romance": ["npcs","relationships","simulation","media","endings"],
+  "Fantasy RPG": ["npcs","health","mana","stats","progression","combat","inventory","relationships","simulation","quests","media","commands","endings","memory","skills","equipment","economy","conditions","worldEvents"],
+  "Romance": ["npcs","relationships","simulation","media","endings","memory","worldEvents"],
   "Shared RPG": SYSTEMS.map(([id]) => id)
 }
 
@@ -31,10 +33,11 @@ export const MODES = [
 ]
 
 export const DEFAULT_FIELDS = {
+  ...EXTRA_FIELDS,
   oneLine:"", prompt:"", details:"", playGuide:"", startSituation:"", magic:"", factions:"",
   healthMax:100, healthStart:100, healthRecovery:15, healthRules:"",
   manaMax:100, manaStart:100, manaRules:"", progressionRules:"", levelStart:1, levelMax:100,
-  combatDamage:10, guardPercent:50, deathRule:"incapacitation", combatRules:"",
+  combatDamage:10, guardPercent:50, dodgePercent:75, deathRule:"incapacitation", combatRules:"",
   startingInventory:"", itemRules:"", craftingRules:"", shopRules:"",
   relationshipRules:"", simulationRules:"", dateStart:"", timeStart:"", weatherRules:"", npcSchedules:"",
   questRules:"", commandRules:"", endingRules:"", multiplayerMode:"hybrid", maxPlayers:4,
@@ -42,7 +45,7 @@ export const DEFAULT_FIELDS = {
   narrationStyle:"", memoryRules:"", hashtags:"", visibility:"Private"
 }
 
-export const LIST_KEYS = ["npcs","stats","items","relationships","locations","quests","commands","endings"]
+export const LIST_KEYS = ["npcs","stats","items","relationships","locations","quests","commands","endings",...Object.keys(EXTRA_LISTS)]
 export function readWorldConfig(story) {
   const saved = story?.worldConfig
   const defaults = Object.fromEntries(SYSTEMS.map(([id]) => [id, false]))
@@ -92,7 +95,7 @@ export function initialWorldState(story) {
     const quantity=boundNumber(item.quantity,0,0,Math.max(0,1000-inventory.length))
     if(name) for(let i=0;i<quantity;i++) inventory.push(name)
   }
-  return {health,maxHealth,location:String(fields.startSituation || lists.locations[0]?.name || "").trim() || "Location not established yet",inventory,stats,flags:{},discovered:[],turn:0}
+  return {advanced:initAdvanced({systems,fields,lists}),health,maxHealth,location:String(fields.startSituation || lists.locations[0]?.name || "").trim() || "Location not established yet",inventory,stats,flags:{},discovered:[],turn:0}
 }
 
 export function validateWorld(story, config) {

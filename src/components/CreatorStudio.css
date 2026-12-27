@@ -265,3 +265,10 @@
 @media(max-width:600px){.studio-page .studio-top{align-items:flex-start}}
 
 .studio-field-help{display:block;color:#b7a7ce;font-size:12px;line-height:1.55;font-weight:400;margin-top:5px}.studio-field:focus-within .studio-field-help{color:#d8c2ff}
+
+/* Local creator mechanics laboratory */
+.df-sandbox h3{display:flex;align-items:center;gap:9px}
+.df-sandbox h3 svg{width:22px;height:22px;color:#bc9cff}
+.df-sandbox input,.df-sandbox select{width:100%;padding:10px;border:1px solid #7855aa;background:#181128;color:#eee0ff;border-radius:8px}
+.df-sandbox-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.df-sandbox pre{max-height:350px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#100b1b;border:1px solid #644589;padding:14px;border-radius:10px;color:#d1b9ff;font-size:12px}

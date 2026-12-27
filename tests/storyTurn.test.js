@@ -17,10 +17,10 @@ test("valid turn changes all enabled systems and leaves original unchanged",()=>
  const {state,receipts,memory}=applyStoryTurn(story,original,proposal(event("health","",-12),event("mana","",-5),event("stat","Gold",20),event("toggle","Lantern",1),event("relationship","Trust",5),event("item_remove","Potion",1),event("item_add","Shield",1),event("xp","",110),event("location","Gate",0),event("time","",30),event("quest","First quest",0)))
  assert.equal(state.health,48);assert.equal(original.health,60);assert.equal(state.stats.Mana,15);assert.equal(state.stats.Gold,30);assert.equal(state.stats.Lantern,"On");assert.equal(state.stats["Relationship: Trust"],5);assert.deepEqual(state.inventory,["Potion","Shield"]);assert.equal(state.stats.Level,2);assert.equal(state.stats.XP,10);assert.equal(state.location,"Gate");assert.equal(state.minutes,30);assert.deepEqual(state.completedQuests,["First quest"]);assert.equal(state.turn,1);assert.equal(receipts.length,11);assert.match(memory,/guard/)
 })
-test("rejects disabled systems, unknown items, insufficient items, excess damage, duplicate events",()=>{
+test("rejects disabled systems, insufficient items, excess damage, duplicate events",()=>{
  const original=initialWorldState(story)
  const romance={...story,worldConfig:{...story.worldConfig,systems:{relationships:true}}}
- for(const [world,events] of [[romance,[event("health","",-1)]],[story,[event("item_add","Forged Sword",1)]],[story,[event("item_remove","Potion",3)]],[story,[event("health","",-13)]],[story,[event("health","",-10),event("health","",-10)]],[story,[event("stat","__proto__",1)]]]){
+ for(const [world,events] of [[romance,[event("health","",-1)]],[story,[event("item_remove","Potion",3)]],[story,[event("health","",-13)]],[story,[event("health","",-10),event("health","",-10)]],[story,[event("stat","__proto__",1)]]]){
   assert.throws(()=>applyStoryTurn(world,original,proposal(...events)))
  }
  assert.equal(original.health,60);assert.deepEqual(original.inventory,["Potion","Potion"])
@@ -56,3 +56,5 @@ test("HTTP invalid proposal fails; unconfigured server reports clear error",asyn
   } finally {server.close()}
  }
 })
+
+test("open-ended inventory permits narratively acquired new items",()=>{assert.ok(applyStoryTurn(story,initialWorldState(story),proposal(event("item_add","Newly discovered key",1))).state.inventory.includes("Newly discovered key"))})

@@ -1,5 +1,7 @@
 import { initialWorldState, readWorldConfig, boundNumber } from "./worldConfig.js"
 
+import { EXTRA_EVENT_TYPES, normalizeAdvanced, advancedEventKey, applyAdvancedEvent, finishAdvancedTurn } from "./advancedSystems.js"
+
 const safeName = name => typeof name === "string" && name.trim() && !["__proto__", "prototype", "constructor"].includes(name)
 const int = (value, min, max) => Number.isSafeInteger(value) && value >= min && value <= max
 const fail = message => { throw new Error(message) }
@@ -20,10 +22,11 @@ export function readTurnState(story, raw) {
   state.ending = typeof state.ending === "string" ? state.ending : ""
   state.flags = source.flags && typeof source.flags === "object" ? {...source.flags} : {}
   state.discovered = Array.isArray(source.discovered) ? source.discovered : []
+  state.advanced=normalizeAdvanced(readWorldConfig(story),source)
   return state
 }
 
-export const EVENT_TYPES = ["health","mana","stat","toggle","relationship","item_add","item_remove","xp","location","time","quest","ending"]
+export const EVENT_TYPES = ["health","defend","mana","stat","toggle","relationship","item_add","item_remove","xp","location","time","quest","ending",...EXTRA_EVENT_TYPES]
 export const TURN_SCHEMA = {
   type:"object", additionalProperties:false, required:["narration","memory","events"],
   properties:{
@@ -40,10 +43,11 @@ export function applyStoryTurn(story, rawState, proposal) {
   const state = readTurnState(story, structuredClone(rawState || {}))
   const events = proposal?.events
   if(typeof proposal?.narration !== "string" || !proposal.narration.trim() || proposal.narration.length > 16000 ||
-    typeof proposal.memory !== "string" || proposal.memory.length > 12000 || !Array.isArray(events) || events.length > 12) fail("Invalid narration or event format.")
+    typeof proposal.memory !== "string" || proposal.memory.length > 12000 || !Array.isArray(events) || events.length > 16) fail("Invalid narration or event format.")
   if (systems.endings && state.ending) fail("This adventure has ended.")
   if (systems.health && (fields.deathRule === "permadeath" && state.health === 0)) fail("This character's adventure has ended.")
   const receipts = []
+  const defense=events.find(event=>event?.type==="defend")
   const seen = new Set()
   function requireSystem(key) { if (!systems[key]) fail("Disabled system: " + key) }
   function changeStat(key, amount, min, max, limit) {
@@ -56,10 +60,15 @@ export function applyStoryTurn(story, rawState, proposal) {
   for(const event of events) {
     if (!event || !EVENT_TYPES.includes(event.type) || typeof event.target !== "string" || event.target.length > 200 || !int(event.amount,-1000000,1000000) || typeof event.reason !== "string" || event.reason.length>500) fail("Invalid gameplay event.")
     const {type,target,amount} = event
-    const key = type.startsWith("item_") ? "item:"+target : ["stat","toggle","relationship"].includes(type) ? type+":"+target : type
+    const key = advancedEventKey(event) || (type.startsWith("item_") ? "item:"+target : ["stat","toggle","relationship"].includes(type) ? type+":"+target : type)
     if (seen.has(key)) fail("Duplicate gameplay event.")
     seen.add(key)
+    if(EXTRA_EVENT_TYPES.includes(type)){applyAdvancedEvent(state,{systems,fields,lists},event,receipts);continue}
     switch(type) {
+      case "defend":
+        requireSystem("combat")
+        if(!["Guard","Dodge"].includes(target)||amount!==0)fail("Invalid defense")
+        receipts.push(target==="Guard"?"Guarded":"Dodged");break
       case "health": {
         requireSystem("health")
         if(amount<0) requireSystem("combat")
@@ -67,7 +76,9 @@ export function applyStoryTurn(story, rawState, proposal) {
         const maxHeal=boundNumber(fields.healthRecovery,15,0,1000000)
         if (!int(amount,-maxDamage,maxHeal)) fail("Health change exceeds creator limits.")
         const before=state.health
-        state.health=Math.min(state.maxHealth,Math.max(0,before+amount))
+        const reduction=amount<0&&defense&&systems.combat?boundNumber(defense.target==="Guard"?fields.guardPercent:fields.dodgePercent,defense.target==="Guard"?50:75,0,100):0
+        const actual=amount<0? -Math.round(-amount*(100-reduction)/100):amount
+        state.health=Math.min(state.maxHealth,Math.max(0,before+actual))
         if(before!==state.health) receipts.push("Health: "+before+" → "+state.health)
         if(state.health===0) receipts.push("Health depleted")
         break
@@ -136,5 +147,6 @@ export function applyStoryTurn(story, rawState, proposal) {
     }
   }
   state.turn++
+  finishAdvancedTurn(state,{systems,fields,lists},receipts)
   return {narration:proposal.narration.trim(),memory:proposal.memory.trim(),state,receipts}
 }

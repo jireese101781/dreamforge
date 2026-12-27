@@ -29,6 +29,13 @@ const glyphs = {
   fantasy: <><path d="m12 2 3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path d="m12 8 4 4-4 4-4-4z"/></>,
   shared: <><path d="m5 3 5 3v6l-5 3-4-3V6zm14 0 4 3v6l-4 3-5-3V6zM12 13l5 3v5l-5 2-5-2v-5z"/><path d="M10 9h4m-8 5 3 2m9-2-3 2"/></>,
   lock: <><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4m-4 4v3"/></>,
+  memory: <><path d="M4 4h13l3 3v14H4zM8 4v17M11 10h6m-6 4h6m-6 4h3"/><path d="m15 2 2 2-2 2-2-2z"/></>,
+  skills: <><path d="M12 3v6M12 9 5 15m7-6 7 6M5 15v4m14-4v4"/><path d="m12 2 3 3-3 3-3-3zM3 16h4v5H3zm14 0h4v5h-4z"/></>,
+  equipment: <><path d="m8 3 4 3 4-3 5 5-4 3v10H7V11L3 8zM9 4l3 5 3-5M7 16h10"/></>,
+  economy: <><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 4 16 4 16 0V6M4 12v6c0 4 16 4 16 0v-6M4 9c0 4 16 4 16 0"/></>,
+  conditions: <><path d="m12 2 10 10-10 10L2 12zM12 6v7"/><circle cx="12" cy="16" r="1"/></>,
+  worldEvents: <><circle cx="12" cy="12" r="9"/><path d="M3 12h4l2-5 4 10 3-5h5M12 3v2m0 14v2"/></>,
+  testing: <><path d="M9 3h6m-5 0v7L4 20h16l-6-10V3M7 16h10"/><circle cx="12" cy="13" r="1"/></>,
   forge: <><path d="m12 1 4 7 7 4-7 4-4 7-4-7-7-4 7-4z"/><path d="m12 6 2 4 4 2-4 2-2 4-2-4-4-2 4-2z"/></>
 }
 

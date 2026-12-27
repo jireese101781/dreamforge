@@ -281,3 +281,13 @@
 .df-game-panel-rows dd {margin:0;text-align:right;white-space:pre-wrap;overflow-wrap:anywhere;min-width:0;}
 .df-panel-profile {display:flex;align-items:center;gap:10px;margin-bottom:12px;}
 @media(max-width:600px){.df-rpg-hud{gap:8px;padding:10px;grid-template-columns:minmax(0,1fr) 75px minmax(0,1fr)}.df-hud-label{flex-wrap:wrap;font-size:10px;gap:3px}.df-hud-label strong{margin-left:0;font-size:10px}.df-hud-label svg{width:13px;height:13px}.df-hud-level strong{font-size:11px}.df-adventure .df-tech-tools button{width:32px;height:32px}.df-adventure .df-tech-tools button svg{width:18px;height:18px}}
+
+/* More systems use the existing composer toolbar; no permanent side panel. */
+.df-tech-tools{overflow-x:auto;flex-wrap:nowrap!important;max-width:100%;padding-bottom:4px;scrollbar-width:thin;scrollbar-color:#9863dc44 transparent}
+.df-tech-tools>button{flex:0 0 auto}
+.df-game-panel h4{font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:#b99ae8;margin:16px 0 8px}
+.df-game-panel-rows dd{max-width:72%}
+.df-panel-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.df-panel-action{border:1px solid #9567e888;border-radius:8px;background:#2c1e48;color:#e9d8ff;font:inherit;font-size:12px;padding:7px 11px;cursor:pointer}
+.df-panel-action:disabled{opacity:.45;cursor:not-allowed}
+.df-panel-action:hover:not(:disabled){background:#523183}
