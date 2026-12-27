@@ -1,6 +1,6 @@
 import { useState, useRef } from "react"
 import BottomNav from "./components/BottomNav"
-import { readHistory, readFavorites, readProfile, ProfilePage, HistoryList } from "./components/WorldHub"
+import { readFavorites, ProfilePage, HistoryList } from "./components/WorldHub"
 import ForgeIcon from "./components/ForgeIcon"
 import HologramCarousel from "./components/HologramCarousel"
 import CharacterCreator from "./components/CharacterStudio"
@@ -757,7 +757,6 @@ function App() {
     useState([])
 
   const turnLock = useRef(false)
-  function playDiscovered(e){startPlayingStory(e.detail.story,e.detail.fresh)}
   // Story detail cards dispatch through the shared application entry point.
   window.dreamforgePlayStory=startPlayingStory
 
@@ -842,7 +841,8 @@ function App() {
   }
 
   function saveTurnProgress(messages,state,memory) {
-    const progress={story:playingStory,storyId:playingStory.id,characterId:playerCharacter.id,messages,state,memory,updatedAt:Date.now()}
+    const previous=JSON.parse(localStorage.getItem(`dreamforge_progress_${playingStory.id}`)||"null")
+    const progress={label:previous?.label,pinned:previous?.pinned,story:playingStory,storyId:playingStory.id,characterId:playerCharacter.id,messages,state,memory,updatedAt:Date.now()}
     // The complete progress record is the source of truth; the old key is a compatibility mirror.
     localStorage.setItem(`dreamforge_progress_${playingStory.id}`,JSON.stringify(progress))
     try {localStorage.setItem(`dreamforge_state_${playingStory.id}_${playerCharacter.id}`,JSON.stringify(state))} catch { /* snapshot already saved */ }
