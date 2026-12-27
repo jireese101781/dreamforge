@@ -92,7 +92,7 @@ export function initialWorldState(story) {
     const quantity=boundNumber(item.quantity,0,0,Math.max(0,1000-inventory.length))
     if(name) for(let i=0;i<quantity;i++) inventory.push(name)
   }
-  return {health,maxHealth,location:String(lists.locations[0]?.name || "").trim() || "Location not established yet",inventory,stats,flags:{},discovered:[],turn:0}
+  return {health,maxHealth,location:String(fields.startSituation || lists.locations[0]?.name || "").trim() || "Location not established yet",inventory,stats,flags:{},discovered:[],turn:0}
 }
 
 export function validateWorld(story, config) {
