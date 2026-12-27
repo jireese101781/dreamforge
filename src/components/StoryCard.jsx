@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { createPortal } from "react-dom"
 import "./StoryCard.css"
 
 function StoryCard({
@@ -9,7 +10,8 @@ function StoryCard({
   creator = "Dreamforge Creator",
   rating,
   players,
-  tags = []
+  tags = [],
+  triggerLabel
 }) {
   const [detailsOpen, setDetailsOpen] = useState(false)
   const [favorite, setFavorite] = useState(false)
@@ -19,7 +21,7 @@ function StoryCard({
 
   return (
     <>
-      <button
+      {triggerLabel ? <button className="holo-primary" onClick={() => setDetailsOpen(true)} aria-label={`View details for ${title}`}>{triggerLabel} →</button> : <button
         className="story-card story-card-button"
         data-genre={genre}
         onClick={() => setDetailsOpen(true)}
@@ -41,15 +43,17 @@ function StoryCard({
           <p>{description}</p>
           <span className="story-view-label">View Story →</span>
         </div>
-      </button>
+      </button>}
 
-      {detailsOpen && (
+      {detailsOpen && createPortal(
         <div
           className="story-details-overlay"
           onClick={() => setDetailsOpen(false)}
         >
           <div
             className="story-details-panel"
+            role="dialog" aria-modal="true" aria-label={title}
+            onKeyDown={event=>{if(event.key==="Escape")setDetailsOpen(false)}}
             onClick={(event) => event.stopPropagation()}
           >
             <button
@@ -135,7 +139,7 @@ function StoryCard({
               </button>
             </div>
           </div>
-        </div>
+        </div>, document.body
       )}
     </>
   )

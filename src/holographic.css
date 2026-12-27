@@ -1,0 +1,219 @@
+/* Dreamforge — Holographic era. Layered violet glass, luminous engraved frames,
+   projection rings and restrained movement; no dependencies or remote assets. */
+.df-shell {background:radial-gradient(ellipse at 78% 1%,#25153b75,transparent 30%),radial-gradient(ellipse at 2% 70%,#25143942,transparent 40%);}
+.df-shell .home-header {position:relative}
+.df-shell .holo-home-title,.df-heading-title {display:flex;align-items:center;gap:13px;min-width:0}
+.holo-home-title h1 {margin:0!important;letter-spacing:-1.2px}
+.holo-home-title p {color:#b4a3cf;font-size:13px;margin:3px 0 0}
+.holo-orbit-icon,.df-page-emblem {
+  flex:none;display:grid;place-items:center;width:46px;height:46px;color:#e0c5ff;
+  border:1px solid #ad83f084;border-radius:5px 15px 5px 15px;
+  background:radial-gradient(circle at 45% 30%,#7b48c28c,#302044 65%,#1a1327);
+  box-shadow:inset 0 1px #e3c7ff4c,0 0 18px #9662e43b;
+}
+.holo-orbit-icon .forge-glyph,.df-page-emblem .forge-glyph {width:28px;height:28px;filter:drop-shadow(0 0 5px #c492ff)}
+.df-shell .search-bar input,.df-shell .search-bar select {
+  background:linear-gradient(135deg,#242035,#14111f);border-color:#8c65bd65;
+  border-radius:5px 14px 5px 14px;box-shadow:inset 0 1px #d4b6ff17;
+}
+.df-shell .search-bar input::placeholder {color:#b1a4c5}
+.df-shell .coin-display {border-radius:5px 15px 5px 15px;border-color:#b18be76b;background:linear-gradient(125deg,#35234c,#191427);box-shadow:0 0 15px #a671fa20}
+.df-shell .coin-display button {background:linear-gradient(135deg,#c7a4ff,#7642cf);box-shadow:0 0 11px #b487f968}
+.holo-carousel {
+  position:relative;isolation:isolate;overflow:visible;min-width:0;
+  border:1px solid #9970d67a;border-radius:8px 26px 8px 26px;
+  background:radial-gradient(ellipse at 75% 20%,#4828759c,transparent 48%),linear-gradient(135deg,#20132f,#110e1a 65%);
+  box-shadow:inset 0 0 0 5px #b990f312,0 18px 50px #0006,0 0 32px #9351e326;
+}
+.holo-carousel::before,.holo-carousel::after,.df-holo-page-heading::before {
+  content:"";position:absolute;pointer-events:none;z-index:1;
+}
+.holo-carousel::before {left:0;top:0;width:42px;height:42px;border-top:2px solid #cba3ff;border-left:2px solid #cba3ff;border-radius:7px 0 0 0;filter:drop-shadow(0 0 6px #9b60e8)}
+.holo-carousel::after {right:0;bottom:0;width:32px;height:32px;border-bottom:2px solid #cba3ff;border-right:2px solid #cba3ff;border-radius:0 0 7px 0}
+.holo-heading {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:19px 25px 13px;position:relative;z-index:2}
+.holo-heading>div {display:flex;align-items:center;gap:11px}
+.holo-heading h2 {font-size:20px;margin:0;color:#f0e4ff;font-weight:700;letter-spacing:-.4px}
+.holo-heading .holo-orbit-icon {width:34px;height:34px}
+.holo-heading .holo-orbit-icon .forge-glyph {width:20px;height:20px}
+.holo-counter {color:#cbb2e8;font:600 12px/1 monospace;letter-spacing:1.3px;border:1px solid #9672bd4d;padding:8px 11px;background:#1c1429;border-radius:3px 10px 3px 10px;white-space:nowrap}
+.holo-stage {position:relative;isolation:isolate;overflow:hidden;min-width:0;touch-action:pan-y;cursor:grab}
+.holo-stage:active {cursor:grabbing}
+.holo-grid {position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,#231638 1px,transparent 1px),linear-gradient(#231638 1px,transparent 1px);background-size:35px 35px;mask-image:radial-gradient(ellipse at right,#000 25%,transparent 82%);opacity:.7;pointer-events:none}
+.holo-beam {position:absolute;z-index:-1;right:0;top:0;width:61%;height:100%;background:radial-gradient(ellipse at 52% 68%,#9863f34b,transparent 63%);pointer-events:none}
+.holo-story {display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center;min-height:390px;gap:18px;padding:0 clamp(20px,4vw,55px);animation:holo-in .32s ease both;}
+@keyframes holo-in {from{opacity:0;transform:translateX(13px)}to{opacity:1;transform:none}}
+.holo-copy {position:relative;z-index:2;padding:32px 0;min-width:0}
+.holo-genre {display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:650;color:#d4b6ff;text-transform:uppercase;letter-spacing:1.3px;border:1px solid #b78ce665;background:#432c6275;border-radius:4px 9px 4px 9px;padding:7px 10px}
+.holo-genre .forge-glyph {width:15px;height:15px}
+.holo-copy h3 {font-size:clamp(36px,5.1vw,76px);line-height:1.04;letter-spacing:-2px;margin:21px 0 16px;color:#f7edff;text-shadow:0 0 24px #cf9dff49;overflow-wrap:anywhere}
+.holo-copy p {line-height:1.7;color:#d0c1e5;font-size:clamp(14px,1.5vw,17px);max-width:390px;margin:0 0 27px}
+.holo-actions {display:flex;gap:10px;flex-wrap:wrap}
+.holo-actions button,.df-shell .party-page .studio-primary {
+  padding:12px 17px;border-radius:4px 13px 4px 13px;font-weight:700;cursor:pointer;
+  border:1px solid #b991f87a;font-size:14px;color:#f7efff;
+}
+.holo-primary,.df-shell .party-page .studio-primary {background:linear-gradient(115deg,#b381fb,#7641cc 60%,#52239c);box-shadow:inset 0 1px #ffffff40,0 0 22px #9f6ef341}
+.holo-primary:hover {box-shadow:0 0 28px #b688ff73}
+.holo-secondary {background:#191227a8}
+.holo-secondary:hover {background:#302042}
+.holo-projector {position:relative;display:grid;place-items:center;height:390px;isolation:isolate;min-width:0}
+.holo-projector::before {content:"";position:absolute;width:95%;height:85%;top:9%;background:conic-gradient(from 90deg at 50% 100%,transparent 22%,#9264eb29 28%,#bc87fc10 50%,#9264eb29 72%,transparent 78%);clip-path:polygon(2% 0,98% 0,72% 100%,28% 100%);z-index:-1}
+.holo-ring {position:absolute;width:min(94%,390px);aspect-ratio:1;border-radius:50%;border:1px dashed #ae80e98f;box-shadow:0 0 14px #ad72f129,inset 0 0 20px #b178ff11;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none}
+.holo-ring.ring-two {width:min(84%,340px);border:1px solid #ab78dc4d;box-shadow:0 0 0 9px #b880fa0a,0 0 0 12px #b880fa22}
+.holo-portrait {position:relative;width:min(70%,245px);aspect-ratio:2/3;max-height:320px;display:grid;place-items:center;overflow:hidden;
+  transform:perspective(1000px) rotateY(-8deg) rotateZ(2deg) translateY(-10px);
+  border:1px solid #e3c9ff;border-radius:5px 19px 5px 19px;
+  background:radial-gradient(circle,#b280ed8f,#281737);box-shadow:0 0 0 5px #a66cff23,0 0 0 6px #a66cff69,0 0 25px #ae7dfb8e,0 25px 40px #000a;
+}
+.holo-portrait img {width:100%;height:100%;object-fit:cover;user-select:none;filter:saturate(.76) contrast(1.05)}
+.holo-portrait>.forge-glyph {width:62%;height:62%;color:#e4c5ff;filter:drop-shadow(0 0 12px #a46cff)}
+.holo-portrait::after {content:"";inset:0;position:absolute;background:linear-gradient(155deg,#ae7aff40,transparent 30%,#c68dff12 65%,#9b56f24c);pointer-events:none}
+.holo-scanlines {position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 3px,#d1a6ff25 4px,#1e10364d 5px);mix-blend-mode:screen;opacity:.55;z-index:2}
+.holo-corner {position:absolute;z-index:3;width:24px;height:24px;border-color:#f2d5ff;border-style:solid;pointer-events:none;filter:drop-shadow(0 0 6px #d095ff)}
+.holo-corner.top {top:4px;left:4px;border-width:2px 0 0 2px}
+.holo-corner.bottom {right:4px;bottom:4px;border-width:0 2px 2px 0}
+.holo-platform {position:absolute;bottom:12px;width:80%;height:45px;background:radial-gradient(ellipse,#b98aff97 0%,#7142d925 35%,transparent 65%);pointer-events:none}
+.holo-platform i {position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:90%;height:73%;border:1px solid #ceadff8c;border-radius:50%;box-shadow:0 0 11px #a964f8}
+.holo-platform i:nth-child(2){width:67%;height:50%;border-style:dashed}
+.holo-platform i:nth-child(3){width:44%;height:28%;box-shadow:0 0 14px #dbb8ff;background:#d5a6ff54}
+.holo-controls {position:relative;z-index:3;display:flex;align-items:center;justify-content:center;gap:12px;border-top:1px solid #9367c34d;padding:14px 20px 19px;background:linear-gradient(180deg,#1510225c,#130f1d);border-radius:0 0 8px 24px}
+.holo-arrow {display:grid;place-items:center;flex:none;width:38px;height:38px;border:1px solid #a780da7c;background:linear-gradient(145deg,#41265d,#1b132a);border-radius:4px 12px 4px 12px;color:#e3ccff;font-size:28px;line-height:1;cursor:pointer;box-shadow:0 0 12px #8e4fe22b}
+.holo-arrow:hover {background:#634293}
+.holo-thumbnails {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;flex:1;max-width:760px;min-width:0}
+.holo-thumbnails button {position:relative;min-width:0;overflow:hidden;display:flex;align-items:center;gap:8px;padding:5px 8px 5px 5px;text-align:left;border:1px solid #8561ac47;border-radius:4px 11px 4px 11px;background:#1d142c;color:#cbbadb;cursor:pointer}
+.holo-thumbnails button img {width:31px;height:40px;object-fit:cover;border-radius:3px 6px 3px 6px;flex:none;opacity:.8}
+.holo-thumbnails button .forge-glyph{width:25px;height:25px}
+.holo-thumbnails button span {font-size:11px;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.holo-thumbnails button.active {background:linear-gradient(145deg,#58377c,#2e1d43);border-color:#c39afc;box-shadow:0 0 12px #945ce842;color:#fff}
+.holo-thumbnails button.active img{opacity:1}
+.holo-sr {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.df-shell .df-section .section-header h2 {display:flex;align-items:center;gap:10px;color:#f0e5ff}
+.df-shell .df-section .section-header h2::before {content:"";width:10px;height:10px;transform:rotate(45deg);border:1px solid #d2afff;background:#5b3d7c;box-shadow:0 0 11px #ae7dfc7c;flex:none}
+.df-shell .df-section .section-header button {color:#d3b4f8;border:1px solid #9c76c74d;padding:8px 11px;border-radius:3px 10px 3px 10px;background:#221a30}
+.df-shell .story-card,.df-shell .library-story-card,.df-shell .character-card {
+  border:1px solid #8c69b75c;border-radius:5px 17px 5px 17px;
+  background:linear-gradient(145deg,#261c36,#15111f 70%);
+  box-shadow:0 7px 22px #0004,inset 0 1px #d9bbff17;
+}
+.df-shell .story-card:hover,.df-shell .library-story-card:hover,.df-shell .character-card:hover {border-color:#cba5ff;box-shadow:0 13px 26px #0006,0 0 20px #9053e438}
+.df-shell .story-cover,.df-shell .library-story-cover,.df-shell .library-story-placeholder {border-bottom:1px solid #b188e64f}
+.df-shell .story-info h3,.df-shell .library-story-info h2,.df-shell .character-card h2 {color:#f3e8ff}
+.df-shell .story-cover::before {display:none}
+.df-shell .story-genre {color:#d2acff!important}
+.df-holo-page-heading {
+  position:relative;isolation:isolate;display:flex;align-items:center;gap:17px;padding:clamp(18px,3vw,28px);
+  background:linear-gradient(95deg,#231832f5,#191325bc 65%,#211034b8),url('/art/obsidian-world.webp') right 55%/cover;
+  border:1px solid #996bc66e;border-radius:6px 23px 6px 23px;box-shadow:inset 0 0 0 5px #ac87df12,0 16px 38px #0004;
+}
+.df-holo-page-heading::before {top:0;left:0;width:33%;height:1px;background:linear-gradient(90deg,#d4aeff,transparent);box-shadow:0 0 9px #b879fa}
+.df-holo-page-heading h1 {color:#f5ebff}
+.df-holo-page-heading .df-page-emblem {width:56px;height:56px}
+.df-holo-page-heading .df-page-emblem .forge-glyph {width:31px;height:31px}
+.df-shell .df-holo-page-heading p {color:#c4b3d8;max-width:540px}
+.df-shell .df-holo-page-heading>button {flex:none;border-radius:4px 13px 4px 13px;box-shadow:inset 0 1px #eee0ff36,0 0 18px #8c52db4d}
+.df-shell .category-grid button {position:relative;overflow:hidden;min-height:205px;background:radial-gradient(ellipse at 90% 0%,color-mix(in srgb,var(--genre) 11%,#3c235a),transparent 75%),linear-gradient(145deg,#241733,#15111f);border:1px solid #8d68b264;border-radius:5px 19px 5px 19px;box-shadow:inset 0 0 0 4px #a47bd618,0 9px 23px #0003}
+.df-shell .category-grid button::after {content:"";position:absolute;right:0;bottom:0;width:25px;height:25px;border-right:1px solid #d0a7f7;border-bottom:1px solid #d0a7f7;pointer-events:none}
+.df-shell .category-grid button:hover {border-color:#caa5ff;box-shadow:0 8px 28px #9859ea3d}
+.df-shell .category-grid .df-category-icon {width:53px;height:53px;border-radius:4px 15px 4px 15px;border-color:#a57cdb99;background:radial-gradient(circle,#a471e878,#2c1d43);color:#e6caff;box-shadow:0 0 15px #ae6cf63b}
+.df-category-icon .forge-glyph {width:32px;height:32px;filter:drop-shadow(0 0 6px #c182ff)}
+.df-shell .category-grid .df-category-count {color:#d9b8ff}
+.df-shell .empty-state {border-radius:7px 24px 7px 24px;border:1px solid #966eb577;background:radial-gradient(ellipse at 50% 0,#562e806b,transparent 73%),#17101f;box-shadow:inset 0 0 0 5px #ba88ec15,0 10px 32px #0003}
+.df-shell .df-empty-icon {border-radius:7px 22px 7px 22px;background:radial-gradient(circle,#9466dc8c,#2b1c42);border-color:#c79ef7a6;box-shadow:0 0 23px #b273f43d;color:#edd6ff}
+.df-empty-icon .forge-glyph {width:40px;height:40px;filter:drop-shadow(0 0 5px #ba85ff)}
+.df-shell .character-avatar,.df-shell .library-story-placeholder {background:radial-gradient(circle,#7244b076,transparent 58%),linear-gradient(145deg,#312143,#191122);color:#c5a2fa}
+.character-avatar .forge-glyph,.library-story-placeholder .forge-glyph {width:75px;height:75px;filter:drop-shadow(0 0 12px #b781f9)}
+.df-shell .character-card-image,.df-shell .character-avatar {border:1px solid #ae83e456;border-radius:5px 14px 5px 14px}
+.df-shell .character-equip-button,.df-shell .library-story-actions button {border-radius:4px 10px 4px 10px;border:1px solid #9f79ce70;background:linear-gradient(125deg,#3c2855,#201629);color:#e8d5fd}
+.df-shell .character-equip-button.equipped,.df-shell .library-story-actions button:first-child {background:linear-gradient(115deg,#8e60da,#532a9a);border-color:#c5a0f7;box-shadow:0 0 14px #a066fb33;color:#fff}
+.df-shell .library-story-actions .delete-option {color:#ffadbd}
+.party-launch-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:0 0 21px}
+.party-launch-card {display:flex;align-items:center;gap:15px;padding:21px;border:1px solid #8b68b164;border-radius:5px 18px 5px 18px;background:linear-gradient(135deg,#2b203b,#191222);box-shadow:inset 0 0 0 4px #b68ce815}
+.party-launch-card.is-local {border-color:#bd93f3;background:radial-gradient(ellipse at 0 0,#6945a287,transparent 75%),#221632;box-shadow:0 0 19px #a365f82b,inset 0 0 0 4px #b68ce815}
+.party-launch-card h2,.party-panel-heading h2 {font-size:18px;margin:0 0 6px;color:#f5e8ff}
+.party-launch-card p {font-size:13px;color:#c5b4da;margin:0;line-height:1.45}
+.party-panel-heading {display:flex;align-items:center;gap:10px;color:#cda8fc;padding-bottom:10px}
+.df-shell .party-page .studio-panel {background:radial-gradient(ellipse at 0 0,#3d275566,transparent 55%),#17101f;border:1px solid #a17dc96b;border-radius:6px 18px 6px 18px;box-shadow:0 10px 26px #0004,inset 0 0 0 4px #a67ed913}
+.party-page .party-roster label {background:linear-gradient(135deg,#34244a,#201728);border-color:#8f6ab65d;border-radius:4px 12px 4px 12px}
+.party-page .party-roster label:has(input:checked) {border-color:#c6a2ff;box-shadow:0 0 15px #ad75fa29;background:#3b2659}
+.party-page .party-log {border-color:#8262a55c;background:linear-gradient(145deg,#1d1528,#130e1c);border-radius:4px 15px 4px 15px}
+.party-page .studio-field select,.party-page .studio-field textarea {background:#1c1528;border-color:#9874bd86;border-radius:5px 13px 5px 13px}
+.character-studio {max-width:1300px!important}
+.character-studio-layout {display:grid;grid-template-columns:minmax(230px, .78fr) minmax(0,1.45fr);gap:19px;align-items:start}
+.character-studio-layout .studio-panel {margin-top:18px}
+.character-hologram {position:relative;isolation:isolate;overflow:hidden;min-width:0;margin-top:18px;padding:26px 18px;text-align:center;background:radial-gradient(ellipse at 50% 30%,#5a338579,transparent 75%),#17101f;border:1px solid #ae82dc8c;border-radius:7px 20px 7px 20px;box-shadow:inset 0 0 0 5px #bc8fea18,0 16px 32px #0004}
+.character-orbit {position:absolute;z-index:-1;left:50%;top:18px;transform:translateX(-50%);width:84%;aspect-ratio:1;border:1px dashed #a47acb99;border-radius:50%;box-shadow:0 0 0 10px #b081ea0a,inset 0 0 20px #b081ea12}
+.character-holo-avatar {height:auto;aspect-ratio:1;width: min(73%,190px);margin:12px auto 22px;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle,#9160cd80,#2d1b42);border:1px solid #d7b6ff;border-radius:6px 28px 6px 28px;box-shadow:0 0 0 5px #a777e52a,0 0 25px #a777e56f;color:#f0d8ff;position:relative}
+.character-holo-avatar img {width:100%;height:100%;object-fit:cover}
+.character-holo-avatar .forge-glyph {width:55%;height:55%;filter:drop-shadow(0 0 10px #bd88ff)}
+.character-holo-platform {height:22px;width:78%;border-radius:50%;border:1px solid #c69cfaa6;margin:-11px auto 20px;background:radial-gradient(ellipse,#b786f85c,transparent 65%);box-shadow:0 0 15px #b786f865}
+.character-hologram h2 {font-size:23px;margin:0 0 7px;overflow-wrap:anywhere;color:#f6eaff}
+.character-hologram>p {font-size:13px;color:#c6b1dd;line-height:1.5;margin:0 0 20px}
+.character-portrait-upload {display:block;position:relative;overflow:hidden;background:linear-gradient(120deg,#654096,#37214e);border:1px solid #bd94ef8c;border-radius:4px 12px 4px 12px;font-weight:650;color:#f2e4ff;padding:12px 10px;font-size:13px;cursor:pointer;margin-bottom:9px}
+.character-portrait-upload input {position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+.character-portrait-upload:focus-within {outline:2px solid #e7cbff;outline-offset:3px}
+.character-preview-details{text-align:left}
+.character-preview-details p {border-top:1px solid #8964ae65;padding:12px 0 0;font-size:13px;line-height:1.5;color:#c8bad7;white-space:pre-wrap;overflow-wrap:anywhere;max-height:130px;overflow:auto}
+.character-preview-details strong {display:block;color:#e9d4fc;margin-bottom:4px}
+.df-account-banner {display:flex;align-items:center;gap:17px;padding:22px;background:radial-gradient(ellipse at 0 0,#4e2e735e,transparent 60%),linear-gradient(145deg,#261a37,#171120);border:1px solid #aa83d779;border-radius:7px 22px 7px 22px;box-shadow:inset 0 0 0 4px #b78de819,0 10px 24px #0003;margin-bottom:22px}
+.df-account-avatar,.df-future-icon {display:grid;place-items:center;flex:none;width:58px;height:58px;color:#e8ccff;border:1px solid #c59cf5aa;background:radial-gradient(circle,#8c5ccd90,#39264e);border-radius:5px 16px 5px 16px;box-shadow:0 0 15px #a873e748}
+.df-account-avatar .forge-glyph {width:34px;height:34px}
+.df-account-identity {flex:1;min-width:0}
+.df-account-identity h2 {margin:0 0 6px;color:#f3e8ff}
+.df-account-identity p {margin:0;color:#c5b4d9;font-size:13px;line-height:1.5}
+.df-account-actions {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;max-width:380px}
+.df-account-actions button {padding:11px 13px;color:#e0caef;background:#392748;border:1px solid #9b74c470;border-radius:3px 10px 3px 10px}
+.df-account-actions small {flex:1 1 100%;text-align:right;color:#b7a3cb;font-size:11px}
+.df-future-heading {margin:30px 0 16px}
+.df-future-heading h2 {margin:0 0 6px;color:#f3e4ff}
+.df-future-heading p {margin:0;color:#b6a5ca;font-size:14px}
+.df-future-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.df-future-card {display:flex;gap:14px;align-items:center;text-align:left;padding:16px;min-width:0;background:linear-gradient(135deg,#2e203e,#1a1426);color:#f0e4ff;border:1px solid #9272b65c;border-radius:5px 17px 5px 17px;cursor:pointer;box-shadow:inset 0 1px #dabeff16}
+.df-future-card:hover,.df-future-card.active {background:linear-gradient(135deg,#45305d,#231832);border-color:#c49bf5}
+.df-future-icon {width:43px;height:43px;border-radius:4px 12px 4px 12px;box-shadow:0 0 10px #a873e728}
+.df-future-copy {flex:1;min-width:0}
+.df-future-copy strong,.df-future-copy small,.df-future-copy .df-future-note {display:block}
+.df-future-copy small {color:#c2afd3;font-size:12px;line-height:1.5;margin-top:5px}
+.df-future-note {color:#e3c1ff;font-size:11px;padding-top:8px}
+.df-future-status {display:flex;flex-direction:column;align-items:center;gap:4px;color:#bda7d1;font-size:10px}
+.df-future-status .forge-glyph {width:17px;height:17px}
+@media(max-width:1050px) {
+  .holo-thumbnails button {justify-content:center;padding:5px}.holo-thumbnails button span{display:none}
+  .holo-thumbnails button img {width:30px;height:38px}
+  .holo-projector {height:340px}.holo-story{min-height:340px}
+  .holo-portrait {max-height:270px}
+}
+@media(max-width:760px) {
+  .holo-heading {padding:13px 15px 9px}
+  .holo-heading h2 {font-size:17px}
+  .holo-story {grid-template-columns:minmax(0,1fr);padding:0 17px;gap:0;min-height:0}
+  .holo-projector {grid-row:1;height:245px}
+  .holo-portrait {width:145px;height:208px;transform:perspective(1000px) rotateY(-8deg) rotateZ(2deg) translateY(-5px)}
+  .holo-ring {width:220px}.holo-ring.ring-two{width:195px}
+  .holo-platform {height:27px;width:min(70%,250px);bottom:3px}
+  .holo-beam {width:100%;height:70%;background:radial-gradient(ellipse at 50% 45%,#9863f34b,transparent 63%)}
+  .holo-copy {padding:13px 5px 22px;text-align:center}
+  .holo-copy h3 {font-size:34px;letter-spacing:-1px;margin:13px 0 9px}
+  .holo-copy p {margin:0 auto 15px;line-height:1.5}
+  .holo-actions {justify-content:center}
+  .holo-controls {padding:12px 10px;gap:7px}
+  .holo-arrow {width:32px;height:34px}
+  .holo-thumbnails {gap:4px}
+  .holo-thumbnails button img {width:25px;height:33px}
+  .df-holo-page-heading {padding:17px 15px;gap:11px}
+  .df-holo-page-heading .df-page-emblem{width:43px;height:43px}.df-holo-page-heading .df-page-emblem .forge-glyph{width:25px;height:25px}
+  .df-heading-title {gap:10px}
+  .df-shell .category-grid button{min-height:180px;padding:15px}
+  .df-shell .category-grid .df-category-icon{width:43px;height:43px}.df-category-icon .forge-glyph{width:25px;height:25px}
+  .party-launch-grid,.df-future-grid {grid-template-columns:1fr}
+  .party-launch-card {padding:15px}
+  .character-studio-layout {grid-template-columns:1fr;gap:0}
+  .character-hologram {padding:18px}
+  .character-holo-avatar{width:120px;margin:5px auto 15px}
+  .character-orbit{width:165px;top:12px}
+  .character-holo-platform{width:160px;margin:0 auto 12px}
+  .df-account-banner{flex-wrap:wrap;padding:16px;gap:12px}
+  .df-account-actions{max-width:none;width:100%;justify-content:flex-start}.df-account-actions small{text-align:left}
+  .holo-home-title .holo-orbit-icon {width:38px;height:38px}
+}
+@media(max-width:370px){.holo-thumbnails button{padding:3px}.holo-thumbnails button img{width:22px}.holo-arrow{width:29px}.holo-copy h3{font-size:29px}.df-future-card{padding:12px;gap:8px}.df-future-icon{width:36px;height:36px}}
+@media(prefers-reduced-motion:reduce){.holo-story{animation:none}}

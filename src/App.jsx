@@ -1,40 +1,48 @@
 import { useState } from "react"
 import BottomNav from "./components/BottomNav"
 import ForgeIcon from "./components/ForgeIcon"
+import HologramCarousel from "./components/HologramCarousel"
+import CharacterCreator from "./components/CharacterStudio"
 import StoryCard from "./components/StoryCard"
 import { PrologueScreen, StoryGame } from "./components/Adventure"
 import StoryCreator from "./components/CreatorStudio"
 import MultiplayerPage from "./components/MultiplayerPage"
 import { initialWorldState, readWorldConfig, boundNumber } from "./game/worldConfig"
 import "./obsidian.css"
+import "./holographic.css"
 
 const starterStories = [
   {
     title: "The Last Shinobi",
+    cover: "/art/featured-shinobi.webp",
     genre: "Action",
     category: "Action",
     description: "A young warrior discovers a hidden power."
   },
   {
     title: "Moonlit Hearts",
+    cover: "/art/featured-moonlit.webp",
     genre: "Romance",
     category: "Romance",
     description: "Two strangers meet beneath the night sky."
   },
   {
     title: "Kingdom of Ash",
+    cover: "/art/featured-kingdom.webp",
     genre: "Fantasy",
     category: "Fantasy",
     description: "A forgotten kingdom begins to awaken."
   },
   {
     title: "Demon's Oath",
+    cover: "/art/featured-demon.webp",
     genre: "Dark Fantasy",
     category: "Fantasy",
     description: "A cursed warrior makes a dangerous pact."
   },
   {
     title: "Cyber Tokyo",
+    cover: "/art/featured-cyber.webp",
     genre: "Sci-Fi",
     category: "Action",
     description: "A hacker uncovers a secret buried beneath the city."
@@ -71,6 +79,7 @@ const starterStories = [
   },
   {
     title: "Realm of Dragons",
+    cover: "/art/featured-dragons.webp",
     genre: "Fantasy",
     category: "Fantasy",
     description: "An ancient dragon awakens beneath the mountains."
@@ -117,12 +126,12 @@ function StorySection({ title, category, onSeeAll }) {
 
 function CategoriesPage({ onNavigate }) {
   return (
-    <main className="df-page">
-      <div className="df-page-heading"><h1>Categories</h1><p>Find a world that fits your next adventure.</p></div>
+    <main className="df-page df-category-page">
+      <div className="df-page-heading df-holo-page-heading"><span className="df-page-emblem"><ForgeIcon name="categories"/></span><div><h1>Categories</h1><p>Find a world that fits your next adventure.</p></div></div>
       <div className="category-grid">
-        {categories.map(([icon, name, description]) => (
+        {categories.map(([, name, description]) => (
           <button key={name} data-genre={name} onClick={() => onNavigate(name)}>
-            <span className="df-category-icon" aria-hidden="true">{icon}</span>
+            <span className="df-category-icon" aria-hidden="true"><ForgeIcon name={({Action:"combat",Romance:"romance",Fantasy:"fantasy","Sci-Fi":"world",Horror:"endings",Comedy:"advanced",School:"library",Drama:"relationships"})[name]}/></span>
             <strong>{name}</strong>
             <small>{description}</small>
             <span className="df-category-count">{starterStories.filter(story => matchesCategory(story, name)).length} stories →</span>
@@ -136,357 +145,6 @@ function CategoriesPage({ onNavigate }) {
 /* =========================
    CHARACTER CREATOR
 ========================= */
-
-function CharacterCreator({
-  onBack,
-  onCreate,
-  editingCharacter
-}) {
-  const [advanced, setAdvanced] = useState(
-    editingCharacter?.advanced || false
-  )
-
-  const [name, setName] = useState(
-    editingCharacter?.name || ""
-  )
-
-  const [age, setAge] = useState(
-    editingCharacter?.age || ""
-  )
-
-  const [gender, setGender] = useState(
-    editingCharacter?.gender || ""
-  )
-
-  const [appearance, setAppearance] = useState(
-    editingCharacter?.appearance || ""
-  )
-
-  const [personality, setPersonality] = useState(
-    editingCharacter?.personality || ""
-  )
-
-  const [avatar, setAvatar] = useState(
-    editingCharacter?.avatar || ""
-  )
-
-  const [backstory, setBackstory] = useState(
-    editingCharacter?.backstory || ""
-  )
-
-  const [abilities, setAbilities] = useState(
-    editingCharacter?.abilities || ""
-  )
-
-  const [goals, setGoals] = useState(
-    editingCharacter?.goals || ""
-  )
-
-  const [fears, setFears] = useState(
-    editingCharacter?.fears || ""
-  )
-
-  const [likes, setLikes] = useState(
-    editingCharacter?.likes || ""
-  )
-
-  const [dislikes, setDislikes] = useState(
-    editingCharacter?.dislikes || ""
-  )
-
-  const [speechStyle, setSpeechStyle] = useState(
-    editingCharacter?.speechStyle || ""
-  )
-
-  const [relationships, setRelationships] = useState(
-    editingCharacter?.relationships || ""
-  )
-
-  const [secrets, setSecrets] = useState(
-    editingCharacter?.secrets || ""
-  )
-
-  const [extraNotes, setExtraNotes] = useState(
-    editingCharacter?.extraNotes || ""
-  )
-
-  function handleAvatarUpload(event) {
-    const file = event.target.files[0]
-
-    if (!file) return
-
-    const reader = new FileReader()
-
-    reader.onload = () => {
-      setAvatar(reader.result)
-    }
-
-    reader.readAsDataURL(file)
-  }
-
-  function saveCharacter() {
-    if (!name.trim()) {
-      alert("Please enter a character name.")
-      return
-    }
-
-    onCreate({
-      id: editingCharacter?.id || Date.now(),
-      name,
-      age,
-      gender,
-      appearance,
-      personality,
-      avatar,
-      advanced,
-      backstory,
-      abilities,
-      goals,
-      fears,
-      likes,
-      dislikes,
-      speechStyle,
-      relationships,
-      secrets,
-      extraNotes
-    })
-  }
-
-  return (
-    <main>
-      <button onClick={onBack}>← Back</button>
-
-      <h1>
-        {editingCharacter
-          ? "✏️ Edit Character"
-          : "✨ Create Character"}
-      </h1>
-
-      <p className="creator-description">
-        Create a simple character or open Advanced Settings
-        for deeper customization.
-      </p>
-
-      <div className="character-form">
-
-        <label>Name *</label>
-
-        <input
-          value={name}
-          onChange={(event) =>
-            setName(event.target.value)
-          }
-          placeholder="Character name"
-        />
-
-        <label>Age</label>
-
-        <input
-          type="number"
-          value={age}
-          onChange={(event) =>
-            setAge(event.target.value)
-          }
-          placeholder="Character age"
-        />
-
-        <label>Gender</label>
-
-        <select
-          value={gender}
-          onChange={(event) =>
-            setGender(event.target.value)
-          }
-        >
-          <option value="">Select gender</option>
-          <option value="Male">Male</option>
-          <option value="Female">Female</option>
-          <option value="Non-binary">Non-binary</option>
-          <option value="Other">Other</option>
-          <option value="Prefer not to say">
-            Prefer not to say
-          </option>
-        </select>
-
-        <label>Avatar</label>
-
-        <div className="avatar-upload">
-          {avatar ? (
-            <img
-              src={avatar}
-              alt={name || "Character"}
-              className="avatar-preview"
-            />
-          ) : (
-            <div className="avatar-placeholder">
-              👤
-            </div>
-          )}
-
-          <input
-            type="file"
-            accept="image/*"
-            onChange={handleAvatarUpload}
-          />
-        </div>
-
-        <label>Appearance</label>
-
-        <textarea
-          value={appearance}
-          onChange={(event) =>
-            setAppearance(event.target.value)
-          }
-          placeholder="Describe their appearance..."
-        />
-
-        <label>Personality</label>
-
-        <textarea
-          value={personality}
-          onChange={(event) =>
-            setPersonality(event.target.value)
-          }
-          placeholder="Describe their personality..."
-        />
-
-        <button
-          type="button"
-          className="advanced-toggle"
-          onClick={() => setAdvanced(!advanced)}
-        >
-          ⚙️ {advanced ? "Hide" : "Show"} Advanced Settings
-          <span>{advanced ? "▲" : "▼"}</span>
-        </button>
-
-        {advanced && (
-          <div className="advanced-settings">
-
-            <div className="advanced-title">
-              <h2>⚙️ Advanced Character Settings</h2>
-
-              <p>
-                Optional fields for detailed characters,
-                RPGs, and deeper storytelling.
-              </p>
-            </div>
-
-            <label>📖 Backstory</label>
-
-            <textarea
-              value={backstory}
-              onChange={(event) =>
-                setBackstory(event.target.value)
-              }
-              placeholder="Where did they come from? What happened to them?"
-            />
-
-            <label>⚔️ Abilities</label>
-
-            <textarea
-              value={abilities}
-              onChange={(event) =>
-                setAbilities(event.target.value)
-              }
-              placeholder="Powers, skills, weapons, talents..."
-            />
-
-            <label>🎯 Goals</label>
-
-            <textarea
-              value={goals}
-              onChange={(event) =>
-                setGoals(event.target.value)
-              }
-              placeholder="What does this character want?"
-            />
-
-            <label>😨 Fears</label>
-
-            <textarea
-              value={fears}
-              onChange={(event) =>
-                setFears(event.target.value)
-              }
-              placeholder="What are they afraid of?"
-            />
-
-            <label>❤️ Likes</label>
-
-            <textarea
-              value={likes}
-              onChange={(event) =>
-                setLikes(event.target.value)
-              }
-              placeholder="Things they enjoy..."
-            />
-
-            <label>💢 Dislikes</label>
-
-            <textarea
-              value={dislikes}
-              onChange={(event) =>
-                setDislikes(event.target.value)
-              }
-              placeholder="Things they dislike..."
-            />
-
-            <label>🗣️ Speech Style</label>
-
-            <textarea
-              value={speechStyle}
-              onChange={(event) =>
-                setSpeechStyle(event.target.value)
-              }
-              placeholder="How do they talk?"
-            />
-
-            <label>👥 Relationships</label>
-
-            <textarea
-              value={relationships}
-              onChange={(event) =>
-                setRelationships(event.target.value)
-              }
-              placeholder="Friends, enemies, family..."
-            />
-
-            <label>🔒 Secrets</label>
-
-            <textarea
-              value={secrets}
-              onChange={(event) =>
-                setSecrets(event.target.value)
-              }
-              placeholder="Secrets the character keeps hidden..."
-            />
-
-            <label>📝 Extra Notes</label>
-
-            <textarea
-              value={extraNotes}
-              onChange={(event) =>
-                setExtraNotes(event.target.value)
-              }
-              placeholder="Anything else the AI should know..."
-            />
-
-          </div>
-        )}
-
-        <button
-          className="create-button"
-          onClick={saveCharacter}
-        >
-          {editingCharacter
-            ? "Save Changes"
-            : "Create Character"}
-        </button>
-
-      </div>
-    </main>
-  )
-}
 
 /* =========================
    CHARACTER CARD
@@ -510,7 +168,7 @@ function CharacterCard({
         />
       ) : (
         <div className="character-avatar">
-          👤
+          <ForgeIcon name="characters"/>
         </div>
       )}
 
@@ -612,12 +270,12 @@ function CharactersPage({
   return (
     <main className="df-page">
 
-      <div className="page-header">
+      <div className="page-header df-holo-page-heading">
 
-        <div>
+        <div className="df-heading-title"><span className="df-page-emblem"><ForgeIcon name="characters"/></span><div>
           <h1>Characters</h1>
           <p>Build your roster and equip a character for your next story.</p>
-        </div>
+        </div></div>
 
         <button onClick={() => setCreating(true)}>
           ＋ Create Character
@@ -628,7 +286,7 @@ function CharactersPage({
       {characters.length === 0 ? (
         <div className="empty-state">
 
-          <div className="df-empty-icon" aria-hidden="true">♙</div>
+          <div className="df-empty-icon" aria-hidden="true"><ForgeIcon name="characters"/></div>
           <h2>No Characters Yet</h2>
 
           <p>
@@ -832,15 +490,15 @@ function LibraryPage({
   return (
     <main className="df-page">
 
-      <div className="page-header">
+      <div className="page-header df-holo-page-heading">
 
-        <div>
+        <div className="df-heading-title"><span className="df-page-emblem"><ForgeIcon name="library"/></span><div>
           <h1>My Library</h1>
 
           <p>
             Your created stories and adventures.
           </p>
-        </div>
+        </div></div>
 
         <button onClick={() => setCreating(true)}>
           ＋ Create Story
@@ -852,7 +510,7 @@ function LibraryPage({
 
         <div className="empty-state">
 
-          <div className="df-empty-icon" aria-hidden="true">▤</div>
+          <div className="df-empty-icon" aria-hidden="true"><ForgeIcon name="library"/></div>
           <h2>Your Library Is Empty</h2>
 
           <p>
@@ -884,7 +542,7 @@ function LibraryPage({
                 />
               ) : (
                 <div className="library-story-placeholder">
-                  📖
+                  <ForgeIcon name="library"/>
                 </div>
               )}
 
@@ -942,37 +600,36 @@ function LibraryPage({
 ========================= */
 
 function SettingsPage({ coins, characters, stories }) {
-  const groups = [
-    ["library", "Your collection", [
-      ["characters", "Characters", characters.length],
-      ["library", "Created stories", stories.length],
-      ["mana", "Coin balance", coins]
-    ]],
-    ["settings", "Application", [
-      ["forge", "Appearance", "Obsidian violet"],
-      ["inventory", "Story and character storage", "This browser"],
-      ["lock", "Account services", "Not connected"]
-    ]]
+  const [selected,setSelected]=useState(null)
+  const future = [
+    ["profile","Profile","Display name, profile photo, biography and public profile"],
+    ["lock","Account security","Email address, password, two-factor authentication and sessions"],
+    ["npcs","Social and friends","Friend requests, blocked players and privacy preferences"],
+    ["settings","Preferences","Language, accessibility, theme and notification options"],
+    ["inventory","Payments and subscriptions","Coin purchases, billing history and plan management"],
+    ["library","Cloud saves and data","Sync adventures across devices and manage stored information"],
+    ["quests","Help and support","Help center, feedback, report an issue and community guidelines"]
   ]
   return (
     <main className="df-page df-arcane-settings">
       <div className="df-page-heading df-settings-heading">
         <span className="df-settings-emblem"><ForgeIcon name="settings"/></span>
-        <div><h1>Settings</h1><p>Manage your Dreamforge experience.</p></div>
+        <div><h1>Settings</h1><p>Manage your account and Dreamforge experience.</p></div>
       </div>
+      <section className="df-account-banner">
+        <span className="df-account-avatar"><ForgeIcon name="characters"/></span><div className="df-account-identity"><h2>Guest profile</h2><p>Adventures and characters are stored in this browser.</p></div>
+        <div className="df-account-actions"><button disabled title="Account services are not connected">Log in</button><button disabled title="Account services are not connected">Create account</button><button disabled title="No account is signed in">Log out</button><small>Account services coming soon</small></div>
+      </section>
       <div className="df-settings-grid">
-        {groups.map(([icon, title, rows]) => (
-          <section className="df-settings-panel" key={title}>
-            <h2><ForgeIcon name={icon}/>{title}</h2>
-            {rows.map(([symbol, label, value]) => (
-              <div className="df-setting-row" key={label}>
-                <span className="df-setting-label"><span className="df-setting-icon"><ForgeIcon name={symbol}/></span>{label}</span>
-                <strong className={value === "Not connected" ? "df-setting-inactive" : ""}>{value}</strong>
-              </div>
-            ))}
-          </section>
-        ))}
+        <section className="df-settings-panel"><h2><ForgeIcon name="library"/>Your collection</h2>
+          {[["characters","Characters",characters.length],["library","Created stories",stories.length],["mana","Coin balance",coins]].map(([icon,label,value])=><div className="df-setting-row" key={label}><span className="df-setting-label"><span className="df-setting-icon"><ForgeIcon name={icon}/></span>{label}</span><strong>{value}</strong></div>)}
+        </section>
+        <section className="df-settings-panel"><h2><ForgeIcon name="settings"/>Application</h2>
+          {[["forge","Appearance","Obsidian violet"],["inventory","Story and character storage","This browser"],["lock","Account services","Not connected"]].map(([icon,label,value])=><div className="df-setting-row" key={label}><span className="df-setting-label"><span className="df-setting-icon"><ForgeIcon name={icon}/></span>{label}</span><strong className={value==="Not connected"?"df-setting-inactive":""}>{value}</strong></div>)}
+        </section>
       </div>
+      <div className="df-future-heading"><h2>Account and preferences</h2><p>Planned settings · no account services connected yet.</p></div>
+      <div className="df-future-grid">{future.map(([icon,label,description])=><button key={label} className={selected===label?"df-future-card active":"df-future-card"} onClick={()=>setSelected(selected===label?null:label)} aria-expanded={selected===label}><span className="df-future-icon"><ForgeIcon name={icon}/></span><span className="df-future-copy"><strong>{label}</strong><small>{description}</small>{selected===label&&<span className="df-future-note">Coming soon · this section is a preview only.</span>}</span><span className="df-future-status"><ForgeIcon name="lock"/><small>Planned</small></span></button>)}</div>
     </main>
   )
 }
@@ -1884,7 +1541,7 @@ function generateLocalStoryResponse(text) {
     <div className="df-shell">
       <header className="home-header">
         <div className="header-top">
-          <h1>Discover</h1>
+          <div className="holo-home-title"><span className="holo-orbit-icon"><ForgeIcon name="world"/></span><div><h1>Discover</h1><p>Explore interactive worlds</p></div></div>
           <div className="coin-display">
             <span>🪙 {coins}</span>
             <button aria-label="Open coin store" onClick={() => setShowCoinStore(true)}>+</button>
@@ -1905,17 +1562,7 @@ function generateLocalStoryResponse(text) {
             {filteredStories.length ? <div className="all-stories">{filteredStories.map(story => <StoryCard key={story.title} {...story} />)}</div> : <div className="empty-state"><h2>No matching stories</h2><p>Try a different search or genre.</p></div>}
           </section>
         ) : <>
-          <section className="df-hero">
-            <div className="df-hero-content">
-              <h2>Every world.<br/>Your story.</h2>
-              <p>Discover new adventures or forge a world of your own.</p>
-              <div className="df-hero-actions">
-                <button className="df-primary" onClick={() => navigate("categories")}>Explore worlds →</button>
-                <button className="df-secondary" onClick={() => navigate("library")}>My library</button>
-              </div>
-            </div>
-          </section>
-          <StorySection title="Featured stories" onSeeAll={navigate} />
+          <HologramCarousel stories={[starterStories[0],starterStories[2],starterStories[1],starterStories[4],starterStories[3]]} onNavigate={navigate}/>
           <StorySection title="Fantasy worlds" category="Fantasy" onSeeAll={navigate} />
           <StorySection title="Romance" category="Romance" onSeeAll={navigate} />
           <StorySection title="Action & adventure" category="Action" onSeeAll={navigate} />
