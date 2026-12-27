@@ -1,29 +1,26 @@
-function BottomNav({ onNavigate }) {
+const links = [
+  ["home", "⌂", "Home"],
+  ["categories", "▦", "Categories"],
+  ["multiplayer", "♧", "Multiplayer"],
+  ["characters", "♙", "Characters"],
+  ["library", "▤", "Library"],
+  ["settings", "⚙", "Settings"]
+]
+
+function BottomNav({ onNavigate, currentPage }) {
+  const activePage = currentPage === "category" ? "categories" : currentPage
   return (
-    <nav>
-      <button onClick={() => onNavigate("home")}>
-        🏠 Home
+    <nav className="df-nav" aria-label="Main navigation">
+      <button className="df-brand" onClick={() => onNavigate("home")} aria-label="Dreamforge home">
+        <span aria-hidden="true">✦</span> Dreamforge
       </button>
-
-      <button onClick={() => onNavigate("categories")}>
-        📚 Categories
-      </button>
-
-      <button onClick={() => onNavigate("multiplayer")}>
-        👥 Multiplayer
-      </button>
-
-      <button onClick={() => onNavigate("characters")}>
-        👤 Characters
-      </button>
-
-      <button onClick={() => onNavigate("library")}>
-        📖 Library
-      </button>
-
-      <button onClick={() => onNavigate("settings")}>
-        ⚙️ Settings
-      </button>
+      <div className="df-nav-links">
+        {links.map(([page, icon, label]) => (
+          <button key={page} onClick={() => onNavigate(page)} className={activePage === page ? "active" : ""} aria-current={activePage === page ? "page" : undefined}>
+            <span className="df-nav-icon" aria-hidden="true">{icon}</span><span>{label}</span>
+          </button>
+        ))}
+      </div>
     </nav>
   )
 }
