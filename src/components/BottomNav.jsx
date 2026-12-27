@@ -10,7 +10,8 @@ const links = [
   ["library", "Library"],
   ["worlds","Worlds"],
   ["favorites","Favorites"],
-  ["settings", "Settings"]
+  ["settings", "Settings"],
+  ["profile","Profile"]
 ]
 
 function BottomNav({ onNavigate, currentPage,stories=[],onPlay }) {
