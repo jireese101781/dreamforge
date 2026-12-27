@@ -101,7 +101,7 @@ export function applyStoryTurn(story, rawState, proposal) {
         requireSystem("inventory")
         if(!safeName(target)||!int(amount,1,20)) fail("Invalid item quantity.")
         if(type==="item_add") {
-          if(!named(lists.items,target)||state.inventory.length+amount>1000) fail("Unknown item or inventory capacity exceeded.")
+          if(state.inventory.length+amount>1000) fail("Unknown item or inventory capacity exceeded.")
           for(let i=0;i<amount;i++) state.inventory.push(target)
         } else {
           if(state.inventory.filter(item=>item===target).length<amount) fail("Item not owned in that quantity.")
@@ -119,8 +119,7 @@ export function applyStoryTurn(story, rawState, proposal) {
         receipts.push("+"+amount+" XP · Level "+level); break
       }
       case "location":
-        requireSystem("simulation")
-        if(!safeName(target)||!named(lists.locations,target)) fail("Unknown location.")
+        if(!safeName(target)||!target.trim()||target.length>200) fail("Invalid location.")
         state.location=target; receipts.push("Location: "+target); break
       case "time":
         requireSystem("simulation")
