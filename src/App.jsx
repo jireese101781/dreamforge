@@ -2,6 +2,9 @@ import { useState } from "react"
 import BottomNav from "./components/BottomNav"
 import StoryCard from "./components/StoryCard"
 import { PrologueScreen, StoryGame } from "./components/Adventure"
+import StoryCreator from "./components/CreatorStudio"
+import MultiplayerPage from "./components/MultiplayerPage"
+import { initialWorldState, readWorldConfig, boundNumber } from "./game/worldConfig"
 import "./obsidian.css"
 
 const starterStories = [
@@ -125,27 +128,6 @@ function CategoriesPage({ onNavigate }) {
           </button>
         ))}
       </div>
-    </main>
-  )
-}
-
-function MultiplayerPage() {
-  return (
-    <main className="df-page">
-      <div className="df-page-heading"><h1>Multiplayer</h1><p>Share adventures with friends.</p></div>
-      <section className="df-lobby">
-        <div className="df-lobby-symbol" aria-hidden="true">◈</div>
-        <h2>Your next party awaits</h2>
-        <p>Party creation and joining are not connected yet.</p>
-        <div className="multiplayer-options">
-          <button disabled>＋ Create Party</button>
-          <button disabled>↗ Join Party</button>
-        </div>
-      </section>
-      <section className="df-section">
-        <div className="section-header"><h2>Multiplayer stories</h2></div>
-        <div className="df-empty-inline">No multiplayer stories available yet.</div>
-      </section>
     </main>
   )
 }
@@ -678,499 +660,6 @@ function CharactersPage({
 }
 
 /* =========================
-   STORY CREATOR
-========================= */
-
-function StoryCreator({
-  onBack,
-  onSave,
-  editingStory
-}) {
-  const [advanced, setAdvanced] = useState(
-    editingStory?.advanced || false
-  )
-
-  const [title, setTitle] = useState(
-    editingStory?.title || ""
-  )
-
-  const [cover, setCover] = useState(
-    editingStory?.cover || ""
-  )
-
-  const [description, setDescription] = useState(
-    editingStory?.description || ""
-  )
-
-  const [genre, setGenre] = useState(
-    editingStory?.genre || ""
-  )
-
-  const [world, setWorld] = useState(
-    editingStory?.world || ""
-  )
-
-  const [tone, setTone] = useState(
-    editingStory?.tone || ""
-  )
-
-  const [prologue, setPrologue] = useState(
-    editingStory?.prologue || ""
-  )
-
-  const [lore, setLore] = useState(
-    editingStory?.lore || ""
-  )
-
-  const [worldHistory, setWorldHistory] = useState(
-    editingStory?.worldHistory || ""
-  )
-
-  const [rules, setRules] = useState(
-    editingStory?.rules || ""
-  )
-
-  const [aiInstructions, setAiInstructions] =
-    useState(editingStory?.aiInstructions || "")
-
-  const [characterBehavior, setCharacterBehavior] =
-    useState(editingStory?.characterBehavior || "")
-
-  const [healthSystem, setHealthSystem] =
-    useState(editingStory?.healthSystem || "")
-
-  const [customStats, setCustomStats] =
-    useState(editingStory?.customStats || "")
-
-  const [customMeters, setCustomMeters] =
-    useState(editingStory?.customMeters || "")
-
-  const [inventory, setInventory] =
-    useState(editingStory?.inventory || "")
-
-  const [events, setEvents] =
-    useState(editingStory?.events || "")
-
-  const [media, setMedia] =
-    useState(editingStory?.media || [])
-
-  function handleCoverUpload(event) {
-    const file = event.target.files[0]
-
-    if (!file) return
-
-    const reader = new FileReader()
-
-    reader.onload = () => {
-      setCover(reader.result)
-    }
-
-    reader.readAsDataURL(file)
-  }
-
-  function handleMediaUpload(event) {
-    const files = Array.from(event.target.files)
-
-    files.forEach((file) => {
-      const reader = new FileReader()
-
-      reader.onload = () => {
-        setMedia((current) => [
-          ...current,
-          {
-            id: Date.now() + Math.random(),
-            name: file.name,
-            type: file.type,
-            data: reader.result,
-            trigger: ""
-          }
-        ])
-      }
-
-      reader.readAsDataURL(file)
-    })
-  }
-
-  function removeMedia(id) {
-    setMedia((current) =>
-      current.filter((item) => item.id !== id)
-    )
-  }
-
-  function updateMediaTrigger(id, trigger) {
-    setMedia((current) =>
-      current.map((item) =>
-        item.id === id
-          ? { ...item, trigger }
-          : item
-      )
-    )
-  }
-
-  function saveStory() {
-    if (!title.trim()) {
-      alert("Please enter a story title.")
-      return
-    }
-
-    if (!genre) {
-      alert("Please select a genre.")
-      return
-    }
-
-    if (!prologue.trim()) {
-      alert("Please write a prologue.")
-      return
-    }
-
-    onSave({
-      id: editingStory?.id || Date.now(),
-      title,
-      cover,
-      description,
-      genre,
-      category: genre,
-      world,
-      tone,
-      prologue,
-      advanced,
-      lore,
-      worldHistory,
-      rules,
-      aiInstructions,
-      characterBehavior,
-      healthSystem,
-      customStats,
-      customMeters,
-      inventory,
-      events,
-      media,
-      createdAt:
-        editingStory?.createdAt || Date.now()
-    })
-  }
-
-  return (
-    <main>
-
-      <button onClick={onBack}>
-        ← Back
-      </button>
-
-      <h1>
-        {editingStory
-          ? "✏️ Edit Story"
-          : "✨ Create Story"}
-      </h1>
-
-      <p className="creator-description">
-        Build your world, write the opening, and decide
-        how Dreamforge should handle your story.
-      </p>
-
-      <div className="story-creator-form">
-
-        <label>Story Title *</label>
-
-        <input
-          value={title}
-          onChange={(event) =>
-            setTitle(event.target.value)
-          }
-          placeholder="Enter your story title..."
-        />
-
-        <label>Cover Image</label>
-
-        <div className="story-cover-upload">
-
-          {cover ? (
-            <img
-              src={cover}
-              alt="Story cover"
-              className="story-cover-preview"
-            />
-          ) : (
-            <div className="story-cover-placeholder">
-              🖼️
-            </div>
-          )}
-
-          <input
-            type="file"
-            accept="image/*"
-            onChange={handleCoverUpload}
-          />
-
-        </div>
-
-        <label>Description</label>
-
-        <textarea
-          value={description}
-          onChange={(event) =>
-            setDescription(event.target.value)
-          }
-          placeholder="What is this story about?"
-        />
-
-        <label>Genre *</label>
-
-        <select
-          value={genre}
-          onChange={(event) =>
-            setGenre(event.target.value)
-          }
-        >
-          <option value="">Select genre</option>
-          <option value="Action">Action</option>
-          <option value="Romance">Romance</option>
-          <option value="Fantasy">Fantasy</option>
-          <option value="Sci-Fi">Sci-Fi</option>
-          <option value="Horror">Horror</option>
-          <option value="Comedy">Comedy</option>
-          <option value="School">School</option>
-          <option value="Drama">Drama</option>
-          <option value="Mystery">Mystery</option>
-          <option value="Adventure">Adventure</option>
-        </select>
-
-        <label>🌎 World / Setting</label>
-
-        <textarea
-          value={world}
-          onChange={(event) =>
-            setWorld(event.target.value)
-          }
-          placeholder="Describe where and when the story takes place..."
-        />
-
-        <label>🎨 Tone / Style</label>
-
-        <textarea
-          value={tone}
-          onChange={(event) =>
-            setTone(event.target.value)
-          }
-          placeholder="Dark, funny, emotional, cinematic..."
-        />
-
-        <label>🎬 Prologue *</label>
-
-        <textarea
-          className="prologue-input"
-          value={prologue}
-          onChange={(event) =>
-            setPrologue(event.target.value)
-          }
-          placeholder="Write the actual opening of your story..."
-        />
-
-        <div className="prologue-help">
-          💡 The Prologue is the true beginning of your
-          story. Dreamforge treats it as the starting
-          point when the player begins.
-        </div>
-
-        <button
-          type="button"
-          className="advanced-toggle"
-          onClick={() => setAdvanced(!advanced)}
-        >
-          ⚙️ {advanced ? "Hide" : "Show"} Advanced Settings
-          <span>{advanced ? "▲" : "▼"}</span>
-        </button>
-
-        <div className="advanced-settings" hidden={!advanced}>
-
-            <div className="advanced-title">
-              <h2>⚙️ Advanced Story Settings</h2>
-
-              <p>
-                Give creators more control over their
-                story and RPG systems.
-              </p>
-            </div>
-
-            <label>📜 World Lore</label>
-
-            <textarea
-              value={lore}
-              onChange={(event) =>
-                setLore(event.target.value)
-              }
-              placeholder="Magic systems, factions, mythology..."
-            />
-
-            <label>🌎 World History</label>
-
-            <textarea
-              value={worldHistory}
-              onChange={(event) =>
-                setWorldHistory(event.target.value)
-              }
-              placeholder="Important historical events..."
-            />
-
-            <label>📋 Story Rules</label>
-
-            <textarea
-              value={rules}
-              onChange={(event) =>
-                setRules(event.target.value)
-              }
-              placeholder="Rules the AI should always follow..."
-            />
-
-            <label>🤖 Story Prompt</label>
-
-            <textarea
-              value={aiInstructions}
-              onChange={(event) =>
-                setAiInstructions(event.target.value)
-              }
-              placeholder="Tell the AI how to run and narrate your story..."
-            />
-
-            <label>🎭 Character Behavior</label>
-
-            <textarea
-              value={characterBehavior}
-              onChange={(event) =>
-                setCharacterBehavior(event.target.value)
-              }
-              placeholder="How should NPCs behave?"
-            />
-
-            <label>❤️ Health System</label>
-
-            <textarea
-              value={healthSystem}
-              onChange={(event) =>
-                setHealthSystem(event.target.value)
-              }
-              placeholder="Describe how health works..."
-            />
-
-            <label>📊 Custom Stats</label>
-
-            <textarea
-              value={customStats}
-              onChange={(event) =>
-                setCustomStats(event.target.value)
-              }
-              placeholder="Strength, magic, charisma..."
-            />
-
-            <label>📏 Custom Meters</label>
-
-            <textarea
-              value={customMeters}
-              onChange={(event) =>
-                setCustomMeters(event.target.value)
-              }
-              placeholder="Relationship, corruption, hunger..."
-            />
-
-            <label>🎒 Inventory</label>
-
-            <textarea
-              value={inventory}
-              onChange={(event) =>
-                setInventory(event.target.value)
-              }
-              placeholder="How should inventory work?"
-            />
-
-            <label>⚡ Events & Triggers</label>
-
-            <textarea
-              value={events}
-              onChange={(event) =>
-                setEvents(event.target.value)
-              }
-              placeholder="Special events or conditions..."
-            />
-
-            <div className="media-section">
-
-              <h2>🎞️ Media Library</h2>
-
-              <p>
-                Upload images for characters, locations,
-                items, scenes, maps, or anything else.
-              </p>
-
-              <input
-                type="file"
-                accept="image/*"
-                multiple
-                onChange={handleMediaUpload}
-              />
-
-              {media.length > 0 && (
-                <div className="media-grid">
-
-                  {media.map((item) => (
-                    <div
-                      className="media-item"
-                      key={item.id}
-                    >
-
-                      <img
-                        src={item.data}
-                        alt={item.name}
-                      />
-
-                      <strong>
-                        {item.name}
-                      </strong>
-
-                      <input
-                        value={item.trigger}
-                        onChange={(event) =>
-                          updateMediaTrigger(
-                            item.id,
-                            event.target.value
-                          )
-                        }
-                        placeholder="When should this appear?"
-                      />
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          removeMedia(item.id)
-                        }
-                      >
-                        🗑️ Remove
-                      </button>
-
-                    </div>
-                  ))}
-
-                </div>
-              )}
-
-            </div>
-
-          </div>
-
-        <button
-          className="create-button"
-          onClick={saveStory}
-        >
-          {editingStory
-            ? "Save Story Changes"
-            : "✨ Create Story"}
-        </button>
-
-      </div>
-    </main>
-  )
-}
-
-/* =========================
    PLAY STORY
 ========================= */
 
@@ -1315,9 +804,10 @@ function LibraryPage({
   const [editingStory, setEditingStory] = useState(null)
 
   function saveStory(story) {
-    onCreate(story)
+    if (onCreate(story) === false) return false
     setCreating(false)
     setEditingStory(null)
+    return true
   }
 
   function editStory(story) {
@@ -1594,12 +1084,14 @@ function App() {
   }
 
   function saveStories(updatedStories) {
-    setUserStories(updatedStories)
-
-    localStorage.setItem(
-      "dreamforge_stories",
-      JSON.stringify(updatedStories)
-    )
+    try {
+      localStorage.setItem("dreamforge_stories", JSON.stringify(updatedStories))
+      setUserStories(updatedStories)
+      return true
+    } catch {
+      alert("Unable to save stories. Browser storage may be full.")
+      return false
+    }
   }
 
   /* =========================
@@ -1653,16 +1145,7 @@ function App() {
   const stateKey =
     `dreamforge_state_${playingStory.id}_${playerCharacter.id}`
 
-  const initialState = {
-    health: 100,
-    maxHealth: 100,
-    location: "Starting Area",
-    inventory: [],
-    stats: {},
-    flags: {},
-    discovered: [],
-    turn: 0
-  }
+  const initialState = initialWorldState(playingStory)
 
   localStorage.setItem(
     stateKey,
@@ -1707,19 +1190,10 @@ function generateLocalStoryResponse(text) {
   // Basic persistent story state
   const stateKey = `dreamforge_state_${story.id}_${character.id}`
 
-  let state = JSON.parse(
-    localStorage.getItem(stateKey) ||
-      JSON.stringify({
-        health: 100,
-        maxHealth: 100,
-        location: "Starting Area",
-        inventory: [],
-        stats: {},
-        flags: {},
-        discovered: [],
-        turn: 0
-      })
-  )
+  let state
+  try { state = JSON.parse(localStorage.getItem(stateKey) || "null") } catch { state = null }
+  state = state || initialWorldState(story)
+  const {systems, fields} = readWorldConfig(story)
 
   state.turn += 1
 
@@ -1800,26 +1274,15 @@ function generateLocalStoryResponse(text) {
         `${character.name} prepares to defend themselves. `
     }
 
-    // Basic combat consequence
-    const damageTaken =
-      Math.floor(Math.random() * 10) + 1
-
-    state.health = Math.max(
-      0,
-      state.health - damageTaken
-    )
-
-    response +=
-      `The confrontation is dangerous, and ${character.name} takes ` +
-      `${damageTaken} damage during the struggle.`
-
-    if (state.health <= 0) {
-      response +=
-        `\n\n${character.name} collapses. The adventure has reached a critical point.`
+    if (systems.combat && systems.health) {
+      const damageTaken = story.worldConfig ? boundNumber(fields.combatDamage,10,1,1000000) : Math.floor(Math.random() * 10) + 1
+      state.health = Math.max(0, state.health - damageTaken)
+      response += `The confrontation is dangerous, and ${character.name} takes ${damageTaken} damage.\n\nHealth: ${state.health}/${state.maxHealth}`
+      if (state.health <= 0) response += `\n\n${character.name} collapses.`
     } else {
-      response +=
-        `\n\nHealth: ${state.health}/${state.maxHealth}`
+      response += `The confrontation unfolds without a numerical combat system.`
     }
+
   }
 
   // --------------------------------------------------
@@ -1852,18 +1315,15 @@ function generateLocalStoryResponse(text) {
     action.includes("sleep") ||
     action.includes("heal")
   ) {
-    const healed =
-      Math.floor(Math.random() * 15) + 5
+    if (systems.health) {
+      const recovery = story.worldConfig ? boundNumber(fields.healthRecovery,15,0,1000000) : Math.floor(Math.random() * 15) + 5
+      const healed = Math.min(recovery, Math.max(0,state.maxHealth-state.health))
+      state.health += healed
+      response = `${character.name} rests and recovers ${healed} health.\n\nHealth: ${state.health}/${state.maxHealth}`
+    } else {
+      response = `${character.name} takes a moment to rest.`
+    }
 
-    state.health = Math.min(
-      state.maxHealth,
-      state.health + healed
-    )
-
-    response =
-      `${character.name} takes a moment to recover.\n\n` +
-      `After resting, they recover ${healed} health.\n\n` +
-      `Health: ${state.health}/${state.maxHealth}`
   }
 
   // --------------------------------------------------
@@ -1875,7 +1335,9 @@ function generateLocalStoryResponse(text) {
     action.includes("items") ||
     action.includes("bag")
   ) {
-    if (state.inventory.length === 0) {
+    if (!systems.inventory) {
+      response = "This world does not use a tracked inventory."
+    } else if (state.inventory.length === 0) {
       response =
         `${character.name} checks their belongings, but their inventory is empty.`
     } else {
@@ -1896,7 +1358,7 @@ function generateLocalStoryResponse(text) {
   ) {
     response =
       `${character.name}'s current status:\n\n` +
-      `❤️ Health: ${state.health}/${state.maxHealth}\n` +
+      (systems.health ? `❤️ Health: ${state.health}/${state.maxHealth}\n` : "") +
       `📍 Location: ${state.location}\n` +
       `🔄 Turn: ${state.turn}`
 
@@ -2210,7 +1672,7 @@ function generateLocalStoryResponse(text) {
     return (
       <div className="df-shell">
 
-        <MultiplayerPage />
+        <MultiplayerPage stories={userStories} characters={characters} />
 
         <BottomNav
           onNavigate={navigate}
@@ -2299,7 +1761,7 @@ function generateLocalStoryResponse(text) {
 
             if (exists) {
 
-              saveStories(
+              return saveStories(
                 userStories.map((item) =>
                   item.id === story.id
                     ? story
@@ -2309,7 +1771,7 @@ function generateLocalStoryResponse(text) {
 
             } else {
 
-              saveStories([
+              return saveStories([
                 ...userStories,
                 story
               ])

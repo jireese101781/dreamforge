@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import "./Adventure.css"
+import { readWorldConfig } from "../game/worldConfig"
 
 function readAdventureState(storyId, characterId) {
   try {
@@ -33,7 +34,7 @@ function HealthMeter({ state }) {
   )
 }
 
-function AdventureDossier({ character, state, expanded }) {
+function AdventureDossier({ character, state, expanded, systems }) {
   const items = Array.isArray(state?.inventory) ? state.inventory : []
   const stats = state?.stats && typeof state.stats === "object" && !Array.isArray(state.stats) ? Object.entries(state.stats).filter(([, value]) => typeof value === "number" || typeof value === "string") : []
   return (
@@ -47,17 +48,17 @@ function AdventureDossier({ character, state, expanded }) {
         </div>
       </section>
       <section className="df-dossier-section">
-        <HealthMeter state={state} />
+        {systems.health && <HealthMeter state={state} />}
         <div className="df-status-grid">
           <div><span>Location</span><strong>{state?.location || "—"}</strong></div>
           <div><span>Turn</span><strong>{state?.turn ?? "—"}</strong></div>
         </div>
       </section>
-      <section className="df-dossier-section">
+      {systems.inventory && <section className="df-dossier-section">
         <div className="df-dossier-heading"><h3>Inventory</h3><span>{items.length} items</span></div>
         {items.length ? <ul className="df-inventory">{items.map((item, index) => <li key={index}>{typeof item === "object" && item !== null ? String(item.name ?? "Item") : String(item)}</li>)}</ul> : <p className="df-dossier-muted">Your inventory is empty.</p>}
-      </section>
-      {stats.length > 0 && (
+      </section>}
+      {(systems.stats || systems.mana || systems.progression || systems.relationships) && stats.length > 0 && (
         <section className="df-dossier-section">
           <div className="df-dossier-heading"><h3>Stats</h3></div>
           <dl className="df-custom-stats">{stats.map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
@@ -122,6 +123,7 @@ export function StoryGame({ story, character, messages, coins, onSend, onExit })
   const inputRef = useRef(null)
   const pinnedToEnd = useRef(true)
   const state = readAdventureState(story.id, character.id)
+  const {systems} = readWorldConfig(story)
   const canSend = coins > 0 && input.trim().length > 0
 
   useEffect(() => {
@@ -187,7 +189,7 @@ export function StoryGame({ story, character, messages, coins, onSend, onExit })
           <div className="df-reader-top">
             <h2>Adventure log</h2>
             <span className="df-storage-note">Saved on this device</span>
-            <span className="df-mobile-health">HP {state?.health ?? "—"}/{state?.maxHealth ?? "—"} · Turn {state?.turn ?? "—"}</span>
+            <span className="df-mobile-health">{systems.health && `HP ${state?.health ?? "—"}/${state?.maxHealth ?? "—"} · `}Turn {state?.turn ?? "—"}</span>
           </div>
           <div ref={transcript} className="story-game-content df-adventure-log" role="log" aria-label="Adventure narration" tabIndex={0}>
             <div className="df-log-inner">
@@ -207,7 +209,7 @@ export function StoryGame({ story, character, messages, coins, onSend, onExit })
           </div>
           <div className="df-composer">
             <div className="df-action-shortcuts" aria-label="Suggested actions">
-              {actions.map(([label, text]) => <button key={label} type="button" disabled={coins <= 0} onClick={() => chooseAction(text)}>{label}</button>)}
+              {actions.filter(([label])=>label!=="Inventory"||systems.inventory).map(([label, text]) => <button key={label} type="button" disabled={coins <= 0} onClick={() => chooseAction(text)}>{label}</button>)}
             </div>
             <div className="story-input-area">
               <textarea ref={inputRef} aria-label="Your action" value={input} onChange={event => setInput(event.target.value)} onKeyDown={handleKeyDown} placeholder="What do you do?" rows={2} />
@@ -216,7 +218,7 @@ export function StoryGame({ story, character, messages, coins, onSend, onExit })
             <div className="df-composer-footer"><span>{coins <= 0 ? "No coins left. Return to the library to exit." : "Enter to send · Shift + Enter for a new line"}</span><span>1 coin / action</span></div>
           </div>
         </div>
-        <AdventureDossier character={character} state={state} expanded={dossierOpen} />
+        <AdventureDossier character={character} state={state} expanded={dossierOpen} systems={systems} />
       </div>
     </main>
   )
