@@ -56,7 +56,7 @@ function context(body) {
   if (!story || typeof story.title!=="string" || !character || typeof character.name!=="string" || typeof action!=="string" || !action.trim() || action.length>6000) throw new Error("A story, character and action are required (max 6,000 action characters).")
   const config=readWorldConfig(story)
   const pick=(source,keys)=>Object.fromEntries(keys.filter(key=>["string","number","boolean"].includes(typeof source[key])).map(key=>[key,typeof source[key]==="string"?source[key].slice(0,16000):source[key]]))
-  const storyText=pick(story,["title","genre","description","world","tone","prologue","lore","worldHistory","rules","aiInstructions","characterBehavior","prompt","systemPrompt","scenario","setting","npcDescriptions","characters","characterDefinitions","healthSystem","customStats","customMeters","inventory","events"])
+  const storyText=pick(story,["title","genre","description","world","tone","prologue","openingScene","lore","worldHistory","rules","aiInstructions","characterBehavior","prompt","systemPrompt","scenario","setting","npcDescriptions","characters","characterDefinitions","healthSystem","customStats","customMeters","inventory","events"])
   const characterText=pick(character,Object.keys(character).filter(k=>!["avatar","cover","image","id","advanced","createdAt","updatedAt"].includes(k)))
   // World config has textual fields and list entries only; never send uploaded images.
   const worldConfig={systems:config.systems,fields:pick(config.fields,Object.keys(config.fields)),lists:Object.fromEntries(Object.entries(config.lists).map(([k,list])=>[k,list.slice(0,100).filter(x=>x&&typeof x==="object").map(x=>pick(x,Object.keys(x)))]))}
