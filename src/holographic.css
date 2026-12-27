@@ -217,3 +217,16 @@
 }
 @media(max-width:370px){.holo-thumbnails button{padding:3px}.holo-thumbnails button img{width:22px}.holo-arrow{width:29px}.holo-copy h3{font-size:29px}.df-future-card{padding:12px;gap:8px}.df-future-icon{width:36px;height:36px}}
 @media(prefers-reduced-motion:reduce){.holo-story{animation:none}}
+
+/* The currency uses the very same Dreamforge emblem as the navigation brand. */
+.df-currency-icon {
+  display:inline-grid;place-items:center;flex:none;width:23px;height:23px;color:#f1dfff;
+  background:radial-gradient(circle,#9264e4 0%,#48257b 58%,#241433);border:1px solid #c7a3ff;
+  border-radius:3px 8px 3px 8px;box-shadow:0 0 12px #a26bff64,inset 0 1px #ffffff55;
+}
+.df-currency-icon .forge-glyph {width:16px;height:16px;filter:drop-shadow(0 0 4px #f0d4ff)}
+.df-coin-amount,.df-game-coins {display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.df-coin-store-title {display:flex;align-items:center;justify-content:center;gap:11px}
+.df-coin-store-title .df-currency-icon {width:37px;height:37px;border-radius:5px 13px 5px 13px}
+.df-coin-store-title .df-currency-icon .forge-glyph {width:25px;height:25px}
+@media(max-width:760px){.df-game-coins .df-currency-icon {width:20px;height:20px}.df-game-coins .df-currency-icon .forge-glyph{width:14px;height:14px}}

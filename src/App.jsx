@@ -622,7 +622,7 @@ function SettingsPage({ coins, characters, stories }) {
       </section>
       <div className="df-settings-grid">
         <section className="df-settings-panel"><h2><ForgeIcon name="library"/>Your collection</h2>
-          {[["characters","Characters",characters.length],["library","Created stories",stories.length],["mana","Coin balance",coins]].map(([icon,label,value])=><div className="df-setting-row" key={label}><span className="df-setting-label"><span className="df-setting-icon"><ForgeIcon name={icon}/></span>{label}</span><strong>{value}</strong></div>)}
+          {[["characters","Characters",characters.length],["library","Created stories",stories.length],["forge","Coin balance",coins]].map(([icon,label,value])=><div className="df-setting-row" key={label}><span className="df-setting-label"><span className="df-setting-icon"><ForgeIcon name={icon}/></span>{label}</span><strong>{value}</strong></div>)}
         </section>
         <section className="df-settings-panel"><h2><ForgeIcon name="settings"/>Application</h2>
           {[["forge","Appearance","Obsidian violet"],["inventory","Story and character storage","This browser"],["lock","Account services","Not connected"]].map(([icon,label,value])=><div className="df-setting-row" key={label}><span className="df-setting-label"><span className="df-setting-icon"><ForgeIcon name={icon}/></span>{label}</span><strong className={value==="Not connected"?"df-setting-inactive":""}>{value}</strong></div>)}
@@ -651,7 +651,7 @@ function CoinStore({ onClose }) {
           ✕
         </button>
 
-        <h1>💰 Coin Store</h1>
+        <h1 className="df-coin-store-title"><span className="df-currency-icon" aria-hidden="true"><ForgeIcon name="forge"/></span>Coin Store</h1>
 
         <p>
           Get more coins to continue your adventures.
@@ -660,22 +660,22 @@ function CoinStore({ onClose }) {
         <div className="coin-packages">
 
           <button>
-            <strong>100 Coins</strong>
+            <strong className="df-coin-amount"><span className="df-currency-icon" aria-hidden="true"><ForgeIcon name="forge"/></span>100 Coins</strong>
             <span>$0.99</span>
           </button>
 
           <button>
-            <strong>500 Coins</strong>
+            <strong className="df-coin-amount"><span className="df-currency-icon" aria-hidden="true"><ForgeIcon name="forge"/></span>500 Coins</strong>
             <span>$4.99</span>
           </button>
 
           <button>
-            <strong>1,000 Coins</strong>
+            <strong className="df-coin-amount"><span className="df-currency-icon" aria-hidden="true"><ForgeIcon name="forge"/></span>1,000 Coins</strong>
             <span>$8.99</span>
           </button>
 
           <button>
-            <strong>2,500 Coins</strong>
+            <strong className="df-coin-amount"><span className="df-currency-icon" aria-hidden="true"><ForgeIcon name="forge"/></span>2,500 Coins</strong>
             <span>$19.99</span>
           </button>
 
@@ -1543,7 +1543,7 @@ function generateLocalStoryResponse(text) {
         <div className="header-top">
           <div className="holo-home-title"><span className="holo-orbit-icon"><ForgeIcon name="world"/></span><div><h1>Discover</h1><p>Explore interactive worlds</p></div></div>
           <div className="coin-display">
-            <span>🪙 {coins}</span>
+            <span className="df-coin-amount" aria-label={`${coins} coins`}><span className="df-currency-icon" aria-hidden="true"><ForgeIcon name="forge"/></span>{coins}</span>
             <button aria-label="Open coin store" onClick={() => setShowCoinStore(true)}>+</button>
           </div>
         </div>

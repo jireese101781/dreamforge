@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import "./Adventure.css"
+import ForgeIcon from "./ForgeIcon"
 import { readWorldConfig } from "../game/worldConfig"
 
 function readAdventureState(storyId, characterId) {
@@ -179,7 +180,7 @@ export function StoryGame({ story, character, messages, coins, onSend, onExit })
           <div className="df-adventure-title"><h1>{story.title}</h1><span>{story.genre} · Playing as {character.name}</span></div>
         </div>
         <div className="df-adventure-controls">
-          <span className="df-game-coins" title="One coin per action" aria-label={`${coins} coins remaining`}>🪙 {coins}</span>
+          <span className="df-game-coins" title="One coin per action" aria-label={`${coins} coins remaining`}><span className="df-currency-icon" aria-hidden="true"><ForgeIcon name="forge"/></span>{coins}</span>
           <button className="df-dossier-toggle" aria-controls="adventure-dossier" aria-expanded={dossierOpen} onClick={() => setDossierOpen(open => !open)}>{dossierOpen ? "Hide status" : "Status"}</button>
           <button className="df-exit-button" onClick={onExit}>Exit <span aria-hidden="true">↗</span></button>
         </div>
