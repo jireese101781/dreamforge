@@ -200,3 +200,12 @@
 .df-adventure .story-input-area > button {background:transparent!important;border:0!important;box-shadow:none!important;color:#cbb0ff;align-self:flex-end;min-height:42px;}
 .df-adventure .story-input-area > button:hover:not(:disabled) {color:white;filter:drop-shadow(0 0 6px #b48aff);}
 .df-adventure .story-input-area textarea {resize:none!important;max-height:180px;overflow-y:auto;box-sizing:border-box;}
+
+.df-adventure .story-message.player-message {background:transparent!important;box-shadow:none!important;backdrop-filter:none;border:0!important;border-right:2px solid #9164e6!important;border-radius:0!important;padding:8px 16px 8px 0;text-align:right;}
+.df-adventure .player-message .df-message-header {justify-content:flex-end;flex-direction:row-reverse;}
+.df-adventure .player-message .message-text {font-weight:400;line-height:1.8;}
+.df-adventure .player-message .df-message-tools {justify-content:flex-end;}
+.df-adventure .player-message .df-message-menu {left:auto;right:0;}
+.df-adventure .story-input-area {padding:3px 6px!important;gap:4px;}
+.df-adventure .story-input-area textarea {min-height:32px!important;padding:5px 8px!important;line-height:20px;}
+.df-adventure .story-input-area > button {min-height:32px!important;width:34px;min-width:34px;}
