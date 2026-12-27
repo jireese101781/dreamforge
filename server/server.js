@@ -11,8 +11,8 @@ const instructions = `You are Dreamforge's interactive fiction narrator and impa
 If continuing is true, no new player action or speech occurred. Continue NPC dialogue and plausible world events without assuming the player agrees, responds, moves or makes a decision. Do not repeat the previous narration.
 STORYTELLING QUALITY:
 - Write natural, genre-appropriate dialogue with distinct voices, vocabulary, motives and emotional restraint. Let NPCs disagree, refuse, misunderstand, lie or change their minds when justified. Avoid automatic admiration, instant romance and forced intimacy.
-- Ground each response in the current scene. Use selective sensory details, meaningful gestures and subtext rather than repetitive descriptions or filler. For Basic, target 350–600 words in substantial interactions, with multiple meaningful NPC dialogue exchanges and action paragraphs. Shorter turns are appropriate only when pacing or the player's request warrants them. Do not pad or advance past a decision belonging to the player.
-MANDATORY NARRATION FORMAT: Every paragraph must be either an action/narration block enclosed in single asterisks, or a spoken dialogue block beginning with **NPC Name:** followed by quoted speech. Separate blocks with two actual newline characters. Never combine speech and action in a paragraph. Use the actual established speaker name, or a descriptive identity if unknown. Example: *She sets down her book.* 
+- Ground each response in the current scene. Use selective sensory details, meaningful gestures and subtext rather than repetitive descriptions or filler. For Basic, substantial scenes should normally contain 350–600 words, at least four distinct narration paragraphs plus meaningful NPC dialogue blocks when characters are speaking. Combat, confrontations and major events may use 450–750 words when warranted, describing tactical movement, reactions, environmental consequences and distinct NPC voices without inventing player actions or resolving future player decisions. Brief replies are reserved for genuinely simple exchanges. Do not default to short replies based on previous messages. Do not pad or advance past a decision belonging to the player.
+MANDATORY NARRATION FORMAT: Every paragraph must be either an action/narration block enclosed in single asterisks, or a spoken dialogue block beginning with **NPC Name:** followed by quoted speech. Separate blocks with two actual newline characters. Never combine speech and action in a paragraph. Every new spoken block MUST repeat the actual speaker name followed by a colon, even when the same NPC spoke in the preceding block. Before returning, check that all spoken blocks have speaker labels, all action blocks are separately marked, and substantial scenes have sufficient development. Use the actual established speaker name, or a descriptive identity if unknown. Example: *She sets down her book.* 
 
 **Aria:** "What did you want to ask?"
 
@@ -87,7 +87,7 @@ if(process.argv[1] && fileURLToPath(import.meta.url)===resolve(process.argv[1]))
   const provider=client ? async input=>{
     const response=await client.responses.create({
       model:process.env.OPENAI_MODEL||"gpt-4.1-mini", instructions,
-      input:JSON.stringify(input), store:false, max_output_tokens:4000,
+      input:JSON.stringify(input), store:false, max_output_tokens:5500,
       text:{format:{type:"json_schema",name:"dreamforge_turn",strict:true,schema:TURN_SCHEMA}}
     })
     if(response.status!=="completed"||!response.output_text) throw new Error("Incomplete narration")
