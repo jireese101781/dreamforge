@@ -114,12 +114,18 @@ export function PrologueScreen({ story, character, onBegin, onBack }) {
 }
 
 function RoleplayText({ text, player }) {
-  const parts = String(text || "").split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g)
-  return <>{parts.map((part, i) => {
-    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) return <strong key={i}>{part.slice(2,-2)}</strong>
-    if (part.startsWith("*") && part.endsWith("*") && part.length > 2) return <span key={i} style={{color:"#a3a6ac",fontStyle:"normal"}}>{part.slice(1,-1)}</span>
+  const renderInline = value => value.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g).map((part,i)=>{
+    if(part.startsWith("**")&&part.endsWith("**")&&part.length>4) return <strong key={i}>{part.slice(2,-2)}</strong>
+    if(part.startsWith("*")&&part.endsWith("*")&&part.length>2) return <span key={i} style={{color:"#a3a6ac",fontWeight:400,fontStyle:"normal"}}>{part.slice(1,-1)}</span>
     return <span key={i}>{part}</span>
-  })}</>
+  })
+  if(player) return <>{renderInline(String(text||""))}</>
+  return <div style={{display:"flex",flexDirection:"column",gap:"1em"}}>{String(text||"").split(/\n\s*\n/).filter(p=>p.trim()).map((part,i)=>{
+    const block=part.trim()
+    const speech=block.match(/^\*\*([^*]+?:)\*\*\s*([\s\S]+)$/)
+    if(speech) return <div key={i} style={{fontWeight:700,color:"inherit"}}>{speech[1]} {speech[2]}</div>
+    return <div key={i} style={{fontWeight:400,color:"#a3a6ac"}}>{renderInline(block)}</div>
+  })}</div>
 }
 
 const actions = [
