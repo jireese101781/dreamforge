@@ -232,3 +232,11 @@
 .df-adventure .player-message .df-message-portrait {order:2;}
 .df-adventure .player-message .message-name {order:1;}
 .df-adventure .player-message .message-text {font:inherit;line-height:1.8;font-weight:400;}
+
+/* Reader typography: muted narration, softly emphasized speech. */
+.df-adventure .story-message .message-text {font-family:Georgia,"Times New Roman",serif!important;font-size:16px!important;font-weight:400!important;line-height:1.75!important;}
+.df-adventure .message-text .df-action-block,
+.df-adventure .message-text .df-action-block * {color:#a3a6ac!important;font-weight:400!important;font-style:normal!important;}
+.df-adventure .message-text .df-dialogue-block,
+.df-adventure .message-text .df-dialogue-block * {color:#f5f3fa!important;font-weight:500!important;}
+.df-adventure .message-text strong {font-weight:500!important;}
