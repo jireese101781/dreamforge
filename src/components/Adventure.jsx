@@ -180,21 +180,21 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
     const controller=new AbortController()
     setSuggestions([])
     setSuggestStatus("Generating possibilities…")
-    fetch("/api/story/suggestions",{method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,body:JSON.stringify({story,character,state,messages:messages.slice(-8).map(m=>({type:m.type,text:m.text}))})})
-      .then(async res=>{if(!res.ok) throw new Error("Suggestions unavailable");return res.json()})
+    fetch("/api/story/suggestions",{method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,body:JSON.stringify({story:Object.fromEntries(Object.entries(story).filter(([k])=>!["cover","media"].includes(k))),character:Object.fromEntries(Object.entries(character).filter(([k])=>k!=="avatar")),state,messages:messages.slice(-8).map(m=>({type:m.type,text:m.text}))})})
+      .then(async res=>{const data=await res.json().catch(()=>null);if(!res.ok) throw new Error(data?.error||"Restart npm run ai and retry.");return data})
       .then(data=>{if(!controller.signal.aborted){setSuggestions(data.options);setSuggestStatus("")}})
-      .catch(()=>{if(!controller.signal.aborted)setSuggestStatus("Suggestions unavailable. Toggle the star to retry.")})
+      .catch(e=>{if(!controller.signal.aborted)setSuggestStatus(e.message+" Toggle the star to retry.")})
     return ()=>controller.abort()
   },[suggestOpen,busy,ended,mode,messages])
 
-  async function sendMessage() {
-    if (!canSend || editing!==null || sendLock.current) return
+  async function sendMessage(continuing=false) {
+    if (!(continuing ? !busy&&!ended&&coins>0&&mode==="ai" : canSend) || editing!==null || sendLock.current) return
     sendLock.current=true
     setBusy(true)
     setError("")
     try {
-      if (await onSend(input.trim(),mode) !== false) {
-        setInput("")
+      if (await onSend(continuing?"":input.trim(),mode,continuing) !== false) {
+        if(!continuing)setInput("")
         setSuggestOpen(false)
         inputRef.current?.focus()
       }
@@ -261,6 +261,8 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
                       {player ? <Portrait character={character} className="df-message-portrait" /> : <span className="df-narrator-mark" aria-hidden="true">✦</span>}
                       <span className="message-name">{player ? character.name : index === 0 ? "Prologue" : "Narrator"}</span>
                     </div>
+                    {editing===index?<div className="df-message-editor"><textarea aria-label="Edit message" value={draft} maxLength={16000} onChange={e=>setDraft(e.target.value)}/><button type="button" disabled={busy||!draft.trim()} onClick={()=>{try{if(onRevise(index,draft.trim())){setEditing(null);setSuggestOpen(false)}}catch(e){setError(e.message)}}}>Save changes</button><button type="button" onClick={()=>setEditing(null)}>Cancel</button></div>:<div className="message-text" style={{whiteSpace:"pre-wrap"}}><RoleplayText text={message.text} player={player}/></div>}
+                    {message.receipts?.length>0 && <ul className="df-turn-receipts" aria-label="Gameplay changes">{message.receipts.map((receipt,i)=><li key={i}>{receipt}</li>)}</ul>}
                     <div className="df-message-tools">
                       <button type="button" aria-label="Message options" aria-expanded={menu===index} disabled={busy} onClick={()=>setMenu(menu===index?null:index)}>⋯</button>
                       {menu===index&&<div className="df-message-menu">
@@ -269,8 +271,6 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
                         <button type="button" onClick={()=>{try{onRevise(index,null);setMenu(null);setSuggestOpen(false)}catch(e){setError(e.message)}}}>Delete</button>
                       </div>}
                     </div>
-                    {editing===index?<div className="df-message-editor"><textarea aria-label="Edit message" value={draft} maxLength={16000} onChange={e=>setDraft(e.target.value)}/><button type="button" disabled={busy||!draft.trim()} onClick={()=>{try{if(onRevise(index,draft.trim())){setEditing(null);setSuggestOpen(false)}}catch(e){setError(e.message)}}}>Save changes</button><button type="button" onClick={()=>setEditing(null)}>Cancel</button></div>:<div className="message-text" style={{whiteSpace:"pre-wrap"}}><RoleplayText text={message.text} player={player}/></div>}
-                    {message.receipts?.length>0 && <ul className="df-turn-receipts" aria-label="Gameplay changes">{message.receipts.map((receipt,i)=><li key={i}>{receipt}</li>)}</ul>}
                   </article>
                 )
               })}
@@ -279,7 +279,7 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
           <div className="df-composer">
             <div className="df-engine-row">
               <label>Story engine <select aria-label="Story engine" value={mode} disabled={busy} onChange={e=>{setMode(e.target.value);setError("")}}><option value="ai">AI narrator</option><option value="local">Offline test mode</option></select></label>
-              <span>{mode==="ai"?"Story, character and recent chat are sent to OpenAI.":"Offline test responses are not AI-generated."}</span>
+
             </div>
             {busy&&<div className="df-narrator-progress" role="status">✦ Dreamforge is weaving the next scene…</div>}
             {error&&<div className="df-turn-error" role="alert">{error}</div>}
@@ -287,18 +287,19 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
             <div className="df-action-shortcuts df-tech-tools" aria-label="Chat tools">
               <button type="button" title="Format action" aria-label="Format action" disabled={busy||ended} onMouseDown={e=>e.preventDefault()} onClick={markAction}>✱</button>
               <button type="button" title="AI suggestions" aria-label="AI suggestions" aria-pressed={suggestOpen} disabled={busy||ended||mode!=="ai"} onClick={()=>setSuggestOpen(v=>!v)}>✦</button>
+              <button type="button" className="df-continue" disabled={busy||ended||coins<=0||editing!==null||mode!=="ai"} onClick={()=>sendMessage(true)}>Continue generating</button>
               {systems.inventory&&<button type="button" title="Inventory" aria-label="Inventory" onClick={()=>setDossierOpen(true)}>▧</button>}
             </div>
             <div className="story-input-area">
               <textarea ref={inputRef} aria-label="Your action" maxLength={6000} disabled={busy||ended} value={input} onChange={event => setInput(event.target.value)} onKeyDown={handleKeyDown} placeholder="What do you do?" rows={2} />
-              <button aria-label="Send action" onClick={sendMessage} disabled={!canSend||editing!==null}>{busy?"Working…":"Send"} <span aria-hidden="true">↗</span></button>
+              <button aria-label="Send action" onClick={()=>sendMessage()} disabled={!canSend||editing!==null}><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button>
             </div>
             {suggestOpen&&mode==="ai"&&!ended&&<section className="df-suggestions" aria-label="AI suggested responses">
               <span className="df-suggestion-label">✦ Possible responses</span>
               {suggestStatus&&<p role="status">{suggestStatus}</p>}
               <div className="df-suggestion-grid">{suggestions.map((option,i)=><button key={i} type="button" disabled={busy} onClick={()=>{setInput(option);inputRef.current?.focus()}}><small>OPTION 0{i+1}</small><span>{option}</span></button>)}</div>
             </section>}
-            <div className="df-composer-footer"><span>{coins <= 0 ? "No coins left. Return to the library to exit." : "Enter to send · Shift + Enter for a new line"}</span><span>1 coin / action</span></div>
+            {coins<=0&&<div role="status">No coins left.</div>}
           </div>
         </div>
         <AdventureDossier character={character} state={state} expanded={dossierOpen} systems={systems} />
