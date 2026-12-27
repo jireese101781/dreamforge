@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react"
 import "./Adventure.css"
 import ForgeIcon from "./ForgeIcon"
+import { GamePanel, PanelFrame } from "./AdventurePanels"
+import { panelNames } from "./adventurePanelNames"
 import { readTurnState } from "../game/storyTurn"
 import { readWorldConfig } from "../game/worldConfig"
 
@@ -24,41 +26,6 @@ function Portrait({ character, className = "" }) {
 function HudMeter({label,icon,value,max,kind}) {
   const percent=Math.max(0,Math.min(100,Number(value||0)/Math.max(1,Number(max)||1)*100))
   return <div className={"df-hud-meter "+kind}><div className="df-hud-label"><ForgeIcon name={icon}/><span>{label}</span><strong>{value ?? 0} / {max}</strong></div><div className="df-hud-track" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={Number(max)||1} aria-valuenow={Number(value)||0}><div style={{width:percent+"%"}}/></div></div>
-}
-const panelNames={memory:"Adventure journal",skills:"Skills and ranks",equipment:"Equipment",economy:"Currency and shops",conditions:"Status effects",worldEvents:"Living world",inventory:"Inventory",stats:"Character stats",simulation:"World time",quests:"Quests",relationships:"Relationships",profile:"Character",combat:"Combat",commands:"Commands",endings:"Adventure status",npcs:"World characters",media:"Scene media",multiplayer:"Multiplayer",mana:"Mana",progression:"Progression"}
-function GamePanel({kind,state,config,character,story,onClose,onAction,busy}) {
-  const {fields,lists}=config
-  const advanced=state.advanced||{}
-  const stats=Object.entries(state.stats||{})
-  const items=Object.entries((state.inventory||[]).reduce((a,x)=>(a[x]=(a[x]||0)+1,a),Object.create(null)))
-  const rows=(entries,empty="Nothing recorded yet.")=>entries.length?<dl className="df-game-panel-rows">{entries.map(([k,v],i)=><div key={i}><dt>{k}</dt><dd>{String(v)}</dd></div>)}</dl>:<p>{empty}</p>
-  const action=(label,text)=><button className="df-panel-action" type="button" disabled={busy} onClick={()=>onAction(text)}>{label}</button>
-  const date=String(fields.dateStart||""),time=String(fields.timeStart||"00:00")
-  const start=/^\d{4}-\d{2}-\d{2}$/.test(date)&&/^\d{2}:\d{2}$/.test(time)?Date.parse(date+"T"+time+":00Z"):NaN
-  const currentClock=Number.isFinite(start)?new Date(start+(state.minutes||0)*60000).toISOString().slice(0,16).replace("T"," "):"Custom calendar"
-  const named=(list,empty)=>rows(list.map(x=>[x.name||"Unnamed",x.description||x.details||""]),empty)
-  return <section className="df-game-panel" aria-label={panelNames[kind]}><header><ForgeIcon name={kind}/><h3>{panelNames[kind]}</h3><button type="button" onClick={onClose} aria-label="Close panel">×</button></header>
-  {kind==="inventory"&&rows(items,"Your inventory is empty.")}
-  {kind==="memory"&&<>{rows((advanced.journal||[]).slice().reverse().map(x=>["Turn "+x.turn,x.text]),"No public memories logged yet.")}<p>Private character knowledge is kept separate from this journal.</p></>}
-  {kind==="skills"&&<>{rows([["Class",advanced.className||"Not selected"],["Rank",advanced.rankName||"Unranked"]])}<h4>Learned skills</h4>{rows((advanced.learnedSkills||[]).map(name=>[name,(advanced.cooldowns?.[name]||0)>state.turn?((advanced.cooldowns[name]-state.turn)+" turns cooldown"):"Ready"]),"No skills learned.")}<div className="df-panel-actions">{(advanced.learnedSkills||[]).filter(name=>(advanced.cooldowns?.[name]||0)<=state.turn).map(name=><span key={name}>{action("Use "+name,"I attempt to use "+name+".")}</span>)}</div></>}
-  {kind==="equipment"&&<>{rows(Object.entries(advanced.equipment||{}).map(([slot,name])=>[slot,name+" · "+(advanced.durability?.[name]??"—")+" durability"]),"Nothing equipped.")}<h4>Equipment in inventory</h4>{rows(lists.items.filter(x=>x.type==="Equipment"&&state.inventory.includes(x.name)).map(x=>[x.name,[x.rarity,x.slot].filter(Boolean).join(" · ")||"Equipment"]),"No equipment owned.")}<div className="df-panel-actions">{lists.items.filter(x=>x.type==="Equipment"&&state.inventory.includes(x.name)).map(x=><span key={x.name}>{action("Equip "+x.name,"I equip "+x.name+".")}</span>)}</div></>}
-  {kind==="economy"&&<>{rows(Object.entries(advanced.currencies||{}),"No currency configured.")}<h4>Trade catalog</h4>{rows(lists.items.filter(x=>x.currency&&x.price!==""&&x.price!=null).map(x=>[x.name,x.price+" "+x.currency+" · buy"]),"No priced items configured.")}<p>Ask to trade in a scene with an appropriate merchant.</p><div className="df-panel-actions">{lists.items.filter(x=>x.currency&&x.price!==""&&x.price!=null).map(x=><span key={x.name}>{action("Buy "+x.name,"I attempt to buy one "+x.name+".")}</span>)}</div></>}
-  {kind==="conditions"&&rows(Object.entries(advanced.conditions||{}).map(([name,until])=>[name,Math.max(0,until-state.turn)+" turns"]),"No active effects.")}
-  {kind==="worldEvents"&&<>{rows([["Weather",advanced.weather||"Not established"],["Location",state.location]])}<h4>Known world events</h4>{rows((advanced.worldEvents||[]).slice().reverse().map(x=>[x.name,x.text]),"Nothing recorded yet.")}</>}
-  {kind==="stats"&&rows(stats.filter(([k])=>!["Mana","Level","XP"].includes(k)&&!k.startsWith("Relationship: ")))}
-  {kind==="relationships"&&rows(stats.filter(([k])=>k.startsWith("Relationship: ")).map(([k,v])=>[k.slice(14),v]))}
-  {kind==="simulation"&&rows([["Location",state.location],["Starting date",fields.dateStart||"Not specified"],["Starting time",fields.timeStart||"Not specified"],["World date/time",currentClock],["Elapsed",Math.floor((state.minutes||0)/1440)+"d "+Math.floor((state.minutes||0)%1440/60)+"h "+(state.minutes||0)%60+"m"]])}
-  {kind==="quests"&&rows([...lists.quests.map(q=>[q.name,(state.completedQuests||[]).includes(q.name)?"Completed":(advanced.activeQuests||[]).includes(q.name)?"Active":"Not started"]),...(state.completedQuests||[]).filter(n=>!lists.quests.some(q=>q.name===n)).map(n=>[n,"Completed"])],"No quests configured.")}
-  {kind==="profile"&&<><div className="df-panel-profile"><Portrait character={character}/><strong>{character.name}</strong></div>{rows([["Location",state.location],...["age","gender","abilities","personality","appearance"].filter(k=>character[k]).map(k=>[k,character[k]])])}</>}
-  {kind==="combat"&&rows([["Rules",fields.combatRules||"World-defined"],["Defeat",fields.deathRule],["Guard mitigation",fields.guardPercent+"%"],["Dodge mitigation",fields.dodgePercent+"%"]])}
-  {kind==="commands"&&named(lists.commands,"No commands configured.")}
-  {kind==="npcs"&&rows([...new Set([...(advanced.knowledge||[]),...lists.npcs.filter(n=>n.name&&state.discovered?.includes(n.name)).map(n=>n.name)])].map(name=>[name,"Encountered"]),"No characters recorded as discovered.")}
-  {kind==="media"&&<p>{(story.media||[]).length} scene assets configured. Automatic triggers and AI scene generation are not connected yet.</p>}
-  {kind==="endings"&&<p>{state.ending||"Adventure ongoing."}</p>}
-  {kind==="multiplayer"&&rows([["Mode",fields.multiplayerMode],["Player limit",fields.maxPlayers],["Session","Local adventure"]])}
-  {kind==="mana"&&rows([["Mana",state.stats?.Mana??0],["Maximum",fields.manaMax]])}
-  {kind==="progression"&&rows([["Level",state.stats?.Level??1],["XP",state.stats?.XP??0],["Maximum level",fields.levelMax]])}
-  </section>
 }
 
 export function PrologueScreen({ story, character, onBegin, onBack }) {
@@ -129,6 +96,7 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
   const sendLock=useRef(false)
   const transcript = useRef(null)
   const inputRef = useRef(null)
+  const panelTrigger = useRef(null)
   const pinnedToEnd = useRef(true)
   const state = readTurnState(story,readAdventureState(story.id, character.id))
   const config = readWorldConfig(story)
@@ -174,6 +142,25 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
   },[suggestOpen,busy,ended,mode,messages])
 
   useEffect(()=>{const field=inputRef.current;if(field){field.style.height="auto";field.style.height=Math.min(field.scrollHeight,180)+"px"}},[input])
+
+  function closePanel() {
+    setGamePanel(null)
+    setSuggestOpen(false)
+    panelTrigger.current?.focus()
+  }
+
+  useEffect(()=>{
+    if(!gamePanel&&!suggestOpen)return
+    function handleEscape(event){
+      if(event.key==="Escape"){
+        setGamePanel(null)
+        setSuggestOpen(false)
+        panelTrigger.current?.focus()
+      }
+    }
+    window.addEventListener("keydown",handleEscape)
+    return ()=>window.removeEventListener("keydown",handleEscape)
+  },[gamePanel,suggestOpen])
 
   async function sendMessage(continuing=false) {
     if (!(continuing ? !busy&&!ended&&coins>0&&mode==="ai" : canSend) || editing!==null || sendLock.current) return
@@ -265,7 +252,7 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
           </div>
           <div className="df-composer">
             <div className="df-engine-row">
-              <label>Story engine <select aria-label="Story engine" value={mode} disabled={busy} onChange={e=>{setMode(e.target.value);setError("")}}><option value="ai">AI narrator</option><option value="local">Offline test mode</option></select></label>
+              <label>Story engine <select aria-label="Story engine" value={mode} disabled={busy} onChange={e=>{setMode(e.target.value);setSuggestOpen(false);setError("")}}><option value="ai">AI narrator</option><option value="local">Offline test mode</option></select></label>
 
               <button type="button" className="df-continue" disabled={busy||ended||coins<=0||editing!==null||mode!=="ai"} onClick={()=>sendMessage(true)}>Continue generating</button>
             </div>
@@ -274,19 +261,18 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
             {ended&&<div className="df-turn-error" role="status">This adventure has ended.</div>}
             <div className="df-action-shortcuts df-tech-tools" aria-label="Chat tools">
               <button type="button" title="Format action" aria-label="Format action" disabled={busy||ended} onMouseDown={e=>e.preventDefault()} onClick={markAction}>✱</button>
-              <button type="button" title="AI suggestions" aria-label="AI suggestions" aria-pressed={suggestOpen} disabled={busy||ended||mode!=="ai"} onClick={()=>setSuggestOpen(v=>!v)}>✦</button>
-              {["inventory","equipment","economy","stats","skills","simulation","worldEvents","quests","relationships","memory","mana","progression","combat","conditions","npcs","media","commands","endings","multiplayer","profile"].filter(k=>k==="profile"||systems[k]).map(k=><button key={k} type="button" title={panelNames[k]} aria-label={panelNames[k]} aria-pressed={gamePanel===k} onClick={()=>setGamePanel(v=>v===k?null:k)}><ForgeIcon name={k}/></button>)}
+              <button type="button" title="AI suggestions" aria-label="AI suggestions" aria-pressed={suggestOpen} disabled={busy||ended||mode!=="ai"} aria-controls={suggestOpen?"df-suggestions-panel":undefined} onClick={e=>{panelTrigger.current=e.currentTarget;setGamePanel(null);setSuggestOpen(v=>!v)}}>✦</button>
+              {["inventory","equipment","economy","stats","skills","simulation","worldEvents","quests","relationships","memory","mana","progression","combat","conditions","npcs","media","commands","endings","multiplayer","profile"].filter(k=>k==="profile"||systems[k]).map(k=><button key={k} type="button" title={panelNames[k]} aria-label={panelNames[k]} aria-pressed={gamePanel===k} aria-controls={gamePanel===k?"df-game-panel":undefined} onClick={e=>{panelTrigger.current=e.currentTarget;setSuggestOpen(false);setGamePanel(v=>v===k?null:k)}}><ForgeIcon name={k}/></button>)}
             </div>
-            {gamePanel&&<GamePanel kind={gamePanel} state={state} config={config} character={character} story={story} busy={busy||ended||coins<=0||mode!=="ai"} onAction={text=>{setInput(text);setGamePanel(null);inputRef.current?.focus()}} onClose={()=>setGamePanel(null)}/>}
+            {gamePanel&&<GamePanel kind={gamePanel} state={state} config={config} character={character} story={story} busy={busy||ended||coins<=0||mode!=="ai"} onAction={text=>{setInput(text);setGamePanel(null);inputRef.current?.focus()}} onClose={closePanel}/>}
             <div className="story-input-area">
               <textarea ref={inputRef} onInput={e=>{e.currentTarget.style.height="auto";e.currentTarget.style.height=Math.min(e.currentTarget.scrollHeight,180)+"px"}} aria-label="Your action" maxLength={6000} disabled={busy||ended} value={input} onChange={event => setInput(event.target.value)} onKeyDown={handleKeyDown} placeholder="What do you do?" rows={1} />
               <button aria-label="Send action" onClick={()=>sendMessage()} disabled={!canSend||editing!==null}><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button>
             </div>
-            {suggestOpen&&mode==="ai"&&!ended&&<section className="df-suggestions" aria-label="AI suggested responses">
-              <span className="df-suggestion-label">✦ Possible responses</span>
-              {suggestStatus&&<p role="status">{suggestStatus}</p>}
-              <div className="df-suggestion-grid">{suggestions.map((option,i)=><button key={i} type="button" disabled={busy} onClick={()=>{setInput(option);inputRef.current?.focus()}}><small>OPTION 0{i+1}</small><span>{option}</span></button>)}</div>
-            </section>}
+            {suggestOpen&&mode==="ai"&&!ended&&<PanelFrame kind="advanced" title="Possible responses" id="df-suggestions-panel" onClose={closePanel}>
+              {suggestStatus&&<p className="df-panel-note" role="status">{suggestStatus}</p>}
+              <div className="df-suggestion-options">{suggestions.map((option,i)=><button key={i} type="button" disabled={busy} onClick={()=>{setInput(option);setSuggestOpen(false);inputRef.current?.focus()}}><ForgeIcon name="advanced"/><span>{option}</span><span aria-hidden="true">↗</span></button>)}</div>
+            </PanelFrame>}
             {coins<=0&&<div role="status">No coins left.</div>}
           </div>
         </div>
