@@ -240,3 +240,14 @@
 .df-adventure .message-text .df-dialogue-block,
 .df-adventure .message-text .df-dialogue-block * {color:#f5f3fa!important;font-weight:500!important;}
 .df-adventure .message-text strong {font-weight:500!important;}
+
+/* Full-viewport ambient violet wings, fading into the reading area. */
+.story-game.df-adventure {
+  background: linear-gradient(90deg,#382052 0%,#21132f 12%,#100b19 28%,#09090f 40%,#09090f 60%,#100b19 72%,#21132f 88%,#382052 100%) !important;
+}
+.df-adventure .df-adventure-reader {
+  background: linear-gradient(90deg,#21132f55 0%,#09090f 22%,#09090f 78%,#21132f55 100%) !important;
+}
+@media (max-width: 760px) {
+  .df-adventure .df-adventure-reader {background:#09090f !important;}
+}
