@@ -3,6 +3,7 @@ import { createPortal } from "react-dom"
 import "./StoryCard.css"
 
 function StoryCard({
+  id,
   title,
   genre,
   description,
@@ -14,7 +15,9 @@ function StoryCard({
   triggerLabel
 }) {
   const [detailsOpen, setDetailsOpen] = useState(false)
-  const [favorite, setFavorite] = useState(false)
+  const story={id:id||"discover-"+title,title,genre,description,cover,creator,tags}
+  const [favorite,setFavorite]=useState(()=>{try{return JSON.parse(localStorage.getItem("dreamforge_favorites")||"[]").some(s=>s.id===story.id)}catch{return false}})
+  function toggleFavorite(){const all=JSON.parse(localStorage.getItem("dreamforge_favorites")||"[]");const next=all.some(s=>s.id===story.id)?all.filter(s=>s.id!==story.id):[...all,story];localStorage.setItem("dreamforge_favorites",JSON.stringify(next));setFavorite(next.some(s=>s.id===story.id));window.dispatchEvent(new Event("dreamforge-change"))}
   const [saved, setSaved] = useState(false)
 
   const storyTags = tags.length > 0 ? tags : [genre, "Interactive"]
@@ -88,13 +91,13 @@ function StoryCard({
                 </div>
 
                 <div className="story-details-actions">
-                  <button className="story-play-button" disabled title="Starter story playback is not connected yet">
-                    Play unavailable
+                  <button className="story-play-button" onClick={()=>{setDetailsOpen(false);window.dreamforgePlayStory?.(story,true)}}>
+                    Start new world
                   </button>
 
                   <button
                     className={`story-secondary-button ${favorite ? "active" : ""}`}
-                    onClick={() => setFavorite(!favorite)}
+                    onClick={toggleFavorite}
                   >
                     {favorite ? "♥ Favorited" : "♡ Favorite"}
                   </button>
@@ -114,7 +117,7 @@ function StoryCard({
                 <h2>About This Story</h2>
                 <p>{description}</p>
                 <p>
-                  This starter story is available to preview. Playing it will be available when the starter collection is connected to the story engine.
+                  Start a new adventure based on this story premise.
                 </p>
               </section>
 
