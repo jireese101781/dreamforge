@@ -1091,7 +1091,7 @@ function generateLocalStoryResponse(text, state) {
   return {narration:response,state,receipts:[]}
 }
 
-  async function sendStoryAction(text, mode) {
+  async function sendStoryAction(text, mode, continuing=false) {
     if (!playingStory || !playerCharacter || coins <= 0 || turnLock.current) return false
     turnLock.current = true
     try {
@@ -1113,7 +1113,7 @@ function generateLocalStoryResponse(text, state) {
         try {
           const response=await fetch("/api/story/turn",{
             method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,
-            body:JSON.stringify({story,character,state:saved.state,memory:saved.memory||"",messages:saved.messages.slice(-16),action:text})
+            body:JSON.stringify({story,character,state:saved.state,memory:saved.memory||"",messages:saved.messages.slice(-16),action:continuing?"Continue the scene without any new player action.":text,continuing})
           })
           const data=await response.json().catch(()=>null)
           if(!response.ok||!data?.state||typeof data.narration!=="string") throw new Error(data?.error||"AI server unavailable. Start npm run ai in a second terminal.")
@@ -1126,7 +1126,7 @@ function generateLocalStoryResponse(text, state) {
       }
       // If another tab advanced the story while we waited, don't overwrite its save.
       if(loadTurnProgress().updatedAt!==saved.updatedAt) throw new Error("This adventure changed in another tab. Exit and reopen it before continuing.")
-      const updatedMessages=[...saved.messages,{id:crypto.randomUUID(),type:"player",text,beforeState},{id:crypto.randomUUID(),type:"ai",text:result.narration,receipts:result.receipts,engine:mode}]
+      const updatedMessages=[...saved.messages,...(continuing?[]:[{id:crypto.randomUUID(),type:"player",text,beforeState}]),{id:crypto.randomUUID(),type:"ai",text:result.narration,receipts:result.receipts,engine:mode,beforeState}]
       saveTurnProgress(updatedMessages,result.state,result.memory||"")
       setStoryMessages(updatedMessages)
       setCoins(current=>Math.max(0,current-1))
@@ -1141,7 +1141,7 @@ function generateLocalStoryResponse(text, state) {
     if(!target || target.id!==storyMessages[index]?.id) throw new Error("Message changed. Reopen the adventure.")
     const previous=saved.messages.slice(0,index)
     const turnStart=target.type==="player"?target:previous[previous.length-1]
-    const checkpoint=turnStart?.beforeState
+    const checkpoint=target.beforeState||turnStart?.beforeState
     const state=checkpoint||initialWorldState(playingStory)
     const warning="This rewrites the story from this message onward, removes later messages and clears AI memory. "+(checkpoint?"Gameplay state returns to before this turn.":"No older checkpoint exists; gameplay stats reset to initial values.")+" Continue?"
     if(!window.confirm(warning)) return false
