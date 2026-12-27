@@ -1,0 +1,154 @@
+/* Obsidian story reader — styles are deliberately scoped to the play flow. */
+.df-adventure.story-game {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  background: #09090f;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  color: #f5f2ff;
+}
+.df-adventure .df-adventure-header {
+  position: relative;
+  flex: 0 0 auto;
+  padding: 14px clamp(16px, 3.5vw, 48px);
+  gap: 18px;
+  background: #11101b;
+  border-bottom: 1px solid #ffffff14;
+}
+.df-adventure .df-adventure-brand { flex-direction: row; align-items: center; gap: 14px; min-width: 0; }
+.df-adventure .df-adventure-emblem {
+  flex: 0 0 40px; height: 40px; display: grid; place-items: center; color: white;
+  background: linear-gradient(145deg, #a78bfa, #6634c4); border-radius: 12px; font-size: 25px; box-shadow: 0 4px 22px #8b5cf644;
+}
+.df-adventure-title { min-width: 0; }
+.df-adventure .df-adventure-title h1 { margin: 0; color: #f5f2ff; background: none; font-size: clamp(18px, 2vw, 25px); letter-spacing: -.65px; line-height: 1.22; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.df-adventure .df-adventure-title span { color: #aaa5bf; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.df-adventure .df-adventure-controls { flex-direction: row; align-items: center; gap: 9px; white-space: nowrap; }
+.df-adventure .df-game-coins { background: #201a30; color: #e7d9ff; border: 1px solid #a78bfa35; border-radius: 22px; padding: 10px 12px; font-weight: 700; font-size: 13px; }
+.df-adventure .df-adventure-header button, .df-adventure-back {
+  padding: 10px 14px; margin: 0; background: #ffffff08; border: 1px solid #ffffff22; border-radius: 9px; color: #e4dcfa; cursor: pointer; font-weight: 600;
+}
+.df-adventure .df-adventure-header button:hover, .df-adventure-back:hover { background: #8b5cf624; border-color: #a78bfa75; transform: none; }
+.df-adventure .df-dossier-toggle { display: none; }
+.df-adventure-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 310px); flex: 1; min-height: 0; width: min(100%, 1550px); margin: 0 auto; }
+.df-adventure-reader { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: radial-gradient(ellipse at 20% 0%, #30204840, transparent 40%), #0b0a12; }
+.df-reader-top { padding: 19px clamp(20px, 3.5vw, 42px) 13px; display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid #ffffff0b; }
+.df-mobile-health { display: none; }
+.df-reader-top h2 { font-size: 14px; margin: 0; font-weight: 650; color: #dfd9ef; }
+.df-storage-note { color: #9b96ae; font-size: 11px; }
+.df-adventure .df-adventure-log { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; max-width: none; margin: 0; padding: 26px clamp(18px, 3.5vw, 42px) 10px; }
+.df-log-inner { max-width: 850px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
+.df-adventure .story-message { padding: 0; margin: 0; max-width: 100%; border-radius: 13px; animation: messageIn .22s ease; overflow-wrap: anywhere; }
+.df-adventure .ai-message { background: transparent; border: 0; box-shadow: none; padding: 0 4px 24px; border-bottom: 1px solid #ffffff10; width: 100%; }
+.df-message-header { display: flex; align-items: center; gap: 11px; margin-bottom: 14px; }
+.df-narrator-mark { width: 33px; height: 33px; display: grid; place-items: center; border-radius: 10px; color: #d3bbff; background: #8b5cf624; border: 1px solid #a78bfa37; font-size: 20px; flex-shrink: 0; }
+.df-adventure .message-name { margin: 0; color: #c4b5fd; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; }
+.df-adventure .message-text { color: #e1dcea; white-space: pre-wrap; font: 17px/1.85 Georgia, "Times New Roman", serif; }
+.df-adventure .player-message { align-self: flex-end; width: fit-content; max-width: min(85%, 660px); background: #221b34; border: 1px solid #9a6cf63a; padding: 15px 18px; box-shadow: none; }
+.df-adventure .player-message .df-message-header { margin: 0 0 8px; }
+.df-adventure .player-message .message-text { font: 15px/1.65 Inter, "Segoe UI", sans-serif; }
+.df-portrait { width: 58px; height: 58px; border-radius: 15px; object-fit: cover; flex-shrink: 0; border: 1px solid #b89cfb55; background: #21192f; }
+.df-portrait-fallback { display: grid; place-items: center; color: #d9c7ff; font-size: 25px; font-weight: 700; background: linear-gradient(145deg,#412965,#1b1729); }
+.df-message-portrait { width: 29px; height: 29px; font-size: 13px; border-radius: 8px; }
+.df-composer { flex-shrink: 0; padding: 12px clamp(18px, 3.5vw, 42px) 12px; border-top: 1px solid #ffffff14; background: #11101b; }
+.df-action-shortcuts { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin: 0 0 11px; }
+.df-action-shortcuts button { font-size: 12px; padding: 7px 12px; background: #1c1729; border: 1px solid #a78bfa2b; border-radius: 22px; color: #d6c7f6; cursor: pointer; }
+.df-action-shortcuts button:hover:not(:disabled) { border-color: #a78bfa; background: #30224f; }
+.df-adventure .story-input-area { position: static; background: none; backdrop-filter: none; border: 1px solid #a78bfa35; padding: 8px; border-radius: 13px; align-items: stretch; gap: 8px; }
+.df-adventure .story-input-area:focus-within { border-color: #a78bfa85; box-shadow: 0 0 0 2px #8b5cf61c; }
+.df-adventure .story-input-area textarea { background: #171423; border: none; border-radius: 7px; padding: 11px 12px; min-width: 0; min-height: 54px; max-height: 110px; resize: vertical; font-size: 14px; }
+.df-adventure .story-input-area button { width: auto; min-width: 94px; border-radius: 8px; background: linear-gradient(135deg,#8b5cf6,#6335cf); color: white; font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 7px; padding: 0 13px; }
+.df-adventure .story-input-area button:hover { transform: none; }
+.df-composer-footer { display: flex; justify-content: space-between; gap: 10px; padding-top: 9px; font-size: 11px; color: #a8a2b8; }
+.df-composer-footer span:last-child { white-space: nowrap; color: #c4b5fd; }
+.df-adventure-dossier { min-height: 0; overflow: auto; background: #12111c; border-left: 1px solid #ffffff14; padding: 25px 21px; }
+.df-dossier-character { display: flex; gap: 13px; align-items: center; padding-bottom: 22px; }
+.df-dossier-identity { min-width: 0; overflow-wrap: anywhere; }
+.df-adventure-label { color: #bda6ef; font-size: 10px; text-transform: uppercase; letter-spacing: 1.4px; font-weight: 700; }
+.df-dossier-identity h2 { font-size: 21px; margin: 5px 0; line-height: 1.15; }
+.df-dossier-identity p { font-size: 12px; color: #a8a2b8; margin: 0; }
+.df-dossier-section { border-top: 1px solid #ffffff12; padding: 20px 0; }
+.df-health-label { display: flex; justify-content: space-between; gap: 8px; color: #c9c3d7; font-size: 13px; margin-bottom: 10px; }
+.df-health-label strong { color: #a1e7b9; font-variant-numeric: tabular-nums; }
+.df-health-track { height: 9px; background: #2c2839; border-radius: 8px; overflow: hidden; }
+.df-health-track > div { height: 100%; background: linear-gradient(90deg,#3dba83,#8ae4b2); border-radius: inherit; transition: width .25s ease; }
+.df-health-track > .df-health-low { background: linear-gradient(90deg,#ad4a62,#ff8198); }
+.df-status-grid { display: grid; grid-template-columns: minmax(0, 1fr) 70px; gap: 9px; margin-top: 17px; }
+.df-status-grid > div { border-radius: 9px; background: #1c1929; border: 1px solid #ffffff0d; padding: 12px; overflow-wrap: anywhere; }
+.df-status-grid span, .df-status-grid strong { display: block; }
+.df-status-grid span { font-size: 11px; color: #aaa5ba; margin-bottom: 6px; }
+.df-status-grid strong { font-size: 13px; line-height: 1.35; }
+.df-dossier-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.df-dossier-heading h3 { color: #f0ebfb; font-size: 15px; font-weight: 650; margin: 0; }
+.df-dossier-heading span { color: #aea7c1; font-size: 11px; }
+.df-dossier-muted { color: #aaa5b9; font-size: 13px; margin: 11px 0 0; line-height: 1.5; }
+.df-inventory { margin: 12px 0 0; list-style: none; padding: 0; display: grid; gap: 7px; }
+.df-inventory li, .df-custom-stats > div { padding: 10px; background: #1c1929; border-radius: 7px; border: 1px solid #ffffff0b; font-size: 13px; overflow-wrap: anywhere; }
+.df-custom-stats { display: grid; gap: 7px; margin: 12px 0 0; }
+.df-custom-stats > div { display: flex; justify-content: space-between; gap: 10px; }
+.df-custom-stats dd { margin: 0; color: #c4b5fd; font-weight: 700; }
+.df-profile-details summary { cursor: pointer; font-size: 14px; color: #e0d7f5; font-weight: 600; }
+.df-profile-details h4 { margin: 17px 0 4px; color: #c4b5fd; font-size: 12px; }
+.df-profile-details p { margin: 0; font-size: 13px; color: #c6bfd3; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.df-prologue.play-page { max-width: 1050px; padding: 30px 24px 70px; }
+.df-prologue-card { margin-top: 22px; border: 1px solid #a78bfa32; border-radius: 20px; overflow: hidden; background: #14121d; box-shadow: 0 20px 50px #0004; }
+.df-prologue-hero { display: grid; grid-template-columns: minmax(120px, 190px) 1fr; align-items: center; gap: clamp(20px,4vw,46px); padding: clamp(22px,4vw,46px); background: linear-gradient(90deg,#140f20f0,#160f24c5),url('/art/obsidian-world.webp') center/cover; border-bottom: 1px solid #ffffff15; }
+.df-prologue-cover { width: 100%; aspect-ratio: 1024/1535; background: #221933; border: 1px solid #ffffff20; border-radius: 13px; overflow: hidden; box-shadow: 0 12px 30px #0006; }
+.df-prologue .play-story-cover { display: block; width: 100%; height: 100% !important; object-fit: cover; border-radius: 0; margin: 0; }
+.df-prologue-cover-fallback { height: 100%; display: grid; place-items: center; font-size: 50px; color: #d8bdff; background: radial-gradient(circle at 50% 40%,#9465cd55,transparent 65%),#261a3d; }
+.df-prologue-title { min-width: 0; overflow-wrap: anywhere; }
+.df-prologue-title h1 { font: 700 clamp(28px,5vw,54px)/1.05 Inter, "Segoe UI", sans-serif; letter-spacing: -1.5px; margin: 12px 0; }
+.df-prologue-title > p { color: #d1c7df; line-height: 1.65; margin: 0; }
+.df-prologue .df-prologue-player { display: flex; align-items: center; justify-content: flex-start; gap: 11px; background: #171321bc; border: 1px solid #a78bfa2f; border-radius: 12px; padding: 10px; margin: 20px 0 0; width: fit-content; max-width: 100%; text-align: left; }
+.df-prologue-player .df-portrait { width: 42px; height: 42px; font-size: 19px; border-radius: 10px; }
+.df-prologue-player div span, .df-prologue-player div strong { display: block; margin: 0; }
+.df-prologue-player div span { font-size: 11px; color: #b4a8c9; font-weight: 400; }
+.df-prologue-player div strong { color: #f2eaff; font-size: 14px; }
+.df-prologue .df-prologue-reading { border: 0; border-radius: 0; box-shadow: none; margin: 0; padding: clamp(24px,4vw,46px); background: transparent; }
+.df-prologue-reading h2 { color: #c4b5fd; font-size: 15px; letter-spacing: 1px; text-transform: uppercase; }
+.df-prologue-reading p { white-space: pre-wrap; font: 18px/1.85 Georgia, "Times New Roman", serif; color: #e1dbea; }
+.df-prologue .begin-adventure-button { margin-top: 12px; background: linear-gradient(135deg,#8b5cf6,#6233d0); color: white; border: 1px solid #b99aff55; border-radius: 10px; }
+@media (max-width: 760px) {
+  .df-adventure .df-adventure-header { padding: 10px 12px; gap: 8px; }
+  .df-adventure .df-adventure-brand { gap: 8px; }
+  .df-adventure .df-adventure-emblem { flex-basis: 31px; height: 31px; border-radius: 8px; font-size: 19px; }
+  .df-adventure .df-adventure-title h1 { font-size: 17px; }
+  .df-adventure .df-adventure-title span { font-size: 10px; }
+  .df-adventure .df-adventure-controls { gap: 5px; }
+  .df-adventure .df-adventure-header button { padding: 8px; font-size: 11px; }
+  .df-adventure .df-game-coins { font-size: 11px; padding: 8px; }
+  .df-adventure .df-dossier-toggle { display: inline-block; }
+  .df-adventure .df-exit-button span { display: none; }
+  .df-adventure-body { display: flex; flex-direction: column; }
+  .df-adventure-dossier { order: -1; display: none; border-left: 0; border-bottom: 1px solid #a78bfa32; max-height: 39dvh; flex-shrink: 0; padding: 15px; }
+  .df-adventure-dossier.is-expanded { display: block; }
+  .df-dossier-character { padding-bottom: 12px; }
+  .df-dossier-section { padding: 13px 0; }
+  .df-adventure-reader { flex: 1; }
+  .df-reader-top { padding: 12px 14px 9px; }
+  .df-storage-note { display: none; }
+  .df-mobile-health { display: inline; color: #a1e7b9; font-size: 11px; }
+  .df-adventure .df-adventure-log { padding: 16px 14px 10px; }
+  .df-adventure .message-text { font-size: 16px; line-height: 1.75; }
+  .df-log-inner { gap: 20px; }
+  .df-adventure .player-message { max-width: 93%; }
+  .df-composer { padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }
+  .df-action-shortcuts { gap: 5px; margin-bottom: 8px; }
+  .df-action-shortcuts button { padding: 6px 10px; font-size: 11px; }
+  .df-adventure .story-input-area { padding: 6px; }
+  .df-adventure .story-input-area button { min-width: 64px; padding: 0 9px; font-size: 13px; }
+  .df-adventure .story-input-area textarea { font-size: 16px; min-height: 48px; padding: 9px; }
+  .df-composer-footer { font-size: 10px; }
+  .df-prologue.play-page { padding: 20px 15px 45px; }
+  .df-prologue-hero { grid-template-columns: 95px minmax(0,1fr); gap: 14px; padding: 18px; align-items: start; }
+  .df-prologue-title h1 { font-size: 27px; }
+  .df-prologue-title > p { font-size: 13px; }
+  .df-prologue .df-prologue-player { flex-direction: row; margin-top: 12px; }
+  .df-prologue-reading p { font-size: 16px; }
+}
+@media (max-width: 365px) { .df-adventure .df-adventure-emblem { display: none; } .df-adventure .df-adventure-header { padding-inline: 8px; } .df-storage-note { font-size: 10px; } }

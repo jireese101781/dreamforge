@@ -1,6 +1,7 @@
 import { useState } from "react"
 import BottomNav from "./components/BottomNav"
 import StoryCard from "./components/StoryCard"
+import { PrologueScreen, StoryGame } from "./components/Adventure"
 import "./obsidian.css"
 
 const starterStories = [
@@ -1292,173 +1293,17 @@ function CharacterSelector({
 }
 
 /* =========================
-   PROLOGUE
-========================= */
-
-function PrologueScreen({
-  story,
-  character,
-  onBegin,
-  onBack
-}) {
-  return (
-    <main className="play-page">
-
-      <button onClick={onBack}>
-        ← Change Character
-      </button>
-
-      <div className="prologue-screen">
-
-        {story.cover && (
-          <img
-            src={story.cover}
-            alt={story.title}
-            className="play-story-cover"
-          />
-        )}
-
-        <h1>{story.title}</h1>
-
-        <p className="story-genre">
-          {story.genre}
-        </p>
-
-        <div className="player-intro">
-          <strong>You are playing as:</strong>
-          <span>{character.name}</span>
-        </div>
-
-        <div className="prologue-story">
-
-          <h2>🎬 Prologue</h2>
-
-          <p>
-            {story.prologue}
-          </p>
-
-        </div>
-
-        <button
-          className="begin-adventure-button"
-          onClick={onBegin}
-        >
-          ⚔️ Begin Adventure
-        </button>
-
-      </div>
-
-    </main>
-  )
-}
-
-/* =========================
-   STORY GAME
-========================= */
-
-function StoryGame({
-  story,
-  character,
-  messages,
-  onSend,
-  onExit
-}) {
-  const [input, setInput] = useState("")
-
-  function sendMessage() {
-    const text = input.trim()
-
-    if (!text) return
-
-    onSend(text)
-
-    setInput("")
-  }
-
-  function handleKeyDown(event) {
-    if (event.key === "Enter" && !event.shiftKey) {
-      event.preventDefault()
-      sendMessage()
-    }
-  }
-
-  return (
-    <main className="story-game">
-
-      <header className="story-game-header">
-
-        <div>
-          <strong>{story.title}</strong>
-
-          <span>
-            Playing as {character.name}
-          </span>
-        </div>
-
-        <button onClick={onExit}>
-          🚪 Exit
-        </button>
-
-      </header>
-
-      <div className="story-game-content">
-
-        {messages.map((message) => (
-          <div
-            key={message.id}
-            className={
-              message.type === "player"
-                ? "story-message player-message"
-                : "story-message ai-message"
-            }
-          >
-
-            <div className="message-name">
-              {message.type === "player"
-                ? character.name
-                : "Dreamforge"}
-            </div>
-
-            <div className="message-text">
-              {message.text}
-            </div>
-
-          </div>
-        ))}
-
-      </div>
-
-      <div className="story-input-area">
-
-        <textarea
-          value={input}
-          onChange={(event) =>
-            setInput(event.target.value)
-          }
-          onKeyDown={handleKeyDown}
-          placeholder="What do you do?"
-        />
-
-        <button
-          onClick={sendMessage}
-          disabled={!input.trim()}
-        >
-          ➤
-        </button>
-
-      </div>
-
-      <div className="story-input-help">
-        Press Enter to send • Shift + Enter for a new line
-      </div>
-
-    </main>
-  )
-}
-
-/* =========================
    LIBRARY
 ========================= */
+
+function hasStoryProgress(storyId) {
+  try {
+    const progress = JSON.parse(localStorage.getItem(`dreamforge_progress_${storyId}`) || "null")
+    return Array.isArray(progress?.messages) && progress.messages.length > 0
+  } catch {
+    return false
+  }
+}
 
 function LibraryPage({
   stories,
@@ -1570,7 +1415,7 @@ function LibraryPage({
                   <button
                     onClick={() => onPlay(story)}
                   >
-                    ▶ Play
+                    {hasStoryProgress(story.id) ? "▶ Resume" : "▶ Play"}
                   </button>
 
                   <button
@@ -1762,6 +1607,28 @@ function App() {
   ========================= */
 
   function startPlayingStory(story) {
+    let progress = null
+    try {
+      progress = JSON.parse(localStorage.getItem(`dreamforge_progress_${story.id}`) || "null")
+    } catch {
+      alert("This adventure's saved progress could not be read. It has not been overwritten.")
+      return
+    }
+
+    if (progress && Array.isArray(progress.messages) && progress.messages.length > 0) {
+      const savedCharacter = characters.find(character => String(character.id) === String(progress.characterId))
+      if (!savedCharacter) {
+        alert("This adventure belongs to a character that is no longer available. Your saved progress has not been changed.")
+        return
+      }
+      setPlayingStory(story)
+      setPlayerCharacter(savedCharacter)
+      setStoryMessages(progress.messages)
+      setPlayStage("game")
+      setPage("play")
+      return
+    }
+
     setPlayingStory(story)
     setPlayerCharacter(null)
     setStoryMessages([])
@@ -2281,6 +2148,7 @@ function generateLocalStoryResponse(text) {
           story={playingStory}
           character={playerCharacter}
           messages={storyMessages}
+          coins={coins}
           onSend={sendStoryAction}
           onExit={exitStory}
         />
