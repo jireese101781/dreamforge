@@ -823,7 +823,7 @@ function App() {
   function beginAdventure() {
     if (!playingStory || !playerCharacter) return
     const state = initialWorldState(playingStory)
-    const startingMessage = {id:"prologue",type:"ai",text:playingStory.prologue || playingStory.description || "Your adventure begins."}
+    const startingMessage = {id:"prologue",type:"ai",text:playingStory.openingScene?.trim() || playingStory.prologue || playingStory.description || "Your adventure begins."}
     try {
       saveTurnProgress([startingMessage], state, "")
       setStoryMessages([startingMessage])
