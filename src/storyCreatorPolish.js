@@ -1,5 +1,5 @@
 const STYLE_ID = "dreamforge-story-creator-polish"
-const POLISH_ID = "dreamforge-polish-mounted"
+const POLISH_ID = "dreamforgePolishMounted"
 const META_KEY = "dreamforge_story_creator_meta_v2"
 
 function readMeta() {
@@ -189,7 +189,7 @@ function mount(root) {
   const update = () => {
     clearTimeout(timer)
     status.querySelector(".dfp-status-text").textContent="Saving draft..."
-    timer=setTimeout(()=>{ writeMeta({oneLine:valueOf("One-Line Introduction"),prompt:valueOf("Main Story Prompt"),details:valueOf("Story Details")});status.querySelector(".dfp-status-text").textContent="Draft saved locally" },350)
+    timer=setTimeout(()=>{ if (!root.isConnected) return; writeMeta({oneLine:valueOf("One-Line Introduction"),prompt:valueOf("Main Story Prompt"),details:valueOf("Story Details")});status.querySelector(".dfp-status-text").textContent="Draft saved locally" },350)
   }
   root.addEventListener("input", update)
   root.addEventListener("change", update)

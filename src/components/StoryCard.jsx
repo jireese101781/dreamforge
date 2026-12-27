@@ -7,20 +7,21 @@ function StoryCard({
   description,
   cover,
   creator = "Dreamforge Creator",
-  rating = "4.9",
-  players = "1.2K",
+  rating,
+  players,
   tags = []
 }) {
   const [detailsOpen, setDetailsOpen] = useState(false)
   const [favorite, setFavorite] = useState(false)
   const [saved, setSaved] = useState(false)
 
-  const storyTags = tags.length > 0 ? tags : [genre, "Interactive", "AI Story"]
+  const storyTags = tags.length > 0 ? tags : [genre, "Interactive"]
 
   return (
     <>
       <button
         className="story-card story-card-button"
+        data-genre={genre}
         onClick={() => setDetailsOpen(true)}
         aria-label={`View details for ${title}`}
       >
@@ -29,8 +30,7 @@ function StoryCard({
             <img src={cover} alt={`${title} cover`} />
           ) : (
             <div className="story-cover-art">
-              <span>✦</span>
-              <small>DREAMFORGE</small>
+              <span aria-hidden="true">{({Action:"⚔", Romance:"♡", Fantasy:"✦", "Dark Fantasy":"☾", "Sci-Fi":"◉"})[genre] || "✧"}</span>
             </div>
           )}
         </div>
@@ -84,8 +84,8 @@ function StoryCard({
                 </div>
 
                 <div className="story-details-actions">
-                  <button className="story-play-button">
-                    ▶ Play Story
+                  <button className="story-play-button" disabled title="Starter story playback is not connected yet">
+                    Play unavailable
                   </button>
 
                   <button
@@ -110,35 +110,26 @@ function StoryCard({
                 <h2>About This Story</h2>
                 <p>{description}</p>
                 <p>
-                  Step into a living world where your choices shape the story,
-                  relationships, characters, and events around you.
+                  This starter story is available to preview. Playing it will be available when the starter collection is connected to the story engine.
                 </p>
               </section>
 
               <aside className="story-details-stats">
-                <div>
-                  <strong>⭐ {rating}</strong>
-                  <span>Rating</span>
-                </div>
-                <div>
-                  <strong>👥 {players}</strong>
-                  <span>Players</span>
-                </div>
+                {rating && <div><strong>⭐ {rating}</strong><span>Rating</span></div>}
+                {players && <div><strong>👥 {players}</strong><span>Players</span></div>}
                 <div>
                   <strong>🎭 {genre}</strong>
                   <span>Genre</span>
                 </div>
                 <div>
-                  <strong>🤖 AI</strong>
-                  <span>Interactive</span>
+                  <strong>Starter story</strong>
+                  <span>Collection</span>
                 </div>
               </aside>
             </div>
 
             <div className="story-details-footer">
-              <span>🛡️ Community-rated content</span>
-              <span>•</span>
-              <span>Updated recently</span>
+              <span>Dreamforge starter collection</span>
               <button onClick={() => navigator.clipboard?.writeText(title)}>
                 🔗 Share
               </button>

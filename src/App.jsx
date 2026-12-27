@@ -1,6 +1,7 @@
 import { useState } from "react"
 import BottomNav from "./components/BottomNav"
 import StoryCard from "./components/StoryCard"
+import "./obsidian.css"
 
 const starterStories = [
   {
@@ -77,65 +78,49 @@ const starterStories = [
   }
 ]
 
-function StorySection({ title, icon, category, onSeeAll }) {
-  const sectionStories = starterStories.filter(
-    (story) => story.category === category
-  )
+const categories = [
+  ["⚔", "Action", "Combat and high-stakes adventures"],
+  ["♡", "Romance", "Connections and slow-burn stories"],
+  ["✦", "Fantasy", "Magic, kingdoms and mythical worlds"],
+  ["◉", "Sci-Fi", "Futures, technology and distant stars"],
+  ["☾", "Horror", "Mysteries in the shadows"],
+  ["✧", "Comedy", "Lighthearted adventures"],
+  ["⌂", "School", "Friendships and everyday life"],
+  ["◈", "Drama", "Choices and consequences"]
+]
 
+function matchesCategory(story, category) {
+  return story.category === category || story.genre === category
+}
+
+function StorySection({ title, category, onSeeAll }) {
+  const sectionStories = category
+    ? starterStories.filter(story => matchesCategory(story, category))
+    : [starterStories[0], starterStories[2], starterStories[1], starterStories[4], starterStories[3]]
   return (
-    <section>
+    <section className="df-section">
       <div className="section-header">
-        <h2>
-          {icon} {title}
-        </h2>
-
-        <button onClick={() => onSeeAll(category)}>
-          See All →
-        </button>
+        <h2>{title}</h2>
+        <button onClick={() => onSeeAll(category || "categories")}>See All →</button>
       </div>
-
       <div className="story-row">
-        {sectionStories.map((story) => (
-          <StoryCard
-            key={story.title}
-            title={story.title}
-            genre={story.genre}
-            description={story.description}
-          />
-        ))}
+        {sectionStories.map(story => <StoryCard key={story.title} {...story} />)}
       </div>
     </section>
   )
 }
 
-/* =========================
-   CATEGORIES
-========================= */
-
 function CategoriesPage({ onNavigate }) {
-  const categories = [
-    ["🔥", "Action"],
-    ["❤️", "Romance"],
-    ["🧙", "Fantasy"],
-    ["🚀", "Sci-Fi"],
-    ["👻", "Horror"],
-    ["😂", "Comedy"],
-    ["🏫", "School"],
-    ["🎭", "Drama"]
-  ]
-
   return (
-    <main>
-      <h1>Categories</h1>
-
+    <main className="df-page">
+      <div className="df-page-heading"><h1>Categories</h1><p>Find a world that fits your next adventure.</p></div>
       <div className="category-grid">
-        {categories.map(([icon, name]) => (
-          <button
-            key={name}
-            onClick={() => onNavigate(name)}
-          >
-            <span>{icon}</span>
-            {name}
+        {categories.map(([icon, name, description]) => (
+          <button key={name} data-genre={name} onClick={() => onNavigate(name)}>
+            <span className="df-category-icon" aria-hidden="true">{icon}</span>
+            <strong>{name}</strong>
+            <small>{description}</small>
+            <span className="df-category-count">{starterStories.filter(story => matchesCategory(story, name)).length} stories →</span>
           </button>
         ))}
       </div>
@@ -143,29 +128,23 @@ function CategoriesPage({ onNavigate }) {
   )
 }
 
-/* =========================
-   MULTIPLAYER
-========================= */
-
 function MultiplayerPage() {
   return (
-    <main>
-      <h1>👥 Multiplayer</h1>
-
-      <p>
-        Play interactive stories together with other players.
-      </p>
-
-      <div className="multiplayer-options">
-        <button>＋ Create Party</button>
-        <button>🔗 Join Party</button>
-      </div>
-
-      <h2>🔥 Popular Multiplayer Stories</h2>
-
-      <p>
-        Multiplayer stories will appear here.
-      </p>
+    <main className="df-page">
+      <div className="df-page-heading"><h1>Multiplayer</h1><p>Share adventures with friends.</p></div>
+      <section className="df-lobby">
+        <div className="df-lobby-symbol" aria-hidden="true">◈</div>
+        <h2>Your next party awaits</h2>
+        <p>Party creation and joining are not connected yet.</p>
+        <div className="multiplayer-options">
+          <button disabled>＋ Create Party</button>
+          <button disabled>↗ Join Party</button>
+        </div>
+      </section>
+      <section className="df-section">
+        <div className="section-header"><h2>Multiplayer stories</h2></div>
+        <div className="df-empty-inline">No multiplayer stories available yet.</div>
+      </section>
     </main>
   )
 }
@@ -573,6 +552,8 @@ function CharacterCard({
 
       <button
         className="character-menu-button"
+        aria-label={`Options for ${character.name}`}
+        aria-expanded={menuOpen}
         onClick={() => setMenuOpen(!menuOpen)}
       >
         ⋯
@@ -645,13 +626,13 @@ function CharactersPage({
   }
 
   return (
-    <main>
+    <main className="df-page">
 
       <div className="page-header">
 
         <div>
-          <h1>👤 Characters</h1>
-          <p>Your reusable Dreamforge characters.</p>
+          <h1>Characters</h1>
+          <p>Build your roster and equip a character for your next story.</p>
         </div>
 
         <button onClick={() => setCreating(true)}>
@@ -663,6 +644,7 @@ function CharactersPage({
       {characters.length === 0 ? (
         <div className="empty-state">
 
+          <div className="df-empty-icon" aria-hidden="true">♙</div>
           <h2>No Characters Yet</h2>
 
           <p>
@@ -998,8 +980,7 @@ function StoryCreator({
           <span>{advanced ? "▲" : "▼"}</span>
         </button>
 
-        {advanced && (
-          <div className="advanced-settings">
+        <div className="advanced-settings" hidden={!advanced}>
 
             <div className="advanced-title">
               <h2>⚙️ Advanced Story Settings</h2>
@@ -1173,7 +1154,6 @@ function StoryCreator({
             </div>
 
           </div>
-        )}
 
         <button
           className="create-button"
@@ -1514,12 +1494,12 @@ function LibraryPage({
   }
 
   return (
-    <main>
+    <main className="df-page">
 
       <div className="page-header">
 
         <div>
-          <h1>📖 My Library</h1>
+          <h1>My Library</h1>
 
           <p>
             Your created stories and adventures.
@@ -1536,6 +1516,7 @@ function LibraryPage({
 
         <div className="empty-state">
 
+          <div className="df-empty-icon" aria-hidden="true">▤</div>
           <h2>Your Library Is Empty</h2>
 
           <p>
@@ -1624,14 +1605,24 @@ function LibraryPage({
    SETTINGS
 ========================= */
 
-function SettingsPage() {
+function SettingsPage({ coins, characters, stories }) {
   return (
-    <main>
-      <h1>⚙️ Settings</h1>
-
-      <p>
-        Manage your Dreamforge account and preferences.
-      </p>
+    <main className="df-page">
+      <div className="df-page-heading"><h1>Settings</h1><p>Manage your Dreamforge experience.</p></div>
+      <div className="df-settings-grid">
+        <section className="df-settings-panel">
+          <h2>Your collection</h2>
+          <div className="df-setting-row"><span>Characters</span><strong>{characters.length}</strong></div>
+          <div className="df-setting-row"><span>Created stories</span><strong>{stories.length}</strong></div>
+          <div className="df-setting-row"><span>Coin balance</span><strong>{coins}</strong></div>
+        </section>
+        <section className="df-settings-panel">
+          <h2>Application</h2>
+          <div className="df-setting-row"><span>Appearance</span><strong>Obsidian violet</strong></div>
+          <div className="df-setting-row"><span>Story and character storage</span><strong>This browser</strong></div>
+          <div className="df-setting-row"><span>Account services</span><small>Not connected</small></div>
+        </section>
+      </div>
     </main>
   )
 }
@@ -1695,6 +1686,8 @@ function CoinStore({ onClose }) {
 
 function App() {
   const [page, setPage] = useState("home")
+  const [search, setSearch] = useState("")
+  const [genreFilter, setGenreFilter] = useState("All")
 
   const [selectedCategory, setSelectedCategory] =
     useState(null)
@@ -2192,6 +2185,7 @@ function generateLocalStoryResponse(text) {
   }
 
   function navigate(destination) {
+    window.scrollTo(0, 0)
 
     if (destination === "home") {
       setPage("home")
@@ -2327,13 +2321,14 @@ function generateLocalStoryResponse(text) {
 
   if (page === "categories") {
     return (
-      <div>
+      <div className="df-shell">
         <CategoriesPage
           onNavigate={navigate}
         />
 
         <BottomNav
           onNavigate={navigate}
+          currentPage={page}
         />
       </div>
     )
@@ -2345,12 +2340,13 @@ function generateLocalStoryResponse(text) {
 
   if (page === "multiplayer") {
     return (
-      <div>
+      <div className="df-shell">
 
         <MultiplayerPage />
 
         <BottomNav
           onNavigate={navigate}
+          currentPage={page}
         />
 
       </div>
@@ -2363,7 +2359,7 @@ function generateLocalStoryResponse(text) {
 
   if (page === "characters") {
     return (
-      <div>
+      <div className="df-shell">
 
         <CharactersPage
           characters={characters}
@@ -2407,6 +2403,7 @@ function generateLocalStoryResponse(text) {
 
         <BottomNav
           onNavigate={navigate}
+          currentPage={page}
         />
 
       </div>
@@ -2419,7 +2416,7 @@ function generateLocalStoryResponse(text) {
 
   if (page === "library") {
     return (
-      <div>
+      <div className="df-shell">
 
         <LibraryPage
           stories={userStories}
@@ -2469,6 +2466,7 @@ function generateLocalStoryResponse(text) {
 
         <BottomNav
           onNavigate={navigate}
+          currentPage={page}
         />
 
       </div>
@@ -2481,12 +2479,13 @@ function generateLocalStoryResponse(text) {
 
   if (page === "settings") {
     return (
-      <div>
+      <div className="df-shell">
 
-        <SettingsPage />
+        <SettingsPage coins={coins} characters={characters} stories={userStories} />
 
         <BottomNav
           onNavigate={navigate}
+          currentPage={page}
         />
 
       </div>
@@ -2502,43 +2501,25 @@ function generateLocalStoryResponse(text) {
     const categoryStories =
       starterStories.filter(
         (story) =>
-          story.category === selectedCategory
+          matchesCategory(story, selectedCategory)
       )
 
     return (
-      <div>
+      <div className="df-shell">
 
-        <header>
-
-          <button
-            onClick={() =>
-              navigate("categories")
-            }
-          >
-            ← Back
-          </button>
-
-          <h1>
-            {selectedCategory} Stories
-          </h1>
-
-        </header>
-
-        <main className="all-stories">
-
-          {categoryStories.map((story) => (
-            <StoryCard
-              key={story.title}
-              title={story.title}
-              genre={story.genre}
-              description={story.description}
-            />
-          ))}
-
+        <main className="df-page">
+          <button className="df-back" onClick={() => navigate("categories")}>← Categories</button>
+          <div className="df-page-heading"><h1>{selectedCategory} Stories</h1><p>{categoryStories.length} stories to discover</p></div>
+          {categoryStories.length ? (
+            <div className="all-stories">
+              {categoryStories.map(story => <StoryCard key={story.title} {...story} />)}
+            </div>
+          ) : <div className="empty-state"><h2>No stories yet</h2><p>Explore another category or create your own story in the library.</p><button onClick={() => navigate("library")}>Go to Library</button></div>}
         </main>
 
         <BottomNav
           onNavigate={navigate}
+          currentPage={page}
         />
 
       </div>
@@ -2549,104 +2530,54 @@ function generateLocalStoryResponse(text) {
      HOME
   ========================= */
 
+  const filteredStories = starterStories.filter(story =>
+    (genreFilter === "All" || matchesCategory(story, genreFilter)) &&
+    [story.title, story.genre, story.description].join(" ").toLowerCase().includes(search.trim().toLowerCase())
+  )
+  const filtering = search.trim() !== "" || genreFilter !== "All"
   return (
-    <div>
-
+    <div className="df-shell">
       <header className="home-header">
-
         <div className="header-top">
-
-          <h1>Dreamforge</h1>
-
+          <h1>Discover</h1>
           <div className="coin-display">
-
-            <span>
-              🪙 {coins}
-            </span>
-
-            <button
-              onClick={() =>
-                setShowCoinStore(true)
-              }
-            >
-              +
-            </button>
-
+            <span>🪙 {coins}</span>
+            <button aria-label="Open coin store" onClick={() => setShowCoinStore(true)}>+</button>
           </div>
-
         </div>
-
         <div className="search-bar">
-
-          <input
-            type="text"
-            placeholder="Search stories..."
-          />
-
-          <button>
-            Filter
-          </button>
-
+          <input aria-label="Search stories" type="search" placeholder="Search stories, genres, worlds..." value={search} onChange={event => setSearch(event.target.value)} />
+          <select aria-label="Filter by genre" value={genreFilter} onChange={event => setGenreFilter(event.target.value)}>
+            <option value="All">All genres</option>
+            {categories.map(([,name]) => <option key={name}>{name}</option>)}
+          </select>
         </div>
-
       </header>
-
-      <main>
-
-        <StorySection
-          title="Top Stories"
-          icon="🔥"
-          category="Action"
-          onSeeAll={(category) => {
-            setSelectedCategory(category)
-            setPage("category")
-          }}
-        />
-
-        <StorySection
-          title="Top Romance"
-          icon="❤️"
-          category="Romance"
-          onSeeAll={(category) => {
-            setSelectedCategory(category)
-            setPage("category")
-          }}
-        />
-
-        <StorySection
-          title="Top Action"
-          icon="⚔️"
-          category="Action"
-          onSeeAll={(category) => {
-            setSelectedCategory(category)
-            setPage("category")
-          }}
-        />
-
-        <StorySection
-          title="Top Fantasy"
-          icon="🧙"
-          category="Fantasy"
-          onSeeAll={(category) => {
-            setSelectedCategory(category)
-            setPage("category")
-          }}
-        />
-
+      <main className="df-page df-home">
+        {filtering ? (
+          <section className="df-section">
+            <div className="section-header"><h2>Search results ({filteredStories.length})</h2><button onClick={() => {setSearch("");setGenreFilter("All")}}>Clear filters</button></div>
+            {filteredStories.length ? <div className="all-stories">{filteredStories.map(story => <StoryCard key={story.title} {...story} />)}</div> : <div className="empty-state"><h2>No matching stories</h2><p>Try a different search or genre.</p></div>}
+          </section>
+        ) : <>
+          <section className="df-hero">
+            <div className="df-hero-content">
+              <h2>Every world.<br/>Your story.</h2>
+              <p>Discover new adventures or forge a world of your own.</p>
+              <div className="df-hero-actions">
+                <button className="df-primary" onClick={() => navigate("categories")}>Explore worlds →</button>
+                <button className="df-secondary" onClick={() => navigate("library")}>My library</button>
+              </div>
+            </div>
+          </section>
+          <StorySection title="Featured stories" onSeeAll={navigate} />
+          <StorySection title="Fantasy worlds" category="Fantasy" onSeeAll={navigate} />
+          <StorySection title="Romance" category="Romance" onSeeAll={navigate} />
+          <StorySection title="Action & adventure" category="Action" onSeeAll={navigate} />
+        </>}
       </main>
-
-      <BottomNav
-        onNavigate={navigate}
-      />
-
-      {showCoinStore && (
-        <CoinStore
-          onClose={() =>
-            setShowCoinStore(false)
-          }
-        />
-      )}
-
+      <BottomNav onNavigate={navigate} currentPage={page} />
+      {showCoinStore && <CoinStore onClose={() => setShowCoinStore(false)} />}
     </div>
   )
 }

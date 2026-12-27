@@ -16,6 +16,7 @@ const TABS = [
 
 const REQUIRED = [
   ["profile", "Story Name", "title"],
+  ["profile", "Genre", "genre"],
   ["profile", "Cover Image", "cover"],
   ["profile", "One-Line Introduction", "oneLine"],
   ["setting", "Main Story Prompt", "prompt"],
@@ -63,7 +64,7 @@ function organize(root) {
   root.dataset.dfcReady="1"
   addStyles()
 
-  const labels=[...form.querySelectorAll(":scope > label")]
+  const labels=[...form.querySelectorAll(":scope > label, .advanced-settings > label")]
   const byLabel={}
   labels.forEach(l=>{byLabel[l.textContent.trim()]=l})
   const refs={
@@ -82,10 +83,10 @@ function organize(root) {
     health:byLabel["❤️ Health System"]?.nextElementSibling,
     inventory:byLabel["🎒 Inventory"]?.nextElementSibling,
     events:byLabel["⚡ Events & Triggers"]?.nextElementSibling,
-    media:byLabel["🎞️ Media Library"]?.parentElement
+    customStats:byLabel["📊 Custom Stats"]?.nextElementSibling,
+    customMeters:byLabel["📏 Custom Meters"]?.nextElementSibling,
+    media:form.querySelector(".media-section")
   }
-  const oldToggle=form.querySelector(".advanced-toggle")
-  const oldAdvanced=form.querySelector(".advanced-settings")
   const save=form.querySelector(".create-button")
   ;[...form.children].forEach(e=>{if(e!==save)e.classList.add("dfc-hidden")})
 
@@ -122,12 +123,12 @@ function organize(root) {
   const start=makeArea("Optional starting situation, location, quest, or scene setup...");start.value=meta.startSituation||"";sections.intro.appendChild(makeField("Starting Situation",start))
 
   // Advanced fields that already existed in the prototype are placed into the correct new sections.
-  existing(sections.advanced,"Core AI Rules",refs.rules,true);existing(sections.advanced,"AI Narration Instructions",refs.ai);existing(sections.advanced,"NPC / Character Behavior",refs.behavior);existing(sections.advanced,"Inventory System",refs.inventory);existing(sections.advanced,"Events & Triggers",refs.events);existing(sections.advanced,"Health System (legacy)",refs.health)
+  existing(sections.advanced,"Core AI Rules",refs.rules,true);existing(sections.advanced,"AI Narration Instructions",refs.ai);existing(sections.advanced,"NPC / Character Behavior",refs.behavior);existing(sections.advanced,"Inventory System",refs.inventory);existing(sections.advanced,"Events & Triggers",refs.events);existing(sections.advanced,"Health System (legacy)",refs.health);existing(sections.stats,"Custom Stats (legacy)",refs.customStats);existing(sections.stats,"Custom Meters (legacy)",refs.customMeters)
 
   // Custom Stats
   const statBuilder=document.createElement("div");statBuilder.className="dfc-builder";statBuilder.innerHTML=`<div class="dfc-builder-head"><div><h3>Custom Gameplay Systems</h3><div class="dfc-mini">Add unlimited stats, bars, meters, currencies, counters, relationship values, toggles, or custom systems.</div></div></div>`;const addStat=makeButton("＋ Add Stat / Meter");statBuilder.querySelector(".dfc-builder-head").appendChild(addStat);const statList=document.createElement("div");statBuilder.appendChild(statList);sections.stats.appendChild(statBuilder)
   let stats=Array.isArray(meta.stats)?meta.stats:[]
-  function renderStats(){statList.innerHTML="";stats.forEach((st,i)=>{const item=document.createElement("div");item.className="dfc-item";const head=document.createElement("div");head.className="dfc-item-head";const title=document.createElement("strong");title.textContent=st.name||"New Stat";const rem=makeButton("×","dfc-remove");head.append(title,rem);item.appendChild(head);const grid=document.createElement("div");grid.className="dfc-grid";const add=(n,k,type,ph)=>{let c;if(type==="select"){c=document.createElement("select");["Number","Bar","Percentage","Currency","Counter","Relationship","Toggle","Custom"].forEach(x=>{const o=document.createElement("option");o.value=x;o.textContent=x;if((st[k]||"Number")==x)o.selected=true;c.appendChild(o)})}else{c=makeInput(ph,type);c.value=st[k]||""}c.oninput=()=>{st[k]=c.value;title.textContent=st.name||"New Stat";metaWrite({...metaRead(),stats})};grid.appendChild(makeField(n,c))};add("Name","name","text","Health, Sanity, Gold...");add("Type","type","select","");add("Starting Value","start","number","");add("Maximum","max","number","");add("Minimum","min","number","");item.appendChild(grid);const ai=makeArea("Tell the AI when this stat changes and what it means...");ai.value=st.ai||"";ai.oninput=()=>{st.ai=ai.value;metaWrite({...metaRead(),stats})};const effect=makeArea("Example: decrease 10 when injured; increase 5 after resting...");effect.value=st.effect||"";effect.oninput=()=>{st.effect=effect.value;metaWrite({...metaRead(),stats})};item.append(makeField("AI Instructions",ai),makeField("Change / Effect Rules",effect));rem.onclick=()=>{stats.splice(i,1);metaWrite({...metaRead(),stats});renderStats()};statList.appendChild(item)});metaWrite({...metaRead(),stats});update()}
+  function renderStats(){statList.innerHTML="";stats.forEach((st,i)=>{const item=document.createElement("div");item.className="dfc-item";const head=document.createElement("div");head.className="dfc-item-head";const title=document.createElement("strong");title.textContent=st.name||"New Stat";const rem=makeButton("×","dfc-remove");head.append(title,rem);item.appendChild(head);const grid=document.createElement("div");grid.className="dfc-grid";const add=(n,k,type,ph)=>{let c;if(type==="select"){c=document.createElement("select");["Number","Bar","Percentage","Currency","Counter","Relationship","Toggle","Custom"].forEach(x=>{const o=document.createElement("option");o.value=x;o.textContent=x;if((st[k]||"Number")==x)o.selected=true;c.appendChild(o)})}else{c=makeInput(ph,type);c.value=st[k]||""}c.oninput=()=>{st[k]=c.value;title.textContent=st.name||"New Stat";metaWrite({...metaRead(),stats});refresh()};grid.appendChild(makeField(n,c))};add("Name","name","text","Health, Sanity, Gold...");add("Type","type","select","");add("Starting Value","start","number","");add("Maximum","max","number","");add("Minimum","min","number","");item.appendChild(grid);const ai=makeArea("Tell the AI when this stat changes and what it means...");ai.value=st.ai||"";ai.oninput=()=>{st.ai=ai.value;metaWrite({...metaRead(),stats})};const effect=makeArea("Example: decrease 10 when injured; increase 5 after resting...");effect.value=st.effect||"";effect.oninput=()=>{st.effect=effect.value;metaWrite({...metaRead(),stats})};item.append(makeField("AI Instructions",ai),makeField("Change / Effect Rules",effect));rem.onclick=()=>{stats.splice(i,1);metaWrite({...metaRead(),stats});renderStats()};statList.appendChild(item)});metaWrite({...metaRead(),stats});refresh()}
   addStat.onclick=()=>{stats.push({name:"",type:"Number",start:"100",max:"100",min:"0",ai:"",effect:""});renderStats()};renderStats()
 
   // Story Character Design
@@ -149,11 +150,11 @@ function organize(root) {
   const lock=document.createElement("div");lock.className="dfc-lock";lock.textContent="🔒 Publish is locked until every purple ★ requirement is complete. Optional systems can be skipped.";sections.publish.appendChild(lock)
   if(save){save.classList.remove("dfc-hidden");sections.publish.appendChild(save)}
 
-  function current(){const m=metaRead();return{title:textValue(refs.title),cover:!!refs.cover?.querySelector("img[src]"),oneLine:textValue(oneLine),prompt:textValue(prompt),details:textValue(details),prologue:textValue(refs.prologue),rules:textValue(refs.rules),stats:(Array.isArray(m.stats)&&m.stats.some(s=>String(s.name||"").trim()))||textValue(refs.health)}}
+  function current(){const m=metaRead();return{title:textValue(refs.title),genre:textValue(refs.genre),cover:!!refs.cover?.querySelector("img[src]"),oneLine:textValue(oneLine),prompt:textValue(prompt),details:textValue(details),prologue:textValue(refs.prologue),rules:textValue(refs.rules),stats:(Array.isArray(m.stats)&&m.stats.some(s=>String(s.name||"").trim()))||textValue(refs.health)}}
   function refresh(){const v=current();let count=0;const missing={};REQUIRED.forEach(([tab,name,key])=>{if(v[key])count++;else{if(!missing[tab])missing[tab]=[];missing[tab].push(name)}});progress.querySelector(".dfc-progress-text").textContent=`${count} / ${REQUIRED.length} required complete`;progress.querySelector(".dfc-fill").style.width=`${Math.round(count/REQUIRED.length*100)}%`;TABS.forEach(([id])=>{const b=nav.querySelector(`[data-tab="${id}"]`);b?.classList.toggle("missing",!!missing[id]);b?.classList.toggle("complete",!missing[id])});return missing}
-  function activate(id){TABS.forEach(([key])=>{sections[key].classList.toggle("active",key===id);nav.querySelector(`[data-tab="${key}"]`)?.classList.toggle("active",key===id)});refresh()}
+  function activate(id){TABS.forEach(([key])=>{sections[key].parentElement.classList.toggle("active",key===id);nav.querySelector(`[data-tab="${key}"]`)?.classList.toggle("active",key===id)});refresh()}
   ;[oneLine,prompt,details,guide,start,hashtags].forEach(e=>e.addEventListener("input",()=>{const m=metaRead();Object.assign(m,{oneLine:oneLine.value,prompt:prompt.value,details:details.value,playGuide:guide.value,startSituation:start.value,hashtags:hashtags.value});metaWrite(m);refresh()}))
-  ;[refs.title,refs.prologue,refs.rules,refs.health].forEach(e=>e?.addEventListener("input",refresh))
+  ;[refs.title,refs.genre,refs.prologue,refs.rules,refs.health].forEach(e=>e?.addEventListener("input",refresh))
   refs.cover?.querySelector("input[type=file]")?.addEventListener("change",()=>setTimeout(refresh,150))
   save?.addEventListener("click",e=>{const missing=refresh();if(Object.keys(missing).length){e.preventDefault();e.stopImmediatePropagation();error.querySelector("ul").innerHTML=Object.entries(missing).flatMap(([tab,names])=>names.map(name=>`<li><button type="button" data-jump="${tab}">${name}</button></li>`)).join("");error.classList.add("show");error.querySelectorAll("[data-jump]").forEach(b=>b.onclick=()=>activate(b.dataset.jump));activate(Object.keys(missing)[0]);alert("⚠️ Some required information is missing. Check the purple ★ fields before continuing.");return false}error.classList.remove("show");metaWrite({...metaRead(),updatedAt:Date.now()})},true)
   activate("profile")
