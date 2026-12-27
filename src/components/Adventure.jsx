@@ -113,6 +113,15 @@ export function PrologueScreen({ story, character, onBegin, onBack }) {
   )
 }
 
+function RoleplayText({ text, player }) {
+  const parts = String(text || "").split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g)
+  return <>{parts.map((part, i) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) return <strong key={i}>{part.slice(2,-2)}</strong>
+    if (part.startsWith("*") && part.endsWith("*") && part.length > 2) return <span key={i} style={{color:"#a3a6ac",fontStyle:"normal"}}>{part.slice(1,-1)}</span>
+    return <span key={i}>{part}</span>
+  })}</>
+}
+
 const actions = [
   ["Observe", "I look around."],
   ["Speak", "I speak to someone nearby."],
@@ -185,8 +194,21 @@ export function StoryGame({ story, character, messages, coins, onSend, onExit })
     }
   }
 
+  function markAction() {
+    const field = inputRef.current
+    if (!field || busy || ended) return
+    const start = field.selectionStart
+    const end = field.selectionEnd
+    if (input.length + 2 > 6000) return
+    setInput(input.slice(0,start) + "*" + input.slice(start,end) + "*" + input.slice(end))
+    requestAnimationFrame(() => {
+      field.focus()
+      field.setSelectionRange(start + 1, end + 1)
+    })
+  }
+
   function chooseAction(text) {
-    setInput(text)
+    setInput("*" + text + "*")
     inputRef.current?.focus()
   }
 
@@ -220,7 +242,7 @@ export function StoryGame({ story, character, messages, coins, onSend, onExit })
                       {player ? <Portrait character={character} className="df-message-portrait" /> : <span className="df-narrator-mark" aria-hidden="true">✦</span>}
                       <span className="message-name">{player ? character.name : index === 0 ? "Prologue" : "Narrator"}</span>
                     </div>
-                    <div className="message-text">{message.text}</div>
+                    <div className="message-text" style={{whiteSpace:"pre-wrap"}}><RoleplayText text={message.text} player={player}/></div>
                     {message.receipts?.length>0 && <ul className="df-turn-receipts" aria-label="Gameplay changes">{message.receipts.map((receipt,i)=><li key={i}>{receipt}</li>)}</ul>}
                   </article>
                 )
@@ -238,6 +260,7 @@ export function StoryGame({ story, character, messages, coins, onSend, onExit })
             <div className="df-action-shortcuts" aria-label="Suggested actions">
               {actions.filter(([label])=>label!=="Inventory"||systems.inventory).map(([label, text]) => <button key={label} type="button" disabled={busy || ended || coins <= 0} onClick={() => chooseAction(text)}>{label}</button>)}
             </div>
+            <div className="df-action-shortcuts"><button type="button" title="Mark selected text as action" aria-label="Format action with asterisks" disabled={busy||ended} onMouseDown={e=>e.preventDefault()} onClick={markAction}>**</button></div>
             <div className="story-input-area">
               <textarea ref={inputRef} aria-label="Your action" maxLength={6000} disabled={busy||ended} value={input} onChange={event => setInput(event.target.value)} onKeyDown={handleKeyDown} placeholder="What do you do?" rows={2} />
               <button aria-label="Send action" onClick={sendMessage} disabled={!canSend}>{busy?"Working…":"Send"} <span aria-hidden="true">↗</span></button>
