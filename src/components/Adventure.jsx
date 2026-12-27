@@ -122,9 +122,9 @@ function RoleplayText({ text, player }) {
   if(player) return <>{renderInline(String(text||""))}</>
   return <div style={{display:"flex",flexDirection:"column",gap:"1em"}}>{String(text||"").split(/\n\s*\n/).filter(p=>p.trim()).map((part,i)=>{
     const block=part.trim()
-    const speech=block.match(/^\*\*([^*]+?:)\*\*\s*([\s\S]+)$/)
-    if(speech) return <div key={i} style={{fontWeight:700,color:"inherit"}}>{speech[1]} {speech[2]}</div>
-    return <div key={i} style={{fontWeight:400,color:"#a3a6ac"}}>{renderInline(block)}</div>
+    const speech=block.match(/^\*\*([^*]+?:)\*\*\s*([\s\S]+)$/) || block.match(/^([^:\n*]{1,60}:)\s*("[\s\S]+|“[\s\S]+)$/)
+    if(speech) return <div key={i} className="df-dialogue-block">{speech[1]} {speech[2]}</div>
+    return <div key={i} className="df-action-block">{renderInline(block)}</div>
   })}</div>
 }
 
