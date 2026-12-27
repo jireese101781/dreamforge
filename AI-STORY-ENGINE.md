@@ -1,0 +1,16 @@
+# Dreamforge story engine (local development)
+
+From the Dreamforge folder, run `npm install` if needed. Copy `.env.example` to `.env` in the project root and enter your own API key after `OPENAI_API_KEY=`. Keep this file private. The model defaults to `gpt-4.1-mini`; change `OPENAI_MODEL` to a supported structured-output model if desired. Do not put the key in React or prefix it with VITE_.
+
+Start two terminals:
+
+- `npm run ai` (local server on port 3001)
+- `npm run dev` (Vite frontend, with local API proxy)
+
+Open the Vite URL, play a library story, and select AI narrator. No key is needed to use the explicitly labeled offline test mode. Real AI requests use API credits; in-game coins are still a local demo balance. Failed/invalid turns do not spend app coins or overwrite progress, but an API request may still incur provider charges.
+
+The story engine sends the text of the world, selected character, recent chat, state, and rolling memory to OpenAI. It does not send avatars or cover/media images. Progress, memory and the locked character assignment are stored on the device. Existing saved adventures continue using their existing transcript and character.
+
+AI proposes structured actions; the server commits only supported changes to enabled systems. Health is capped by creator damage/recovery values; mana and custom stats are bounded; item additions require a defined item, removal requires possession; relationships are bounded; XP uses 100 XP per level; locations, quests and endings must be defined. Simulation tracks elapsed minutes. Creator prose rules (NPC behavior, custom effects, quest conditions, commands, etc.) guide the narrator; they are not a deterministic scripting language. Permadeath and explicit endings block subsequent turns. Respawn, equipment slots, shops/crafting, full calendars, autonomous NPCs, online multiplayer, image/video generation and production authentication/persistence remain future work. Local saves are editable and must not be used as trusted multiplayer state.
+
+Checks: `npm test` for mocked server/reducer tests; `npm run build` for the production frontend.

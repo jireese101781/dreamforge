@@ -152,3 +152,12 @@
   .df-prologue-reading p { font-size: 16px; }
 }
 @media (max-width: 365px) { .df-adventure .df-adventure-emblem { display: none; } .df-adventure .df-adventure-header { padding-inline: 8px; } .df-storage-note { font-size: 10px; } }
+
+/* Narrator connection and validated gameplay receipts */
+.df-engine-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#a6a1b9;font-size:11px;padding-bottom:8px}
+.df-engine-row label{display:flex;align-items:center;gap:8px;color:#c9b9fc;font-weight:600}
+.df-engine-row select{background:#171226;color:#e4d8ff;border:1px solid #7154ad;border-radius:7px;padding:6px 9px;font:inherit}
+.df-turn-error,.df-narrator-progress{padding:9px 12px;margin-bottom:8px;border-radius:8px;font-size:13px;background:#291d38;border:1px solid #7453a5;color:#e9d9ff}
+.df-turn-error{background:#351d2c;border-color:#a74a6b;color:#ffc3d2}
+.df-turn-receipts{display:flex;flex-wrap:wrap;list-style:none;padding:0;gap:6px;margin:14px 0 0}
+.df-turn-receipts li{border:1px solid #7851bb;background:#281a45;color:#e6d4ff;padding:5px 9px;border-radius:6px;font-size:12px}

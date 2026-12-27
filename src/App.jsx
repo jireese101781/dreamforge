@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, useRef } from "react"
 import BottomNav from "./components/BottomNav"
 import ForgeIcon from "./components/ForgeIcon"
 import HologramCarousel from "./components/HologramCarousel"
@@ -8,6 +8,7 @@ import { PrologueScreen, StoryGame } from "./components/Adventure"
 import StoryCreator from "./components/CreatorStudio"
 import MultiplayerPage from "./components/MultiplayerPage"
 import { initialWorldState, readWorldConfig, boundNumber } from "./game/worldConfig"
+import { readTurnState } from "./game/storyTurn"
 import "./obsidian.css"
 import "./holographic.css"
 
@@ -746,6 +747,8 @@ function App() {
   const [storyMessages, setStoryMessages] =
     useState([])
 
+  const turnLock = useRef(false)
+
   function saveCharacters(updatedCharacters) {
     setCharacters(updatedCharacters)
 
@@ -800,76 +803,48 @@ function App() {
     setPage("play")
   }
 
-  function createPlayerCharacter() {
-    setPage("characters")
-  }
-
   function choosePlayerCharacter(character) {
     setPlayerCharacter(character)
     setPlayStage("prologue")
   }
 
   function beginAdventure() {
-  if (!playingStory || !playerCharacter) {
-    return
+    if (!playingStory || !playerCharacter) return
+    const state = initialWorldState(playingStory)
+    const startingMessage = {id:"prologue",type:"ai",text:playingStory.prologue || playingStory.description || "Your adventure begins."}
+    try {
+      saveTurnProgress([startingMessage], state, "")
+      setStoryMessages([startingMessage])
+      setPlayStage("game")
+    } catch {
+      alert("Could not save your adventure. Please free some browser storage and try again.")
+    }
   }
 
-  const stateKey =
-    `dreamforge_state_${playingStory.id}_${playerCharacter.id}`
-
-  const initialState = initialWorldState(playingStory)
-
-  localStorage.setItem(
-    stateKey,
-    JSON.stringify(initialState)
-  )
-
-  const startingMessage = {
-    id: Date.now(),
-    type: "ai",
-    text:
-      `${playingStory.prologue}\n\n` +
-      `${playerCharacter.name} is now at the center of the story. ` +
-      `What happens next depends on your choices.`
+  function loadTurnProgress() {
+    const saved = JSON.parse(localStorage.getItem(`dreamforge_progress_${playingStory.id}`) || "null")
+    if(!saved || String(saved.characterId)!==String(playerCharacter.id)) throw new Error("The saved character assignment could not be verified.")
+    const state = saved.state || JSON.parse(localStorage.getItem(`dreamforge_state_${playingStory.id}_${playerCharacter.id}`) || "null")
+    return {...saved,state:readTurnState(playingStory,state)}
   }
 
-  setStoryMessages([startingMessage])
-  setPlayStage("game")
+  function saveTurnProgress(messages,state,memory) {
+    const progress={storyId:playingStory.id,characterId:playerCharacter.id,messages,state,memory,updatedAt:Date.now()}
+    // The complete progress record is the source of truth; the old key is a compatibility mirror.
+    localStorage.setItem(`dreamforge_progress_${playingStory.id}`,JSON.stringify(progress))
+    try {localStorage.setItem(`dreamforge_state_${playingStory.id}_${playerCharacter.id}`,JSON.stringify(state))} catch { /* snapshot already saved */ }
+  }
 
-  const saveKey =
-    `dreamforge_progress_${playingStory.id}`
-
-  localStorage.setItem(
-    saveKey,
-    JSON.stringify({
-      storyId: playingStory.id,
-      characterId: playerCharacter.id,
-      messages: [startingMessage],
-      updatedAt: Date.now()
-    })
-  )
-}
-function generateLocalStoryResponse(text) {
+function generateLocalStoryResponse(text, state) {
   const story = playingStory
   const character = playerCharacter
-
-  if (!story || !character) {
-    return "Something went wrong. Please restart the adventure."
-  }
-
   const action = text.toLowerCase().trim()
 
-  // Basic persistent story state
-  const stateKey = `dreamforge_state_${story.id}_${character.id}`
-
-  let state
-  try { state = JSON.parse(localStorage.getItem(stateKey) || "null") } catch { state = null }
-  state = state || initialWorldState(story)
   const {systems, fields} = readWorldConfig(story)
 
   state.turn += 1
 
-  let response = ""
+  let response
 
   // --------------------------------------------------
   // LOOK / OBSERVE
@@ -971,7 +946,7 @@ function generateLocalStoryResponse(text) {
       `${character.name} decides that staying would be too dangerous ` +
       `and quickly moves away.\n\n`
 
-    state.location = "Unknown Area"
+    if (systems.simulation) state.location = "Unknown Area"
 
     response +=
       `After putting some distance between themselves and the danger, ` +
@@ -1060,7 +1035,7 @@ function generateLocalStoryResponse(text) {
 
   else {
     response =
-      `${character.name} decides to ${text}.\n\n`
+      `The moment hangs in the balance.\n\n`
 
     response +=
       `The world reacts to the decision. ` +
@@ -1111,71 +1086,52 @@ function generateLocalStoryResponse(text) {
   }
 
   // --------------------------------------------------
-  // SAVE STATE
+  // Return a proposed local test turn. It is saved only together with the transcript.
   // --------------------------------------------------
-
-  localStorage.setItem(
-    stateKey,
-    JSON.stringify(state)
-  )
-
-  return response
+  return {narration:response,state,receipts:[]}
 }
-  function sendStoryAction(text) {
-  if (!playingStory || !playerCharacter) {
-    return
+
+  async function sendStoryAction(text, mode) {
+    if (!playingStory || !playerCharacter || coins <= 0 || turnLock.current) return false
+    turnLock.current = true
+    try {
+      const saved=loadTurnProgress()
+      const {systems,fields}=readWorldConfig(playingStory)
+      if(systems.endings&&saved.state.ending) throw new Error("This adventure has reached its ending.")
+      if(systems.health&&fields.deathRule==="permadeath"&&saved.state.health===0) throw new Error("This character's adventure has ended.")
+      let result
+      if(mode==="local") {
+        result=generateLocalStoryResponse(text,saved.state)
+        result.memory=saved.memory||""
+      } else {
+        // Exclude base64 media and avatars; send only story/character text and recent turns.
+        const story=Object.fromEntries(Object.entries(playingStory).filter(([key])=>!["cover","media"].includes(key)))
+        const character=Object.fromEntries(Object.entries(playerCharacter).filter(([key])=>key!=="avatar"))
+        const controller=new AbortController()
+        const timeout=setTimeout(()=>controller.abort(),70000)
+        try {
+          const response=await fetch("/api/story/turn",{
+            method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,
+            body:JSON.stringify({story,character,state:saved.state,memory:saved.memory||"",messages:saved.messages.slice(-16),action:text})
+          })
+          const data=await response.json().catch(()=>null)
+          if(!response.ok||!data?.state||typeof data.narration!=="string") throw new Error(data?.error||"AI server unavailable. Start npm run ai in a second terminal.")
+          result=data
+        } catch(error) {
+          if(error.name==="AbortError") throw new Error("The narrator timed out. Your action was not saved.",{cause:error})
+          if(error instanceof TypeError) throw new Error("AI server unavailable. Start npm run ai in a second terminal.",{cause:error})
+          throw error
+        } finally {clearTimeout(timeout)}
+      }
+      // If another tab advanced the story while we waited, don't overwrite its save.
+      if(loadTurnProgress().updatedAt!==saved.updatedAt) throw new Error("This adventure changed in another tab. Exit and reopen it before continuing.")
+      const updatedMessages=[...saved.messages,{id:crypto.randomUUID(),type:"player",text},{id:crypto.randomUUID(),type:"ai",text:result.narration,receipts:result.receipts,engine:mode}]
+      saveTurnProgress(updatedMessages,result.state,result.memory||"")
+      setStoryMessages(updatedMessages)
+      setCoins(current=>Math.max(0,current-1))
+      return true
+    } finally {turnLock.current=false}
   }
-
-  if (coins <= 0) {
-    alert(
-      "You don't have enough coins to continue this adventure."
-    )
-    return
-  }
-
-  const playerMessage = {
-    id: Date.now(),
-    type: "player",
-    text
-  }
-
-  const responseText =
-    generateLocalStoryResponse(text)
-
-  const aiMessage = {
-    id: Date.now() + 1,
-    type: "ai",
-    text: responseText
-  }
-
-  const updatedMessages = [
-    ...storyMessages,
-    playerMessage,
-    aiMessage
-  ]
-
-  setStoryMessages(updatedMessages)
-
-  // 1 coin per player message
-  setCoins((currentCoins) =>
-    Math.max(0, currentCoins - 1)
-  )
-
-  if (playingStory && playerCharacter) {
-    const saveKey =
-      `dreamforge_progress_${playingStory.id}`
-
-    localStorage.setItem(
-      saveKey,
-      JSON.stringify({
-        storyId: playingStory.id,
-        characterId: playerCharacter.id,
-        messages: updatedMessages,
-        updatedAt: Date.now()
-      })
-    )
-  }
-}
 
   function exitStory() {
     setPlayingStory(null)

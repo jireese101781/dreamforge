@@ -5,7 +5,8 @@ import { readWorldConfig } from "../game/worldConfig"
 
 function readAdventureState(storyId, characterId) {
   try {
-    const state = JSON.parse(localStorage.getItem(`dreamforge_state_${storyId}_${characterId}`) || "null")
+    const progress = JSON.parse(localStorage.getItem(`dreamforge_progress_${storyId}`) || "null")
+    const state = String(progress?.characterId)===String(characterId) && progress?.state ? progress.state : JSON.parse(localStorage.getItem(`dreamforge_state_${storyId}_${characterId}`) || "null")
     if (state && Number.isFinite(state.health) && Number.isFinite(state.maxHealth)) return state
   } catch {
     // The interface should still render if a local save is unreadable.
@@ -65,6 +66,8 @@ function AdventureDossier({ character, state, expanded, systems }) {
           <dl className="df-custom-stats">{stats.map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
         </section>
       )}
+      {systems.simulation && <section className="df-dossier-section"><div className="df-dossier-heading"><h3>World time</h3></div><p className="df-dossier-muted">{state?.minutes || 0} minutes elapsed</p></section>}
+      {systems.quests && <section className="df-dossier-section"><div className="df-dossier-heading"><h3>Completed quests</h3></div>{state?.completedQuests?.length ? <ul className="df-inventory">{state.completedQuests.map(name=><li key={name}>{name}</li>)}</ul>:<p className="df-dossier-muted">No completed quests yet.</p>}</section>}
       {(character.abilities || character.personality || character.appearance) && (
         <section className="df-dossier-section">
           <details className="df-profile-details">
@@ -120,12 +123,17 @@ const actions = [
 export function StoryGame({ story, character, messages, coins, onSend, onExit }) {
   const [input, setInput] = useState("")
   const [dossierOpen, setDossierOpen] = useState(false)
+  const [mode,setMode] = useState("ai")
+  const [busy,setBusy] = useState(false)
+  const [error,setError] = useState("")
+  const sendLock=useRef(false)
   const transcript = useRef(null)
   const inputRef = useRef(null)
   const pinnedToEnd = useRef(true)
   const state = readAdventureState(story.id, character.id)
   const {systems} = readWorldConfig(story)
-  const canSend = coins > 0 && input.trim().length > 0
+  const ended = (systems.endings && !!state?.ending) || (systems.health && readWorldConfig(story).fields.deathRule==="permadeath" && state?.health===0)
+  const canSend = !busy && !ended && coins > 0 && input.trim().length > 0
 
   useEffect(() => {
     const element = transcript.current
@@ -152,11 +160,21 @@ export function StoryGame({ story, character, messages, coins, onSend, onExit })
     }
   }, [])
 
-  function sendMessage() {
-    if (!canSend) return
-    if (onSend(input.trim()) !== false) {
-      setInput("")
-      inputRef.current?.focus()
+  async function sendMessage() {
+    if (!canSend || sendLock.current) return
+    sendLock.current=true
+    setBusy(true)
+    setError("")
+    try {
+      if (await onSend(input.trim(),mode) !== false) {
+        setInput("")
+        inputRef.current?.focus()
+      }
+    } catch(err) {
+      setError(err?.message || "Could not complete the turn. Your action is still here.")
+    } finally {
+      sendLock.current=false
+      setBusy(false)
     }
   }
 
@@ -182,7 +200,7 @@ export function StoryGame({ story, character, messages, coins, onSend, onExit })
         <div className="df-adventure-controls">
           <span className="df-game-coins" title="One coin per action" aria-label={`${coins} coins remaining`}><span className="df-currency-icon" aria-hidden="true"><ForgeIcon name="forge"/></span>{coins}</span>
           <button className="df-dossier-toggle" aria-controls="adventure-dossier" aria-expanded={dossierOpen} onClick={() => setDossierOpen(open => !open)}>{dossierOpen ? "Hide status" : "Status"}</button>
-          <button className="df-exit-button" onClick={onExit}>Exit <span aria-hidden="true">↗</span></button>
+          <button className="df-exit-button" disabled={busy} onClick={onExit}>Exit <span aria-hidden="true">↗</span></button>
         </div>
       </header>
       <div className="df-adventure-body">
@@ -203,18 +221,26 @@ export function StoryGame({ story, character, messages, coins, onSend, onExit })
                       <span className="message-name">{player ? character.name : index === 0 ? "Prologue" : "Narrator"}</span>
                     </div>
                     <div className="message-text">{message.text}</div>
+                    {message.receipts?.length>0 && <ul className="df-turn-receipts" aria-label="Gameplay changes">{message.receipts.map((receipt,i)=><li key={i}>{receipt}</li>)}</ul>}
                   </article>
                 )
               })}
             </div>
           </div>
           <div className="df-composer">
+            <div className="df-engine-row">
+              <label>Story engine <select aria-label="Story engine" value={mode} disabled={busy} onChange={e=>{setMode(e.target.value);setError("")}}><option value="ai">AI narrator</option><option value="local">Offline test mode</option></select></label>
+              <span>{mode==="ai"?"Story, character and recent chat are sent to OpenAI.":"Offline test responses are not AI-generated."}</span>
+            </div>
+            {busy&&<div className="df-narrator-progress" role="status">✦ Dreamforge is weaving the next scene…</div>}
+            {error&&<div className="df-turn-error" role="alert">{error}</div>}
+            {ended&&<div className="df-turn-error" role="status">This adventure has ended.</div>}
             <div className="df-action-shortcuts" aria-label="Suggested actions">
-              {actions.filter(([label])=>label!=="Inventory"||systems.inventory).map(([label, text]) => <button key={label} type="button" disabled={coins <= 0} onClick={() => chooseAction(text)}>{label}</button>)}
+              {actions.filter(([label])=>label!=="Inventory"||systems.inventory).map(([label, text]) => <button key={label} type="button" disabled={busy || ended || coins <= 0} onClick={() => chooseAction(text)}>{label}</button>)}
             </div>
             <div className="story-input-area">
-              <textarea ref={inputRef} aria-label="Your action" value={input} onChange={event => setInput(event.target.value)} onKeyDown={handleKeyDown} placeholder="What do you do?" rows={2} />
-              <button aria-label="Send action" onClick={sendMessage} disabled={!canSend}>Send <span aria-hidden="true">↗</span></button>
+              <textarea ref={inputRef} aria-label="Your action" maxLength={6000} disabled={busy||ended} value={input} onChange={event => setInput(event.target.value)} onKeyDown={handleKeyDown} placeholder="What do you do?" rows={2} />
+              <button aria-label="Send action" onClick={sendMessage} disabled={!canSend}>{busy?"Working…":"Send"} <span aria-hidden="true">↗</span></button>
             </div>
             <div className="df-composer-footer"><span>{coins <= 0 ? "No coins left. Return to the library to exit." : "Enter to send · Shift + Enter for a new line"}</span><span>1 coin / action</span></div>
           </div>
