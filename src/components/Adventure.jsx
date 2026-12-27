@@ -187,6 +187,8 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
     return ()=>controller.abort()
   },[suggestOpen,busy,ended,mode,messages])
 
+  useEffect(()=>{const field=inputRef.current;if(field){field.style.height="auto";field.style.height=Math.min(field.scrollHeight,180)+"px"}},[input])
+
   async function sendMessage(continuing=false) {
     if (!(continuing ? !busy&&!ended&&coins>0&&mode==="ai" : canSend) || editing!==null || sendLock.current) return
     sendLock.current=true
@@ -280,6 +282,7 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
             <div className="df-engine-row">
               <label>Story engine <select aria-label="Story engine" value={mode} disabled={busy} onChange={e=>{setMode(e.target.value);setError("")}}><option value="ai">AI narrator</option><option value="local">Offline test mode</option></select></label>
 
+              <button type="button" className="df-continue" disabled={busy||ended||coins<=0||editing!==null||mode!=="ai"} onClick={()=>sendMessage(true)}>Continue generating</button>
             </div>
             {busy&&<div className="df-narrator-progress" role="status">✦ Dreamforge is weaving the next scene…</div>}
             {error&&<div className="df-turn-error" role="alert">{error}</div>}
@@ -287,11 +290,10 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
             <div className="df-action-shortcuts df-tech-tools" aria-label="Chat tools">
               <button type="button" title="Format action" aria-label="Format action" disabled={busy||ended} onMouseDown={e=>e.preventDefault()} onClick={markAction}>✱</button>
               <button type="button" title="AI suggestions" aria-label="AI suggestions" aria-pressed={suggestOpen} disabled={busy||ended||mode!=="ai"} onClick={()=>setSuggestOpen(v=>!v)}>✦</button>
-              <button type="button" className="df-continue" disabled={busy||ended||coins<=0||editing!==null||mode!=="ai"} onClick={()=>sendMessage(true)}>Continue generating</button>
               {systems.inventory&&<button type="button" title="Inventory" aria-label="Inventory" onClick={()=>setDossierOpen(true)}>▧</button>}
             </div>
             <div className="story-input-area">
-              <textarea ref={inputRef} aria-label="Your action" maxLength={6000} disabled={busy||ended} value={input} onChange={event => setInput(event.target.value)} onKeyDown={handleKeyDown} placeholder="What do you do?" rows={2} />
+              <textarea ref={inputRef} onInput={e=>{e.currentTarget.style.height="auto";e.currentTarget.style.height=Math.min(e.currentTarget.scrollHeight,180)+"px"}} aria-label="Your action" maxLength={6000} disabled={busy||ended} value={input} onChange={event => setInput(event.target.value)} onKeyDown={handleKeyDown} placeholder="What do you do?" rows={2} />
               <button aria-label="Send action" onClick={()=>sendMessage()} disabled={!canSend||editing!==null}><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button>
             </div>
             {suggestOpen&&mode==="ai"&&!ended&&<section className="df-suggestions" aria-label="AI suggested responses">
