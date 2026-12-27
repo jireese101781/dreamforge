@@ -462,6 +462,11 @@ function LibraryPage({
 }) {
   const [creating, setCreating] = useState(false)
   const [editingStory, setEditingStory] = useState(null)
+  const [libraryTab,setLibraryTab]=useState("library")
+  const [selecting,setSelecting]=useState(false)
+  const [selected,setSelected]=useState([])
+  const drafts=Object.keys(localStorage).filter(k=>k.startsWith("dreamforge_creator_draft_v3_")).flatMap(key=>{try{const data=JSON.parse(localStorage.getItem(key));return data?.story?[{key,story:data.story,id:key.slice("dreamforge_creator_draft_v3_".length)}]:[]}catch{return []}})
+  function bulkDelete(){if(!selected.length||!window.confirm("Delete selected entries?"))return;if(libraryTab==="drafts"){selected.forEach(key=>localStorage.removeItem(key));setSelected([])}else{onDelete(selected);setSelected([])}setSelecting(false)}
 
   function saveStory(story) {
     if (onCreate(story) === false) return false
@@ -507,7 +512,8 @@ function LibraryPage({
 
       </div>
 
-      {stories.length === 0 ? (
+      <div className="df-library-toolbar"><button aria-pressed={libraryTab==="drafts"} onClick={()=>{setLibraryTab("drafts");setSelected([]);setSelecting(false)}}>Saved drafts ({drafts.length})</button><button aria-pressed={libraryTab==="library"} onClick={()=>{setLibraryTab("library");setSelected([]);setSelecting(false)}}>My Library ({stories.length})</button><button onClick={()=>{setSelecting(v=>!v);setSelected([])}}>{selecting?"Cancel":"Edit"}</button>{selecting&&<button disabled={!selected.length} onClick={bulkDelete}>Delete selected ({selected.length})</button>}</div>
+      {libraryTab==="drafts"?<div className="library-story-grid">{drafts.length?drafts.map(d=><div className="library-story-card" key={d.key}><div className="library-story-info">{selecting&&<input type="checkbox" aria-label={"Select "+(d.story.title||"Untitled draft")} checked={selected.includes(d.key)} onChange={e=>setSelected(v=>e.target.checked?[...v,d.key]:v.filter(k=>k!==d.key))}/>}<h2>{d.story.title||"Untitled draft"}</h2><p>Saved draft</p><button onClick={()=>{setEditingStory(d.id==="new"?null:stories.find(s=>String(s.id)===d.id)||{id:d.id});setCreating(true)}}>Resume editing</button></div></div>):<p>No saved drafts yet. Use Save draft in Creator Studio.</p>}</div>:stories.length === 0 ? (
 
         <div className="empty-state">
 
@@ -549,6 +555,7 @@ function LibraryPage({
 
               <div className="library-story-info">
 
+                {selecting&&<input type="checkbox" aria-label={"Select "+story.title} checked={selected.includes(story.id)} onChange={e=>setSelected(v=>e.target.checked?[...v,story.id]:v.filter(id=>id!==story.id))}/>}
                 <h2>{story.title}</h2>
 
                 <p className="story-genre">
