@@ -131,7 +131,10 @@ const actions = [
 
 export function StoryGame({ story, character, messages, coins, onSend, onExit }) {
   const [input, setInput] = useState("")
-  const [dossierOpen, setDossierOpen] = useState(false)
+  const [dossierOpen, setDossierOpen] = useState(() => typeof window !== "undefined" && window.innerWidth > 900)
+  const [suggestOpen,setSuggestOpen]=useState(false)
+  const [suggestions,setSuggestions]=useState([])
+  const [suggestStatus,setSuggestStatus]=useState("")
   const [mode,setMode] = useState("ai")
   const [busy,setBusy] = useState(false)
   const [error,setError] = useState("")
@@ -169,6 +172,18 @@ export function StoryGame({ story, character, messages, coins, onSend, onExit })
     }
   }, [])
 
+  useEffect(()=>{
+    if(!suggestOpen || busy || ended || mode!=="ai") return
+    const controller=new AbortController()
+    setSuggestions([])
+    setSuggestStatus("Generating possibilities…")
+    fetch("/api/story/suggestions",{method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,body:JSON.stringify({story,character,state,messages:messages.slice(-8).map(m=>({type:m.type,text:m.text}))})})
+      .then(async res=>{if(!res.ok) throw new Error("Suggestions unavailable");return res.json()})
+      .then(data=>{if(!controller.signal.aborted){setSuggestions(data.options);setSuggestStatus("")}})
+      .catch(()=>{if(!controller.signal.aborted)setSuggestStatus("Suggestions unavailable. Toggle the star to retry.")})
+    return ()=>controller.abort()
+  },[suggestOpen,busy,ended,mode,messages])
+
   async function sendMessage() {
     if (!canSend || sendLock.current) return
     sendLock.current=true
@@ -177,6 +192,7 @@ export function StoryGame({ story, character, messages, coins, onSend, onExit })
     try {
       if (await onSend(input.trim(),mode) !== false) {
         setInput("")
+        setSuggestOpen(false)
         inputRef.current?.focus()
       }
     } catch(err) {
@@ -221,11 +237,11 @@ export function StoryGame({ story, character, messages, coins, onSend, onExit })
         </div>
         <div className="df-adventure-controls">
           <span className="df-game-coins" title="One coin per action" aria-label={`${coins} coins remaining`}><span className="df-currency-icon" aria-hidden="true"><ForgeIcon name="forge"/></span>{coins}</span>
-          <button className="df-dossier-toggle" aria-controls="adventure-dossier" aria-expanded={dossierOpen} onClick={() => setDossierOpen(open => !open)}>{dossierOpen ? "Hide status" : "Status"}</button>
+          <button className="df-dossier-toggle" title={dossierOpen?"Hide character panel":"Show character panel"} aria-label={dossierOpen?"Hide character panel":"Show character panel"} aria-controls="adventure-dossier" aria-expanded={dossierOpen} onClick={() => setDossierOpen(open => !open)}>{dossierOpen ? "▣ ›" : "‹ ▣"}</button>
           <button className="df-exit-button" disabled={busy} onClick={onExit}>Exit <span aria-hidden="true">↗</span></button>
         </div>
       </header>
-      <div className="df-adventure-body">
+      <div className={`df-adventure-body${dossierOpen?"":" df-dossier-collapsed"}`}>
         <div className="df-adventure-reader">
           <div className="df-reader-top">
             <h2>Adventure log</h2>
@@ -257,14 +273,20 @@ export function StoryGame({ story, character, messages, coins, onSend, onExit })
             {busy&&<div className="df-narrator-progress" role="status">✦ Dreamforge is weaving the next scene…</div>}
             {error&&<div className="df-turn-error" role="alert">{error}</div>}
             {ended&&<div className="df-turn-error" role="status">This adventure has ended.</div>}
-            <div className="df-action-shortcuts" aria-label="Suggested actions">
-              {actions.filter(([label])=>label!=="Inventory"||systems.inventory).map(([label, text]) => <button key={label} type="button" disabled={busy || ended || coins <= 0} onClick={() => chooseAction(text)}>{label}</button>)}
+            <div className="df-action-shortcuts df-tech-tools" aria-label="Chat tools">
+              <button type="button" title="Format action" aria-label="Format action" disabled={busy||ended} onMouseDown={e=>e.preventDefault()} onClick={markAction}>✱</button>
+              <button type="button" title="AI suggestions" aria-label="AI suggestions" aria-pressed={suggestOpen} disabled={busy||ended||mode!=="ai"} onClick={()=>setSuggestOpen(v=>!v)}>✦</button>
+              {systems.inventory&&<button type="button" title="Inventory" aria-label="Inventory" onClick={()=>setDossierOpen(true)}>▧</button>}
             </div>
-            <div className="df-action-shortcuts"><button type="button" title="Mark selected text as action" aria-label="Format action with asterisks" disabled={busy||ended} onMouseDown={e=>e.preventDefault()} onClick={markAction}>**</button></div>
             <div className="story-input-area">
               <textarea ref={inputRef} aria-label="Your action" maxLength={6000} disabled={busy||ended} value={input} onChange={event => setInput(event.target.value)} onKeyDown={handleKeyDown} placeholder="What do you do?" rows={2} />
               <button aria-label="Send action" onClick={sendMessage} disabled={!canSend}>{busy?"Working…":"Send"} <span aria-hidden="true">↗</span></button>
             </div>
+            {suggestOpen&&mode==="ai"&&!ended&&<section className="df-suggestions" aria-label="AI suggested responses">
+              <span className="df-suggestion-label">✦ Possible responses</span>
+              {suggestStatus&&<p role="status">{suggestStatus}</p>}
+              <div className="df-suggestion-grid">{suggestions.map((option,i)=><button key={i} type="button" disabled={busy} onClick={()=>{setInput(option);inputRef.current?.focus()}}><small>OPTION 0{i+1}</small><span>{option}</span></button>)}</div>
+            </section>}
             <div className="df-composer-footer"><span>{coins <= 0 ? "No coins left. Return to the library to exit." : "Enter to send · Shift + Enter for a new line"}</span><span>1 coin / action</span></div>
           </div>
         </div>
