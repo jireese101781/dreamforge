@@ -5,6 +5,7 @@ import { GamePanel, PanelFrame } from "./AdventurePanels"
 import { panelNames } from "./adventurePanelNames"
 import { readTurnState } from "../game/storyTurn"
 import { readWorldConfig } from "../game/worldConfig"
+import { MAX_NARRATION_CHARS, prepareRecentHistory } from "../game/storyLimits"
 
 function readAdventureState(storyId, characterId) {
   try {
@@ -134,7 +135,7 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
     const controller=new AbortController()
     setSuggestions([])
     setSuggestStatus("Generating possibilities…")
-    fetch("/api/story/suggestions",{method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,body:JSON.stringify({story:Object.fromEntries(Object.entries(story).filter(([k])=>!["cover","media"].includes(k))),character:Object.fromEntries(Object.entries(character).filter(([k])=>k!=="avatar")),state,messages:messages.slice(-8).map(m=>({type:m.type,text:m.text}))})})
+    fetch("/api/story/suggestions",{method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,body:JSON.stringify({story:Object.fromEntries(Object.entries(story).filter(([k])=>!["cover","media"].includes(k))),character:Object.fromEntries(Object.entries(character).filter(([k])=>k!=="avatar")),state,messages:prepareRecentHistory(messages,8)})})
       .then(async res=>{const data=await res.json().catch(()=>null);if(!res.ok) throw new Error(data?.error||"Restart npm run ai and retry.");return data})
       .then(data=>{if(!controller.signal.aborted){setSuggestions(data.options);setSuggestStatus("")}})
       .catch(e=>{if(!controller.signal.aborted)setSuggestStatus(e.message+" Toggle the star to retry.")})
@@ -235,7 +236,7 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
                       {player ? <Portrait character={character} className="df-message-portrait" /> : <span className="df-narrator-mark" aria-hidden="true">✦</span>}
                       <span className="message-name">{player ? character.name : index === 0 ? "Prologue" : "Narrator"}</span>
                     </div>
-                    {editing===index?<div className="df-message-editor"><textarea aria-label="Edit message" value={draft} maxLength={16000} onChange={e=>setDraft(e.target.value)}/><button type="button" disabled={busy||!draft.trim()} onClick={()=>{try{if(onRevise(index,draft.trim())){setEditing(null);setSuggestOpen(false)}}catch(e){setError(e.message)}}}>Save changes</button><button type="button" onClick={()=>setEditing(null)}>Cancel</button></div>:<div className="message-text" style={{whiteSpace:"pre-wrap"}}><RoleplayText text={message.text} player={player}/></div>}
+                    {editing===index?<div className="df-message-editor"><textarea aria-label="Edit message" value={draft} maxLength={message.type==="player"?16000:MAX_NARRATION_CHARS} onChange={e=>setDraft(e.target.value)}/><button type="button" disabled={busy||!draft.trim()} onClick={()=>{try{if(onRevise(index,draft.trim())){setEditing(null);setSuggestOpen(false)}}catch(e){setError(e.message)}}}>Save changes</button><button type="button" onClick={()=>setEditing(null)}>Cancel</button></div>:<div className="message-text" style={{whiteSpace:"pre-wrap"}}><RoleplayText text={message.text} player={player}/></div>}
                     {message.receipts?.length>0 && <ul className="df-turn-receipts" aria-label="Gameplay changes">{message.receipts.map((receipt,i)=><li key={i}>{receipt}</li>)}</ul>}
                     <div className="df-message-tools">
                       <button type="button" aria-label="Message options" aria-expanded={menu===index} disabled={busy} onClick={()=>setMenu(menu===index?null:index)}>⋯</button>

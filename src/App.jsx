@@ -11,6 +11,7 @@ import MultiplayerPage from "./components/MultiplayerPage"
 import { initialWorldState, readWorldConfig, boundNumber } from "./game/worldConfig"
 import { readTurnState } from "./game/storyTurn"
 import { recallAdventure } from "./game/recall"
+import { AI_TURN_TIMEOUT_MS, prepareRecentHistory } from "./game/storyLimits"
 import { finishAdvancedTurn } from "./game/advancedSystems"
 import "./obsidian.css"
 import "./holographic.css"
@@ -1126,11 +1127,11 @@ function generateLocalStoryResponse(text, state) {
         const story=Object.fromEntries(Object.entries(playingStory).filter(([key])=>!["cover","media"].includes(key)))
         const character=Object.fromEntries(Object.entries(playerCharacter).filter(([key])=>key!=="avatar"))
         const controller=new AbortController()
-        const timeout=setTimeout(()=>controller.abort(),135000)
+        const timeout=setTimeout(()=>controller.abort(),AI_TURN_TIMEOUT_MS)
         try {
           const response=await fetch("/api/story/turn",{
             method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,
-            body:JSON.stringify({story,character,state:saved.state,memory:saved.memory||"",messages:saved.messages.slice(-16).map(({type,text})=>({type,text})),recall:systems.memory?recallAdventure(saved.messages,text,saved.state.location):[],action:continuing?"Continue the scene without any new player action.":text,continuing})
+            body:JSON.stringify({story,character,state:saved.state,memory:saved.memory||"",messages:prepareRecentHistory(saved.messages),recall:systems.memory?recallAdventure(saved.messages,text,saved.state.location):[],action:continuing?"Continue the scene without any new player action.":text,continuing})
           })
           const data=await response.json().catch(()=>null)
           if(!response.ok||!data?.state||typeof data.narration!=="string") throw new Error(data?.error||"AI server unavailable. Start npm run ai in a second terminal.")

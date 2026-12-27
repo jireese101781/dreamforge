@@ -30,6 +30,9 @@ test("referee and narrator receive ordered action, failed technique, speech and 
   const {provider,requests}=mock()
   const result=await provider(input)
   assert.equal(requests.length,2)
+  assert.equal(requests[1].max_output_tokens,8500)
+  assert.match(requests[1].instructions,/1,000–1,500 words/)
+  assert.match(requests[1].instructions,/1,500–2,200/)
   assert.equal(JSON.parse(requests[0].input).action,input.action)
   const passed=JSON.parse(requests[1].input).refereeRuling
   assert.deepEqual(passed.beats.map(x=>x.id),[1,2,3,4])
