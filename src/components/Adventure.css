@@ -161,3 +161,21 @@
 .df-turn-error{background:#351d2c;border-color:#a74a6b;color:#ffc3d2}
 .df-turn-receipts{display:flex;flex-wrap:wrap;list-style:none;padding:0;gap:6px;margin:14px 0 0}
 .df-turn-receipts li{border:1px solid #7851bb;background:#281a45;color:#e6d4ff;padding:5px 9px;border-radius:6px;font-size:12px}
+
+/* Forge chat tools */
+.df-adventure .df-dossier-toggle {display:inline-flex;align-items:center;justify-content:center;color:#d6baff;border:1px solid #a78bfa77;background:#2a1d48;border-radius:9px;padding:8px 12px;}
+.df-adventure-body.df-dossier-collapsed {grid-template-columns:minmax(0,1fr);}
+.df-dossier-collapsed .df-adventure-dossier {display:none;}
+.df-adventure .df-tech-tools button {width:38px;height:36px;padding:0;border-radius:10px;font-size:21px;color:#d8baff;background:linear-gradient(145deg,#36235b,#171329);border:1px solid #9567e88a;box-shadow:inset 0 0 10px #9863ff20;}
+.df-adventure .df-tech-tools button[aria-pressed=true] {background:#6940ad;box-shadow:0 0 12px #9b63ff66;}
+.df-adventure .df-suggestions {margin-top:10px;color:#cbb5ff;}
+.df-suggestion-label {font-size:11px;letter-spacing:.09em;text-transform:uppercase;}
+.df-suggestion-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:7px;}
+.df-suggestion-grid button {display:flex;flex-direction:column;text-align:left;gap:6px;padding:10px;max-height:130px;overflow:auto;border:1px solid #a78bfa55;border-radius:10px;background:linear-gradient(145deg,#28203e,#171425);color:#eee8ff;font-size:12px;line-height:1.45;cursor:pointer;overflow-wrap:anywhere;}
+.df-suggestion-grid button:hover {border-color:#c4a5ff;background:#382653;}
+.df-suggestion-grid small {color:#bd9aff;letter-spacing:.08em;}
+.df-adventure .ai-message {border-left:2px solid #9164e66b;padding-left:16px;}
+.df-adventure .ai-message .message-text {font-weight:400;line-height:1.8;}
+.df-adventure .ai-message .message-text strong {color:#fff;font-weight:700;}
+.df-adventure .df-composer {background:linear-gradient(135deg,#171326,#211735);box-shadow:0 -8px 32px #08061133;}
+@media(max-width:600px){.df-suggestion-grid {grid-template-columns:1fr;max-height:150px;overflow:auto;}}
