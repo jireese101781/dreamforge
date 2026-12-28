@@ -1,4 +1,4 @@
-import { useState, useRef } from "react"
+import { useState, useRef, useCallback } from "react"
 import BottomNav from "./components/BottomNav"
 import { readFavorites, ProfilePage, HistoryList } from "./components/WorldHub"
 import ForgeIcon from "./components/ForgeIcon"
@@ -655,6 +655,9 @@ function App() {
     useState([])
 
   const [adventureProgress,setAdventureProgress]=useState(null)
+  // Presentation-only marker, never written to a save. Reopened messages are instant.
+  const [revealingMessageId,setRevealingMessageId]=useState(null)
+  const completeNarrationReveal=useCallback(id=>setRevealingMessageId(current=>current===id?null:current),[])
   const turnLock = useRef(false)
   function openStory(story){
     setDetailStory(userStories.find(s=>String(s.id)===String(story.id))||starterStories.find(s=>String(s.id)===String(story.id))||story)
@@ -713,6 +716,7 @@ function App() {
       setPlayingStory(savedStory)
       setPlayerCharacter(savedCharacter)
       setAdventureProgress({...progress,state:savedState})
+      setRevealingMessageId(null)
       setStoryMessages(progress.messages)
       setPlayStage("game")
       setPage("play")
@@ -723,6 +727,7 @@ function App() {
     setPlayingStory(story)
     setAdventureProgress(null)
     setPlayerCharacter(equipped)
+    setRevealingMessageId(null)
     setStoryMessages([])
     setPlayStage(equipped?"prologue":"character")
     setPage("play")
@@ -742,6 +747,7 @@ function App() {
       const old=await readAdventureProgress(playingStory.id)
       if(old?.messages?.length)throw new Error("An adventure already exists. Reopen it to continue.")
       await saveTurnProgress(old,[startingMessage], state, "")
+      setRevealingMessageId(null)
       setStoryMessages([startingMessage])
       setPlayStage("game")
     } catch(error) {
@@ -812,6 +818,8 @@ function App() {
       // If another tab advanced the story while we waited, don't overwrite its save.
       const updatedMessages=[...saved.messages,...(continuing?[]:[{id:crypto.randomUUID(),type:"player",text,beforeState}]),{id:crypto.randomUUID(),type:"ai",text:result.narration,continuity:result.continuity||[],receipts:result.receipts,sceneImages:result.sceneImages||[],endingName:result.state.ending||"",engine:"ai",coinCost,storyMode:mode,provider:engine,...(continuing?{beforeState}:{})}]
       await saveTurnProgress(saved,updatedMessages,result.state,result.memory?.trim()?result.memory:saved.memory||"")
+      // Only an accepted, durably saved narrator message receives the effect.
+      setRevealingMessageId(updatedMessages.at(-1).id)
       setStoryMessages(updatedMessages)
       setCoins(current=>Math.max(0,current-coinCost))
       return true
@@ -835,6 +843,7 @@ function App() {
     if(!next.length) throw new Error("Keep at least one message in the adventure.")
     const restored=rewindMemory(saved,previous.length)
     await saveTurnProgress(saved,next,state,restored.memory,restored.memoryCheckpoints)
+    setRevealingMessageId(null)
     setStoryMessages(next)
     return true
     }finally{turnLock.current=false}
@@ -845,6 +854,7 @@ function App() {
     setPlayingStory(null)
     setAdventureProgress(null)
     setPlayerCharacter(null)
+    setRevealingMessageId(null)
     setStoryMessages([])
     setPlayStage(null)
     setPage("worlds")
@@ -952,6 +962,8 @@ function App() {
           story={playingStory}
           character={playerCharacter}
           messages={storyMessages}
+          revealingMessageId={revealingMessageId}
+          onRevealComplete={completeNarrationReveal}
           progress={adventureProgress}
           coins={coins}
           onSend={sendStoryAction}

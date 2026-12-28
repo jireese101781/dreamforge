@@ -49,7 +49,7 @@ test("every adventure panel renders with empty and populated data", async () => 
     assert.match(enabled,/Pro Realism/)
     assert.match(enabled,/Immersive scenes, lifelike reactions/)
     assert.match(enabled,/1,000–1,500 chars/)
-    assert.match(enabled,/5,000–10,000 chars/)
+    assert.match(enabled,/2,500–5,000 chars/)
     assert.match(enabled,/Detailed combat/)
     assert.match(enabled,/Adaptive length/)
     assert.match(enabled,/aria-label="3 stars"/)
@@ -59,6 +59,21 @@ test("every adventure panel renders with empty and populated data", async () => 
     assert.doesNotMatch(enabled,/Response length|Offline test mode|Story engine|OpenAI narrator|Claude narrator/)
     const resumed=renderToStaticMarkup(React.createElement(StoryGame,{story,character,messages:[{id:1,type:"ai",text:"An older long reply",provider:"claude"}],coins:50,onSend(){},onExit(){}}))
     assert.match(resumed,/aria-label="Narration mode: Pro Realism"/)
+    const messages=[{id:"prologue",type:"ai",text:"Old opening is already visible."},{id:"player",type:"player",text:"Hello."},{id:"new",type:"ai",text:'*She smiles.*\n\n**Ren:** "A fresh response."',receipts:["Time advanced"],storyMode:"pro"}]
+    const renderReveal=id=>renderToStaticMarkup(React.createElement(StoryGame,{story,character,messages,coins:50,revealingMessageId:id,onRevealComplete(){},onSend(){},onExit(){}}))
+    const revealing=renderReveal("new"),complete=renderReveal(null),reopened=renderReveal("old")
+    assert.match(revealing,/Narrator is typing/)
+    assert.match(revealing,/Show all/)
+    assert.match(revealing,/Old opening is already visible/)
+    assert.match(revealing,/Hello\./)
+    assert.match(revealing,/df-narration-typing/)
+    assert.match(revealing,/aria-busy="true"/)
+    assert.doesNotMatch(revealing,/fresh response|Time advanced/)
+    for(const html of [complete,reopened]){
+      assert.match(html,/fresh response/)
+      assert.match(html,/Time advanced/)
+      assert.doesNotMatch(html,/Narrator is typing|Show all|df-narration-typing/)
+    }
     const resumedCombat=renderToStaticMarkup(React.createElement(StoryGame,{story,character,messages:[{id:1,type:"ai",text:"An older combat reply",storyMode:"combat",provider:"claude"}],coins:50,onSend(){},onExit(){}}))
     assert.match(resumedCombat,/aria-label="Narration mode: Combat"/)
     for(const [key,title] of Object.entries(panelNames)){

@@ -387,3 +387,12 @@
 
 .df-adventure .df-load-earlier{display:block;margin:0 auto 18px;padding:8px 16px;max-width:100%;border:1px solid var(--border);border-radius:10px;background:var(--panel);color:var(--accent-light);font:inherit;font-size:13px;cursor:pointer}
 .df-adventure .df-load-earlier:hover{border-color:var(--accent-light);background:var(--panel-hover)}
+
+/* A saved narrator turn unfolds in its original paragraph/roleplay styles. */
+.df-narration-blocks{display:flex;flex-direction:column;gap:1em}
+.df-narration-typing:empty::after,.df-narration-typing>div:last-child::after{content:"";display:inline-block;width:2px;height:1em;vertical-align:-.13em;margin-inline-start:2px;background:currentColor;box-shadow:0 0 8px currentColor;animation:df-narration-caret .8s steps(2,start) infinite}
+@keyframes df-narration-caret{50%{opacity:.15}}
+.df-narrator-reveal{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 10px}
+.df-narrator-reveal button{white-space:nowrap;border:1px solid currentColor;border-radius:6px;padding:4px 10px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.df-narrator-reveal button:hover,.df-narrator-reveal button:focus-visible{background:rgb(255 255 255 / .11)}
+@media(prefers-reduced-motion:reduce){.df-narration-typing:empty::after,.df-narration-typing>div:last-child::after{animation:none}}

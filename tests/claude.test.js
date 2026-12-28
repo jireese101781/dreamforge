@@ -8,7 +8,7 @@ import { initialWorldState } from "../src/game/worldConfig.js"
 const story={title:"Moon Gate",worldConfig:{systems:{}}}
 const input={mode:"pro",story,character:{name:"Hero"},action:"Look around.",state:initialWorldState(story)}
 const response={narration:"The gate opens.",memory:"The gate is open.",events:[]}
-const proResponse={...response,narration:"The gate opens. ".repeat(350)}
+const proResponse={...response,narration:"The gate opens. ".repeat(220)}
 const apiResponse=(output,reason="end_turn")=>new Response(JSON.stringify({stop_reason:reason,content:[{type:"thinking",thinking:"not narration"},{type:"text",text:JSON.stringify(output)}]}),{status:200})
 const request={model:DEFAULT_CLAUDE_MODEL,max_output_tokens:1000,instructions:"Test instructions",input:"Test context",text:{format:{schema:{type:"object",additionalProperties:false,required:[],properties:{}}}}}
 
@@ -43,7 +43,7 @@ test("Claude refusals and truncated outputs cannot be marked completed",async()=
 test("Claude runs the same referee and narration validation pipeline",async()=>{
   const requests=[]
   const ruling={canon:"A gate stands nearby.",resolution:"The player observes the gate.",beats:[{source:"Look around.",kind:"action",verdict:"allowed",resolution:"The gate is visible."}]}
-  const output={blocks:[{kind:"action",speaker:"",text:("The gate stands beyond the trees. ".repeat(160)).trim()}],coverage:[{beat:1,blocks:[1]}],memory:"Hero has seen the gate.",events:[]}
+  const output={blocks:[{kind:"action",speaker:"",text:("The gate stands beyond the trees. ".repeat(110)).trim()}],coverage:[{beat:1,blocks:[1]}],memory:"Hero has seen the gate.",events:[]}
   const client=createClaudeClient("test-placeholder",{fetchImpl:async(_url,options)=>{
     requests.push(JSON.parse(options.body))
     return apiResponse(requests.length===1?ruling:output)

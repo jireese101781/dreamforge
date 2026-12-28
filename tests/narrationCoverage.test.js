@@ -19,7 +19,7 @@ const output={blocks:[
 ],coverage:[{beat:1,blocks:[1]},{beat:2,blocks:[1]},{beat:3,blocks:[2]},{beat:4,blocks:[3]}],memory:"Ren witnessed the failed attempt.",events:[]}
 
 // Synthetic text only exercises character-count boundaries; real prose quality is a live-model concern.
-const longOutput={...output,blocks:[{...output.blocks[0],text:output.blocks[0].text+" "+("The courtyard remains quiet as the observer watches. ".repeat(110)).trim()},...output.blocks.slice(1)]}
+const longOutput={...output,blocks:[{...output.blocks[0],text:output.blocks[0].text+" "+("The courtyard remains quiet as the observer watches. ".repeat(65)).trim()},...output.blocks.slice(1)]}
 
 function mock(rulingResult=ruling,narrationResult=longOutput,expansionResult=narrationResult){
   const requests=[]
@@ -35,8 +35,8 @@ test("referee and narrator receive ordered action, failed technique, speech and 
   const result=await provider(input)
   assert.equal(requests.length,2)
   assert.equal(requests[1].max_output_tokens,8500)
-  assert.match(requests[1].instructions,/Mandatory minimum 5000 visible/)
-  assert.match(requests[1].instructions,/maximum 10000 rendered/)
+  assert.match(requests[1].instructions,/Mandatory minimum 2500 visible/)
+  assert.match(requests[1].instructions,/maximum 5000 rendered/)
   assert.equal(JSON.parse(requests[0].input).action,input.action)
   const passed=JSON.parse(requests[1].input).refereeRuling
   assert.deepEqual(passed.beats.map(x=>x.id),[1,2,3,4])
@@ -108,7 +108,7 @@ test("speaker labels, discarded player lines and repeated whitespace do not sati
   assert.equal(requests.length,3)
 })
 
-test("exact 5000-character narration passes without additional request",async()=>{
+test("exact 2500-character narration passes without additional request",async()=>{
   const boundary={...output,blocks:[{kind:"action",speaker:"",text:"x".repeat(STORY_MODES.pro.min)}],coverage:ruling.beats.map((_,index)=>({beat:index+1,blocks:[1]}))}
   const {provider,requests}=mock(ruling,boundary)
   await provider(input)
@@ -123,7 +123,7 @@ test("HTTP rejects a still-short expansion without returning state or advancing 
     const response=await fetch("http://127.0.0.1:"+server.address().port+"/api/story/turn",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(input)})
     assert.equal(response.status,502)
     const body=await response.json()
-    assert.match(body.error,/5,000-character minimum/)
+    assert.match(body.error,/2,500-character minimum/)
     assert.equal(body.state,undefined)
     assert.equal(requests.length,3)
   } finally {server.close()}
@@ -132,7 +132,7 @@ test("HTTP rejects a still-short expansion without returning state or advancing 
 const withLength=length=>({...output,blocks:[{kind:"action",speaker:"",text:"x".repeat(length)}],coverage:ruling.beats.map((_,index)=>({beat:index+1,blocks:[1]}))})
 
 test("three modes expose their provider, range and star price",()=>{
-  assert.deepEqual(Object.values(STORY_MODES).map(m=>[m.engine,m.coins,m.min,m.max]),[["openai",1,1000,1500],["claude",3,1,6000],["claude",10,5000,10000]])
+  assert.deepEqual(Object.values(STORY_MODES).map(m=>[m.engine,m.coins,m.min,m.max]),[["openai",1,1000,1500],["claude",3,1,6000],["claude",10,2500,5000]])
   assert.equal(getStoryMode().id,"basic")
   for(const retired of ["constructor","local","extended","epic","openai","claude"])assert.throws(()=>getStoryMode(retired),/Invalid/)
   for(const mode of Object.values(STORY_MODES)){
@@ -212,7 +212,7 @@ test("HTTP does not accept out-of-range provider replies even at the final bound
       assert.equal(r.status,502)
       const body=await r.json()
       assert.equal(body.state,undefined)
-      assert.match(body.error,mode==="basic"?/1,500-character limit/:/5,000-character minimum/)
+      assert.match(body.error,mode==="basic"?/1,500-character limit/:/2,500-character minimum/)
     }
   }finally{server.close()}
 })
