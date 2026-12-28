@@ -358,3 +358,13 @@
   .df-adventure .df-mode-picker {position:static;}
   .df-adventure .df-mode-popover {position:absolute;top:calc(100% + 8px);right:12px;left:auto;width:min(320px,calc(100vw - 24px));}
 }
+
+/* Combat mode: a crossed-blade mark with an engraved accent, honoring the selected palette. */
+.df-adventure .df-adventure-header .df-mode-trigger.df-mode-combat {
+  border-color:var(--accent-light);background:linear-gradient(135deg,var(--panel-light),var(--panel));
+  box-shadow:inset 2px 0 var(--accent),0 0 12px rgb(var(--df-ink-a78bfa,167 139 250)/.15);
+}
+.df-adventure .df-mode-combat .df-mode-symbol {
+  border-color:var(--accent-light);background:linear-gradient(145deg,var(--panel-hover),var(--panel));
+}
+.df-adventure .df-mode-combat .df-mode-symbol .forge-glyph {filter:drop-shadow(0 0 3px var(--accent-light))}

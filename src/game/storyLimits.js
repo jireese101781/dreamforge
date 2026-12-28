@@ -1,11 +1,13 @@
 // Shared limits keep long generated turns, editing, and recent history in sync.
-export const STORY_API_PROTOCOL = "story-modes-v3"
+export const STORY_API_PROTOCOL = "story-modes-v4"
 // Preserve longer historical saves and the message editor's existing limit.
 export const MAX_NARRATION_CHARS = 24000
-// Each player-facing mode fixes its provider, price and narration range.
+// Each player-facing mode fixes its provider, star price and narration range.
+// The internal coins/coinCost fields remain stable for existing save and API compatibility.
 export const STORY_MODES = Object.freeze({
-  basic:Object.freeze({id:"basic",label:"Basic",description:"Quick, low-cost storytelling",engine:"openai",providerLabel:"OpenAI",key:"OPENAI_API_KEY",coins:1,min:1,max:500,target:380,outputTokens:5000}),
-  pro:Object.freeze({id:"pro",label:"Pro Realism",description:"Immersive scenes, lifelike reactions",engine:"claude",providerLabel:"Claude",key:"ANTHROPIC_API_KEY",coins:5,min:5000,max:10000,target:7500,outputTokens:8500})
+  basic:Object.freeze({id:"basic",label:"Basic",description:"Quick, low-cost storytelling",engine:"openai",providerLabel:"OpenAI",key:"OPENAI_API_KEY",coins:1,min:1000,max:1500,target:1250,outputTokens:5000,lengthLabel:"1,000–1,500 chars",icon:"minimal"}),
+  combat:Object.freeze({id:"combat",label:"Combat",description:"Detailed combat · dynamic reactions",engine:"claude",providerLabel:"Claude",key:"ANTHROPIC_API_KEY",coins:3,min:1,max:6000,target:null,outputTokens:7000,lengthLabel:"Adaptive length",icon:"combat"}),
+  pro:Object.freeze({id:"pro",label:"Pro Realism",description:"Immersive scenes, lifelike reactions",engine:"claude",providerLabel:"Claude",key:"ANTHROPIC_API_KEY",coins:5,min:5000,max:10000,target:7500,outputTokens:8500,lengthLabel:"5,000–10,000 chars",icon:"advanced"})
 })
 export function getStoryMode(id="basic") {
   if(typeof id!=="string"||!Object.hasOwn(STORY_MODES,id))throw new Error("Invalid story mode.")

@@ -620,7 +620,7 @@ function SettingsPage({ coins, characters, stories }) {
     ["lock","Account security","Email address, password, two-factor authentication and sessions"],
     ["npcs","Social and friends","Friend requests, blocked players and privacy preferences"],
     ["settings","Preferences","Language, accessibility and notification options"],
-    ["inventory","Payments and subscriptions","Coin purchases, billing history and plan management"],
+    ["inventory","Payments and subscriptions","Star purchases, billing history and plan management"],
     ["library","Cloud saves and data","Sync adventures across devices and manage stored information"],
     ["quests","Help and support","Help center, feedback, report an issue and community guidelines"]
   ]
@@ -636,7 +636,7 @@ function SettingsPage({ coins, characters, stories }) {
       </section>
       <div className="df-settings-grid">
         <section className="df-settings-panel"><h2><ForgeIcon name="library"/>Your collection</h2>
-          {[["characters","Characters",characters.length],["library","Created stories",stories.length],["forge","Coin balance",coins]].map(([icon,label,value])=><div className="df-setting-row" key={label}><span className="df-setting-label"><span className="df-setting-icon"><ForgeIcon name={icon}/></span>{label}</span><strong>{value}</strong></div>)}
+          {[["characters","Characters",characters.length],["library","Created stories",stories.length],["forge","Star balance",coins]].map(([icon,label,value])=><div className="df-setting-row" key={label}><span className="df-setting-label"><span className="df-setting-icon"><ForgeIcon name={icon}/></span>{label}</span><strong>{value}</strong></div>)}
         </section>
         <section className="df-settings-panel"><h2><ForgeIcon name="settings"/>Application</h2>
           {[["inventory","Story and character storage","This browser"],["lock","Account services","Not connected"]].map(([icon,label,value])=><div className="df-setting-row" key={label}><span className="df-setting-label"><span className="df-setting-icon"><ForgeIcon name={icon}/></span>{label}</span><strong className={value==="Not connected"?"df-setting-inactive":""}>{value}</strong></div>)}
@@ -653,7 +653,7 @@ function SettingsPage({ coins, characters, stories }) {
    COIN STORE
 ========================= */
 
-function CoinStore({ onClose }) {
+function StarStore({ onClose }) {
   return (
     <div className="coin-store-overlay">
 
@@ -666,31 +666,31 @@ function CoinStore({ onClose }) {
           ✕
         </button>
 
-        <h1 className="df-coin-store-title"><span className="df-currency-icon" aria-hidden="true"><ForgeIcon name="forge"/></span>Coin Store</h1>
+        <h1 className="df-coin-store-title"><span className="df-currency-icon" aria-hidden="true"><ForgeIcon name="forge"/></span>Star Store</h1>
 
         <p>
-          Get more coins to continue your adventures.
+          Get more stars to continue your adventures.
         </p>
 
         <div className="coin-packages">
 
           <button>
-            <strong className="df-coin-amount"><span className="df-currency-icon" aria-hidden="true"><ForgeIcon name="forge"/></span>100 Coins</strong>
+            <strong className="df-coin-amount"><span className="df-currency-icon" aria-hidden="true"><ForgeIcon name="forge"/></span>100 Stars</strong>
             <span>$0.99</span>
           </button>
 
           <button>
-            <strong className="df-coin-amount"><span className="df-currency-icon" aria-hidden="true"><ForgeIcon name="forge"/></span>500 Coins</strong>
+            <strong className="df-coin-amount"><span className="df-currency-icon" aria-hidden="true"><ForgeIcon name="forge"/></span>500 Stars</strong>
             <span>$4.99</span>
           </button>
 
           <button>
-            <strong className="df-coin-amount"><span className="df-currency-icon" aria-hidden="true"><ForgeIcon name="forge"/></span>1,000 Coins</strong>
+            <strong className="df-coin-amount"><span className="df-currency-icon" aria-hidden="true"><ForgeIcon name="forge"/></span>1,000 Stars</strong>
             <span>$8.99</span>
           </button>
 
           <button>
-            <strong className="df-coin-amount"><span className="df-currency-icon" aria-hidden="true"><ForgeIcon name="forge"/></span>2,500 Coins</strong>
+            <strong className="df-coin-amount"><span className="df-currency-icon" aria-hidden="true"><ForgeIcon name="forge"/></span>2,500 Stars</strong>
             <span>$19.99</span>
           </button>
 
@@ -858,7 +858,7 @@ function App() {
     const selected=getStoryMode(mode)
     const coinCost=selected.coins
     const engine=selected.engine
-    if(!canAffordTurn(coins,mode))throw new Error("You need "+coinCost+" coins for this response.")
+    if(!canAffordTurn(coins,mode))throw new Error("You need "+coinCost+(coinCost===1?" star":" stars")+" for this response.")
     turnLock.current = true
     try {
       const saved=loadTurnProgress()
@@ -880,7 +880,7 @@ function App() {
         })
         const data=await response.json().catch(()=>null)
         if(!response.ok||!data?.state||typeof data.narration!=="string") throw new Error(data?.error||"AI server unavailable. Start npm run ai in a second terminal.")
-        if(data.protocol!==STORY_API_PROTOCOL||data.engine!==engine||data.mode!==mode||data.coinCost!==coinCost||data.narration.length>selected.max||Array.from(data.narration.trim()).length<selected.min)throw new Error("The AI server changed while generating. Stop both terminals, then restart npm run ai and npm run dev from the same Dreamforge folder. Your adventure and coins are unchanged.")
+        if(data.protocol!==STORY_API_PROTOCOL||data.engine!==engine||data.mode!==mode||data.coinCost!==coinCost||data.narration.length>selected.max||Array.from(data.narration.trim()).length<selected.min)throw new Error("The AI server changed while generating. Stop both terminals, then restart npm run ai and npm run dev from the same Dreamforge folder. Your adventure and stars are unchanged.")
         result=data
       } catch(error) {
         if(error.name==="AbortError") throw new Error("The narrator timed out. Your action was not saved.",{cause:error})
@@ -1285,8 +1285,8 @@ function App() {
         <div className="header-top">
           <div className="holo-home-title"><span className="holo-orbit-icon"><ForgeIcon name="world"/></span><div><h1>Discover</h1><p>Explore interactive worlds</p></div></div>
           <div className="coin-display">
-            <span className="df-coin-amount" aria-label={`${coins} coins`}><span className="df-currency-icon" aria-hidden="true"><ForgeIcon name="forge"/></span>{coins}</span>
-            <button aria-label="Open coin store" onClick={() => setShowCoinStore(true)}>+</button>
+            <span className="df-coin-amount" aria-label={`${coins} stars`}><span className="df-currency-icon" aria-hidden="true"><ForgeIcon name="forge"/></span>{coins}</span>
+            <button aria-label="Open star store" onClick={() => setShowCoinStore(true)}>+</button>
           </div>
         </div>
         <div className="search-bar">
@@ -1311,7 +1311,7 @@ function App() {
         </>}
       </main>
       <BottomNav onNavigate={navigate} currentPage={page} stories={[...userStories,...starterStories]} onPlay={startPlayingStory} />
-      {showCoinStore && <CoinStore onClose={() => setShowCoinStore(false)} />}
+      {showCoinStore && <StarStore onClose={() => setShowCoinStore(false)} />}
     </div>
   )
 }

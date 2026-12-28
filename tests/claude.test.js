@@ -59,7 +59,7 @@ test("Claude runs the same referee and narration validation pipeline",async()=>{
 test("HTTP routes turns and suggestions to selected provider only, with no silent fallback",async()=>{
   const calls=[]
   const server=createApp({
-    provider:async()=>{calls.push("openai");return response},
+    provider:async()=>{calls.push("openai");return {...response,narration:"The gate opens. ".repeat(70).trim()}},
     claudeProvider:async()=>{calls.push("claude");return proResponse},
     suggest:async()=>{calls.push("openai suggestions");return ["One","Two","Three"]},
     claudeSuggest:async()=>{calls.push("claude suggestions");return ["A","B","C"]}
@@ -79,12 +79,18 @@ test("HTTP routes turns and suggestions to selected provider only, with no silen
     assert.equal(data.coinCost,5)
     assert.equal(data.memory,response.memory)
     assert.equal((await post("/api/story/turn",{...input,mode:"basic"})).status,200)
-    const suggestions=await (await post("/api/story/suggestions",{...input,mode:"pro"})).json()
+    const combatTurn=await post("/api/story/turn",{...input,mode:"combat"})
+    assert.equal(combatTurn.status,200)
+    const combatData=await combatTurn.json()
+    assert.equal(combatData.engine,"claude")
+    assert.equal(combatData.coinCost,3)
+    const suggestions=await (await post("/api/story/suggestions",{...input,mode:"combat"})).json()
     assert.equal(suggestions.engine,"claude")
+    assert.equal(suggestions.mode,"combat")
     assert.deepEqual(suggestions.options,["A","B","C"])
     const invalid=await post("/api/story/turn",{...input,mode:"__proto__"})
     assert.equal(invalid.status,400)
-    assert.deepEqual(calls,["claude","openai","claude suggestions"])
+    assert.deepEqual(calls,["claude","openai","claude","claude suggestions"])
   }finally{server.close()}
 })
 

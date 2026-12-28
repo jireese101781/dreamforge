@@ -33,7 +33,7 @@ test("recent history preserves complete latest scene and both ends of older long
 
 test("HTTP narrator gets complete latest long passage and retains older decision point",async()=>{
   let context
-  const server=createApp({provider:async input=>{context=input;return {narration:"The scene continues.",memory:"",events:[]}}}).listen(0,"127.0.0.1")
+  const server=createApp({provider:async input=>{context=input;return {narration:"The scene continues. ".repeat(55).trim(),memory:"",events:[]}}}).listen(0,"127.0.0.1")
   await new Promise(resolve=>server.once("listening",resolve))
   try{
     const latest="Start "+"L".repeat(18000)+" Latest ending."

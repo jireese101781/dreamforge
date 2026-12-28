@@ -46,7 +46,7 @@ test("all theme color triplets are valid, monochrome is neutral, and default is 
 })
 
 test("theme settings render, particles respect off, and reader has no redundant strip",async()=>{
-  const vite=await createServer({server:{middlewareMode:true,watch:null},appType:"custom"})
+  const vite=await createServer({server:{middlewareMode:true,watch:null,hmr:false},appType:"custom"})
   try {
     const {default:ThemeSettings}=await vite.ssrLoadModule("/src/components/ThemeSettings.jsx")
     const {AdventureParticles}=await vite.ssrLoadModule("/src/components/ThemeParticles.jsx")

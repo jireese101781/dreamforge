@@ -77,7 +77,7 @@ function RoleplayText({ text, player }) {
   })}</div>
 }
 
-// The same config drives the header control, server rules and coin pricing.
+// The same config drives the header control, server rules and star pricing.
 function NarrationModePicker({mode,onChange,disabled}) {
   const [open,setOpen]=useState(false)
   const root=useRef(null)
@@ -102,15 +102,15 @@ function NarrationModePicker({mode,onChange,disabled}) {
   }
   return <div className="df-mode-picker" ref={root} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setOpen(false)}}>
     <button type="button" ref={trigger} className={"df-mode-trigger df-mode-"+mode} aria-label={"Narration mode: "+selected.label} aria-expanded={open&&!disabled} aria-controls="df-mode-options" disabled={disabled} onClick={()=>setOpen(value=>!value)}>
-      <span className="df-mode-symbol"><ForgeIcon name={mode==="pro"?"advanced":"minimal"}/></span>
-      <span className="df-mode-trigger-text"><strong>{selected.label}</strong><small><ForgeIcon name="forge"/> {selected.coins} {selected.coins===1?"coin":"coins"}</small></span>
+      <span className="df-mode-symbol"><ForgeIcon name={selected.icon}/></span>
+      <span className="df-mode-trigger-text"><strong>{selected.label}</strong><small><ForgeIcon name="forge"/> {selected.coins} {selected.coins===1?"star":"stars"}</small></span>
       <svg className="df-mode-chevron" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg>
     </button>
     <div id="df-mode-options" className="df-mode-popover" role="group" aria-label="Choose narration mode" hidden={!open||disabled}>
       {Object.values(STORY_MODES).map(option=><button key={option.id} type="button" className={"df-mode-option df-mode-"+option.id} aria-pressed={mode===option.id} onClick={()=>select(option.id)}>
-        <span className="df-mode-symbol"><ForgeIcon name={option.id==="pro"?"advanced":"minimal"}/></span>
-        <span className="df-mode-option-copy"><strong>{option.label}</strong><span>{option.description}</span><small>{option.id==="basic"?"Up to 500 chars":"5,000–10,000 chars"}</small></span>
-        <span className="df-mode-option-price"><span><ForgeIcon name="forge"/> {option.coins}</span>{mode===option.id&&<span className="df-mode-check" aria-label="Selected">✓</span>}</span>
+        <span className="df-mode-symbol"><ForgeIcon name={option.icon}/></span>
+        <span className="df-mode-option-copy"><strong>{option.label}</strong><span>{option.description}</span><small>{option.lengthLabel}</small></span>
+        <span className="df-mode-option-price"><span aria-label={option.coins+(option.coins===1?" star":" stars")}><ForgeIcon name="forge"/> {option.coins}</span>{mode===option.id&&<span className="df-mode-check" aria-label="Selected">✓</span>}</span>
       </button>)}
     </div>
   </div>
@@ -125,8 +125,11 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
   const [suggestOpen,setSuggestOpen]=useState(false)
   const [suggestions,setSuggestions]=useState([])
   const [suggestStatus,setSuggestStatus]=useState("")
-  // Resume with the last used provider when a previous adventure has one.
-  const [mode,setMode] = useState(()=>messages.findLast(message=>message.type==="ai"&&["openai","claude"].includes(message.provider))?.provider==="claude"?"pro":"basic")
+  // Resume the exact saved mode, including Combat; old Claude saves still use Pro.
+  const [mode,setMode] = useState(()=>{
+    const previous=messages.findLast(message=>message.type==="ai"&&(Object.hasOwn(STORY_MODES,message.storyMode)||["openai","claude"].includes(message.provider)))
+    return Object.hasOwn(STORY_MODES,previous?.storyMode)?previous.storyMode:previous?.provider==="claude"?"pro":"basic"
+  })
   const [busy,setBusy] = useState(false)
   const [error,setError] = useState("")
   const sendLock=useRef(false)
@@ -250,7 +253,7 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
         </div>
         <div className="df-adventure-controls">
           <NarrationModePicker mode={mode} disabled={busy||ended} onChange={value=>{setMode(value);setSuggestOpen(false);setError("")}}/>
-          <span className="df-game-coins" title={coinCost+" coins per response"} aria-label={`${coins} coins remaining`}><span className="df-currency-icon" aria-hidden="true"><ForgeIcon name="forge"/></span>{coins}</span>
+          <span className="df-game-coins" title={coinCost+(coinCost===1?" star":" stars")+" per response"} aria-label={`${coins} stars remaining`}><span className="df-currency-icon" aria-hidden="true"><ForgeIcon name="forge"/></span>{coins}</span>
           <button className="df-exit-button" disabled={busy} onClick={onExit}>Exit <span aria-hidden="true">↗</span></button>
         </div>
       </header>
@@ -295,13 +298,13 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
             {gamePanel&&<GamePanel kind={gamePanel} state={state} config={config} character={character} story={story} busy={busy||ended||!affordable} onAction={text=>{setInput(text);setGamePanel(null);inputRef.current?.focus()}} onClose={closePanel}/>}
             <div className="story-input-area">
               <textarea ref={inputRef} onInput={e=>{e.currentTarget.style.height="auto";e.currentTarget.style.height=Math.min(e.currentTarget.scrollHeight,180)+"px"}} aria-label="Your action" maxLength={6000} disabled={busy||ended} value={input} onChange={event => setInput(event.target.value)} onKeyDown={handleKeyDown} placeholder="What do you do?" rows={1} />
-              <button aria-label="Send action" title={"Send · "+coinCost+(coinCost===1?" coin":" coins")} onClick={()=>sendMessage()} disabled={!canSend||editing!==null}><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button>
+              <button aria-label="Send action" title={"Send · "+coinCost+(coinCost===1?" star":" stars")} onClick={()=>sendMessage()} disabled={!canSend||editing!==null}><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button>
             </div>
             {suggestOpen&&!ended&&<PanelFrame kind="advanced" title="Possible responses" id="df-suggestions-panel" onClose={closePanel}>
               {suggestStatus&&<p className="df-panel-note" role="status">{suggestStatus}</p>}
               <div className="df-suggestion-options">{suggestions.map((option,i)=><button key={i} type="button" disabled={busy} onClick={()=>{setInput(option);setSuggestOpen(false);inputRef.current?.focus()}}><ForgeIcon name="advanced"/><span>{option}</span><span aria-hidden="true">↗</span></button>)}</div>
             </PanelFrame>}
-            {!affordable&&!ended&&<div className="df-turn-error" role="status">You need {coinCost} {coinCost===1?"coin":"coins"} for this response. Balance: {coins}. {mode==="pro"&&"Switch to Basic to continue."}</div>}
+            {!affordable&&!ended&&<div className="df-turn-error" role="status">You need {coinCost} {coinCost===1?"star":"stars"} for this response. Balance: {coins}. {mode!=="basic"&&"Switch to Basic to continue."}</div>}
           </div>
         </div>
 

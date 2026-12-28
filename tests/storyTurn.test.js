@@ -10,7 +10,7 @@ const story={title:"Ashfall",prologue:"The gate opens.",worldConfig:{
   lists:{stats:[{name:"Gold",start:10,min:0,max:100},{name:"Lantern",type:"Toggle",start:0}],items:[{name:"Potion",quantity:2},{name:"Shield",quantity:0}],relationships:[{name:"Trust",start:0}],locations:[{name:"Gate"}],quests:[{name:"First quest"}],endings:[{name:"Victory"}]}
 }}
 const event=(type,target,amount)=>({type,target,amount,reason:"Test action"})
-const proposal=(...events)=>({narration:"The guard steps forward.",memory:"The guard knows the player.",events})
+const proposal=(...events)=>({narration:"The guard steps forward. ".repeat(45).trim(),memory:"The guard knows the player.",events})
 
 test("valid turn changes all enabled systems and leaves original unchanged",()=>{
  const original=initialWorldState(story)

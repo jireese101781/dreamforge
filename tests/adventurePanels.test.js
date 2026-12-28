@@ -6,7 +6,7 @@ import { createServer } from "vite"
 import { readWorldConfig, initialWorldState, SYSTEMS } from "../src/game/worldConfig.js"
 
 test("every adventure panel renders with empty and populated data", async () => {
-  const vite = await createServer({server:{middlewareMode:true,watch:null},appType:"custom"})
+  const vite = await createServer({server:{middlewareMode:true,watch:null,hmr:false},appType:"custom"})
   try {
     const {panelNames}=await vite.ssrLoadModule("/src/components/adventurePanelNames.js")
     const {GamePanel,PanelFrame}=await vite.ssrLoadModule("/src/components/AdventurePanels.jsx")
@@ -48,11 +48,17 @@ test("every adventure panel renders with empty and populated data", async () => 
     assert.match(enabled,/Quick, low-cost storytelling/)
     assert.match(enabled,/Pro Realism/)
     assert.match(enabled,/Immersive scenes, lifelike reactions/)
-    assert.match(enabled,/Up to 500 chars/)
+    assert.match(enabled,/1,000–1,500 chars/)
     assert.match(enabled,/5,000–10,000 chars/)
+    assert.match(enabled,/Detailed combat/)
+    assert.match(enabled,/Adaptive length/)
+    assert.match(enabled,/aria-label="3 stars"/)
+    assert.match(enabled,/aria-label="50 stars remaining"/)
     assert.doesNotMatch(enabled,/Response length|Offline test mode|Story engine|OpenAI narrator|Claude narrator/)
     const resumed=renderToStaticMarkup(React.createElement(StoryGame,{story,character,messages:[{id:1,type:"ai",text:"An older long reply",provider:"claude"}],coins:50,onSend(){},onExit(){}}))
     assert.match(resumed,/aria-label="Narration mode: Pro Realism"/)
+    const resumedCombat=renderToStaticMarkup(React.createElement(StoryGame,{story,character,messages:[{id:1,type:"ai",text:"An older combat reply",storyMode:"combat",provider:"claude"}],coins:50,onSend(){},onExit(){}}))
+    assert.match(resumedCombat,/aria-label="Narration mode: Combat"/)
     for(const [key,title] of Object.entries(panelNames)){
       assert.ok(enabled.includes('aria-label="'+title+'"'),key)
       if(key!=="profile")assert.ok(!disabled.includes('aria-label="'+title+'"'),key)

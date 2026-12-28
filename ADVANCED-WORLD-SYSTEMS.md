@@ -9,7 +9,7 @@ Open an existing world in Library → Edit, or create a new story. In Settings, 
 - **Combat and status effects**: configured guard/dodge mitigation for an AI-approved defense; named timed effects tick on completed turns. Other status effects and custom battle rules are narrator-driven.
 - **Living world**: configured events, weather, NPC routines and private NPC activity records. These advance during narrated turns, not while the app is closed. Standard ISO starting date/time displays an elapsed calendar; custom calendars remain narrative.
 - **Quests**: track start/complete status, configure branching and rewards; conditions and branches are AI-adjudicated.
-- **Test lab**: try one or several event proposals against the current draft. No API usage, real game coins or adventure writes. Reset to the draft's starting state.
+- **Test lab**: try one or several event proposals against the current draft. No API usage, real game stars or adventure writes. Reset to the draft's starting state.
 - **Media**: saved style/voice/ambience/video preferences only. No multimedia generator, audio playback or automatic media trigger added.
 
 The adventure toolbar displays the new purple icons only for enabled modules. Panels show persisted state. Skill, equip and purchase buttons compose an attempted action but do not send it automatically. The narrator decides feasibility and the validated reducer commits the outcome. Existing save keys and character assignments remain unchanged; old saves gain defaults lazily. No online accounts, cloud saves, publishing service or multiplayer infrastructure was introduced. Local storage is not an authoritative multiplayer database; snapshots and transcript history are limited by browser storage.
