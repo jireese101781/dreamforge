@@ -313,9 +313,9 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
                       {player ? <Portrait character={character} className="df-message-portrait" /> : <span className="df-narrator-mark" aria-hidden="true">✦</span>}
                       <span className="message-name">{player ? character.name : index === 0 ? "Opening scene" : "Narrator"}</span>
                     </div>
+                    {!player&&<TurnArtwork story={story} message={message}/>}
                     {editing===index?<div className="df-message-editor"><textarea aria-label="Edit message" value={draft} maxLength={message.type==="player"?16000:MAX_NARRATION_CHARS} onChange={e=>setDraft(e.target.value)}/><button type="button" disabled={busy||!draft.trim()} onClick={()=>{try{if(onRevise(index,draft.trim())){setEditing(null);setSuggestOpen(false)}}catch(e){setError(e.message)}}}>Save changes</button><button type="button" onClick={()=>setEditing(null)}>Cancel</button></div>:<div className="message-text" style={{whiteSpace:"pre-wrap"}}><RoleplayText text={message.text} player={player}/></div>}
                     {index===0&&!player&&<PlayGuide story={story}/>}
-                    {!player&&<TurnArtwork story={story} message={message}/>}
                     {message.receipts?.length>0 && <ul className="df-turn-receipts" aria-label="Gameplay changes">{message.receipts.map((receipt,i)=><li key={i}>{receipt}</li>)}</ul>}
                     <div className="df-message-tools">
                       <button type="button" aria-label="Message options" aria-expanded={menu===index} disabled={busy} onClick={()=>setMenu(menu===index?null:index)}>⋯</button>

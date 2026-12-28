@@ -375,9 +375,12 @@
 .df-play-guide svg{width:19px;height:19px}
 .df-play-guide p{white-space:pre-wrap;overflow-wrap:anywhere;margin:9px 0 0;font-size:15px;line-height:1.65}
 .df-opening-text{white-space:pre-wrap;overflow-wrap:anywhere}
-.df-turn-artwork{display:grid;gap:12px;margin:16px 0}
-.df-turn-artwork figure,.df-media-gallery figure{margin:0;border:1px solid rgb(var(--df-ink-8b5cf6,139 92 246) / .35);border-radius:14px;overflow:hidden;background:rgb(var(--df-ink-11131c,17 19 28));box-shadow:0 8px 24px rgb(var(--df-ink-8b5cf6,139 92 246) / .10)}
-.df-turn-artwork img{display:block;max-height:520px;max-width:100%;width:100%;object-fit:contain;background:rgb(var(--df-ink-11131c,17 19 28))}
-.df-turn-artwork figcaption,.df-media-gallery figcaption{padding:10px 14px;display:flex;align-items:center;gap:8px;color:var(--accent-light,#c4b5fd);font-size:13px;overflow-wrap:anywhere}
-.df-turn-artwork figcaption svg{width:18px;height:18px;flex:none}
-.df-ending-art{border-color:var(--accent-light,#c4b5fd)!important}
+.df-turn-artwork{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin:10px 0 16px;min-width:0}
+.df-media-gallery figure{margin:0;border:1px solid rgb(var(--df-ink-8b5cf6,139 92 246) / .35);border-radius:14px;overflow:hidden;background:rgb(var(--df-ink-11131c,17 19 28));box-shadow:0 8px 24px rgb(var(--df-ink-8b5cf6,139 92 246) / .10)}
+/* The border belongs to the image itself, not to a full-width card. Never upscale art. */
+.df-turn-artwork figure{display:flex;flex-direction:column;align-items:flex-start;width:fit-content;max-width:min(100%,520px);min-width:0;margin:0}
+.df-turn-artwork img{display:block;max-width:100%;max-height:min(310px,40vh);width:auto;height:auto;object-fit:contain;border:1px solid rgb(var(--df-ink-8b5cf6,139 92 246) / .35);border-radius:12px;box-shadow:0 8px 20px rgb(var(--df-ink-8b5cf6,139 92 246) / .10)}
+.df-media-gallery figcaption{padding:10px 14px;display:flex;align-items:center;gap:8px;color:var(--accent-light,#c4b5fd);font-size:13px;overflow-wrap:anywhere}
+.df-turn-artwork figcaption{display:flex;align-items:flex-start;gap:6px;padding:6px 0 0;color:var(--accent-light,#c4b5fd);font-size:12px;overflow-wrap:anywhere;max-width:100%;min-width:0;align-self:stretch;contain:inline-size}
+.df-turn-artwork figcaption svg{width:15px;height:15px;flex:none}
+.df-turn-artwork .df-ending-art img{border-color:var(--accent-light,#c4b5fd)}

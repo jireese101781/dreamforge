@@ -290,3 +290,21 @@
 .studio-tree-nodes{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr))}
 .studio-tree-nodes article{display:grid;gap:5px;padding:12px;border-left:2px solid var(--accent,#a78bfa);border-radius:8px;background:rgb(var(--df-ink-8b5cf6,139 92 246) / .1)}
 .studio-tree-nodes small,.studio-tree-nodes span{color:var(--muted,#b5acc9);font-size:12px;overflow-wrap:anywhere}
+
+/* Keep the everyday creation path separate from optional game-system editors. */
+.studio-page .studio-navigation{position:sticky;top:0;z-index:15;min-width:0;padding:8px;border:1px solid rgb(var(--df-ink-7956ad,121 86 173) / .32);border-radius:8px 8px 16px 16px;background:linear-gradient(180deg,rgb(var(--df-ink-211a30,33 26 48)),rgb(var(--df-ink-14111f,20 17 31)));box-shadow:0 10px 30px #0005}
+.studio-page .studio-primary-navigation{display:flex;align-items:flex-start;gap:8px;min-width:0}
+.studio-page .studio-navigation .studio-tabs{position:static;margin:0;padding:1px 1px 7px;min-width:0;background:none;border:0;border-radius:0;box-shadow:none}
+.studio-page .studio-main-tabs{flex:1;overflow-x:auto}
+.studio-page button.studio-advanced-toggle{display:flex;align-items:center;justify-content:center;gap:8px;flex:none;min-height:43px;white-space:nowrap;color:var(--accent-light,#c4b5fd);background:linear-gradient(145deg,var(--panel-light,#201b30),var(--panel,#14111f));border-color:rgb(var(--df-ink-a78bfa,167 139 250) / .45);border-radius:4px 10px 4px 10px}
+.studio-advanced-toggle .forge-glyph{width:18px;height:18px}
+.studio-advanced-chevron{font-size:18px;line-height:1;transition:transform .18s ease}
+.studio-page button.studio-advanced-toggle[aria-expanded="true"]{border-color:var(--accent-light,#c4b5fd);box-shadow:inset 0 -2px var(--accent,#8b5cf6)}
+.studio-advanced-toggle[aria-expanded="true"] .studio-advanced-chevron{transform:rotate(180deg)}
+.studio-page .studio-navigation .studio-advanced-tabs{margin-top:6px;padding-top:10px;border-top:1px solid rgb(var(--df-ink-a78bfa,167 139 250) / .25);overflow-x:auto}
+@media(max-width:700px){
+  .studio-page .studio-primary-navigation{flex-direction:column;align-items:stretch;gap:4px}
+  .studio-page .studio-main-tabs{flex:none;width:100%}
+  .studio-page button.studio-advanced-toggle{align-self:flex-end;min-height:36px;padding:7px 10px}
+}
+@media(prefers-reduced-motion:reduce){.studio-advanced-chevron{transition:none}}

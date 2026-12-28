@@ -6,12 +6,16 @@ import { EXTRA_LISTS, validateSkillTree } from "../game/advancedSystems"
 import {MediaLibrary,SlashCommandEditor,EndingEditor} from "./CreatorExtras"
 import {commandError,normalizeSlash,endingId,storyAudience,AUDIENCES} from "../game/creatorTools.js"
 
-const TABS = [
+const MAIN_TABS = [
   ["profile","Profile"],["settings","Settings"],["world","World"],["intro","Intro"],
-  ["stats","Stats"],["skills","Skills & ranks"],["combat","Combat"],["conditions","Status effects"],["inventory","Inventory"],["equipment","Equipment"],["economy","Economy"],
-  ["memory","Memory"],["quests","Quests"],["multiplayer","Multiplayer"],["media","Media"],
-  ["commands","Slash commands"],["endings","Endings"],["publish","Publish"]
+  ["media","Media"],["commands","Slash commands"],["endings","Endings"],["publish","Publish"]
 ]
+const ADVANCED_TABS = [
+  ["stats","Stats"],["skills","Skills & ranks"],["combat","Combat"],["conditions","Status effects"],
+  ["inventory","Inventory"],["equipment","Equipment"],["economy","Economy"],["memory","Memory"],["quests","Quests"],["multiplayer","Multiplayer"]
+]
+const TABS = [...MAIN_TABS,...ADVANCED_TABS]
+const isAdvancedTab = id=>ADVANCED_TABS.some(([key])=>key===id)
 const PRESET_DETAILS={
   "Minimal":["minimal","The essentials, without game systems"],
   "Fantasy RPG":["fantasy","Combat, progression and exploration"],
@@ -87,7 +91,23 @@ export default function CreatorStudio({editingStory,onSave,onBack,initialTab="pr
     const value=readWorldConfig(loadedDraft?.story ? {...loadedDraft.story,worldConfig:loadedDraft.config}:editingStory)
     return {...value,lists:{...value.lists,commands:value.lists.commands.map(normalizeSlash),endings:value.lists.endings.map((entry,i)=>({...entry,id:endingId(entry,i)}))}}
   })
-  const [tab,setTab]=useState(()=>TABS.some(([id])=>id===initialTab)?initialTab:"profile")
+  const [tab,setActiveTab]=useState(()=>TABS.some(([id])=>id===initialTab)?initialTab:"profile")
+  const [advancedOpen,setAdvancedOpen]=useState(()=>isAdvancedTab(initialTab))
+  const [lastMainTab,setLastMainTab]=useState(()=>MAIN_TABS.some(([id])=>id===initialTab)?initialTab:"settings")
+  function setTab(id){
+    if(isAdvancedTab(id))setAdvancedOpen(true)
+    else setLastMainTab(id)
+    setActiveTab(id)
+  }
+  function toggleAdvanced(){
+    if(advancedOpen&&isAdvancedTab(tab))setActiveTab(lastMainTab)
+    setAdvancedOpen(open=>!open)
+  }
+  const advancedTab=isAdvancedTab(tab)
+  const sectionTabs=advancedTab?ADVANCED_TABS:MAIN_TABS
+  const sectionIndex=sectionTabs.findIndex(([id])=>id===tab)
+  const previousTab=sectionTabs[sectionIndex-1]?.[0]||(advancedTab?lastMainTab:null)
+  const nextTab=sectionTabs[sectionIndex+1]?.[0]||(advancedTab?"publish":null)
   const [notice,setNotice]=useState("")
   const [attempted,setAttempted]=useState(false)
   const [preview,setPreview]=useState(false)
@@ -175,15 +195,24 @@ export default function CreatorStudio({editingStory,onSave,onBack,initialTab="pr
     case "publish":content=<>{field("Hashtags","hashtags","text")}{field("Visibility preference","visibility","select",{options:["Private","Unlisted","Public"]})}{section("Audience rating","Choose who the world is intended for.",<div className="studio-presets">{AUDIENCES.map(rating=><button type="button" key={rating} aria-pressed={storyAudience(story)===rating} className={storyAudience(story)===rating?"is-selected":""} onClick={()=>setStoryField("audience",rating)}><span className="studio-preset-icon"><ForgeIcon name={rating==="18+"?"lock":"world"}/></span><span><strong>{rating}</strong><small>{rating==="18+"?"For verified adults only; provider safeguards still apply.":"General audience · age-appropriate narration."}</small></span></button>)}</div>)}<p className="studio-note">All stories are stored locally for now. Visibility is a saved preference, not an online publication.</p><div className="studio-review"><h3>Required fields</h3>{REQUIRED_WORLD_FIELDS.map(([id,label])=><button key={label} onClick={()=>setTab(id)}>{missing.some(([,m])=>m===label)?"○":"✓"} {label} →</button>)}</div><div className="studio-review"><h3>Enabled systems</h3><p>{CREATOR_SYSTEMS.filter(([id])=>config.systems[id]).map(([,label])=>label).join(" · ")||"None — narrative only"}</p></div></>;break
     default:content=null
   }
+  const renderTab=([id,label])=><button role="tab" aria-selected={tab===id} id={`studio-tab-${id}`} aria-controls="studio-panel" key={id} className={tab===id?"active":""} onClick={()=>setTab(id)}><ForgeIcon name={id}/><span>{label}</span>{missing.some(([m])=>m===id)?<span className="studio-star"> ★</span>:TAB_SYSTEMS[id]&&!TAB_SYSTEMS[id].some(k=>config.systems[k])?<span className="studio-off"> Off</span>:null}</button>
   return <main className="df-page studio-page">
     <div className="studio-top"><button className="df-back" onClick={onBack}>← Library</button><div className="studio-top-actions"><button onClick={()=>setPreview(!preview)}>{preview?"Close preview":"Preview"}</button><button onClick={saveDraft}>Save draft</button><button className="studio-primary" onClick={save}>{editingStory?"Save changes":"Create story"}</button></div></div>
     <div className="studio-title"><div className="studio-title-copy"><span className="studio-title-emblem"><ForgeIcon name="forge"/></span><div><h1>{editingStory?"Edit world":"Creator Studio"}</h1><p>{story.title||"Untitled world"} · {CREATOR_SYSTEMS.filter(([id])=>config.systems[id]).length} optional systems enabled</p></div></div><div className="studio-progress"><strong>{REQUIRED_WORLD_FIELDS.length-missing.length} / {REQUIRED_WORLD_FIELDS.length} essentials</strong><progress max={REQUIRED_WORLD_FIELDS.length} value={REQUIRED_WORLD_FIELDS.length-missing.length}/></div></div>
     {loadedDraft&&<p className="studio-note">Restored a saved draft for this world.</p>}
     {legacy&&<button className="studio-legacy" onClick={importPrevious}>Import previous creator draft</button>}
-    <div className="studio-tabs" role="tablist" aria-label="World creation sections">{TABS.map(([id,label])=><button role="tab" aria-selected={tab===id} id={`studio-tab-${id}`} aria-controls="studio-panel" key={id} className={tab===id?"active":""} onClick={()=>setTab(id)}><ForgeIcon name={id}/><span>{label}</span>{missing.some(([m])=>m===id)?<span className="studio-star"> ★</span>:TAB_SYSTEMS[id]&&!TAB_SYSTEMS[id].some(k=>config.systems[k])?<span className="studio-off"> Off</span>:null}</button>)}</div>
+    <div className="studio-navigation">
+      <div className="studio-primary-navigation">
+        <div className="studio-tabs studio-main-tabs" role="tablist" aria-label="World creation sections">{MAIN_TABS.map(renderTab)}</div>
+        <button type="button" className="studio-advanced-toggle" aria-expanded={advancedOpen} aria-controls="studio-advanced-tabs" onClick={toggleAdvanced}>
+          <ForgeIcon name="advanced"/><span>Advanced Settings</span><span className="studio-advanced-chevron" aria-hidden="true">⌄</span>
+        </button>
+      </div>
+      {advancedOpen&&<div className="studio-tabs studio-advanced-tabs" id="studio-advanced-tabs" role="tablist" aria-label="Advanced world creation sections">{ADVANCED_TABS.map(renderTab)}</div>}
+    </div>
     {notice&&<p role={attempted&&missing.length?"alert":"status"} className="studio-note">{notice}</p>}
     {preview&&<section className="studio-preview">{story.cover&&<img src={story.cover} alt="Story cover"/>}<div><h2>{story.title||"Untitled world"}</h2><p>{genreLabel(story)} · {config.fields.oneLine||story.description}</p><p className="studio-preview-text">{story.openingScene||"No opening scene yet."}</p>{config.fields.playGuide?.trim()&&<><h3>Play guide</h3><p className="studio-preview-text">{config.fields.playGuide}</p></>}</div></section>}
     <div className="studio-panel" role="tabpanel" id="studio-panel" aria-labelledby={`studio-tab-${tab}`}><div className="studio-panel-heading"><div className="studio-panel-title"><span className="studio-panel-icon"><ForgeIcon name={tab}/></span><h2>{TABS.find(([id])=>id===tab)[1]}</h2></div>{systemsForTab&&<button onClick={()=>setTab("settings")}>System settings</button>}</div><p className="studio-note">{TAB_HELP[tab]}</p>{content}<div className="studio-note"><strong>Creator tip:</strong> {TAB_HELP[tab]} Optional fields can be left blank.</div></div>
-    <div className="studio-bottom"><button disabled={tab===TABS[0][0]} onClick={()=>setTab(TABS[Math.max(0,TABS.findIndex(([id])=>id===tab)-1)][0])}>← Previous</button><button className="studio-primary" onClick={()=>tab==="publish"?save():setTab(TABS[TABS.findIndex(([id])=>id===tab)+1][0])}>{tab==="publish"?"Save world":"Next →"}</button></div>
+    <div className="studio-bottom"><button disabled={!previousTab} onClick={()=>previousTab&&setTab(previousTab)}>{advancedTab&&sectionIndex===0?"← Back to main tabs":"← Previous"}</button><button className="studio-primary" onClick={()=>tab==="publish"?save():nextTab&&setTab(nextTab)}>{tab==="publish"?"Save world":advancedTab&&nextTab==="publish"?"Continue to publish →":"Next →"}</button></div>
   </main>
 }
