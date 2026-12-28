@@ -1,3 +1,4 @@
+import {genreLabel} from "../storyCatalog.js"
 import { useRef, useState, useEffect } from "react"
 import ForgeIcon from "./ForgeIcon"
 import StoryCard from "./StoryCard"
@@ -46,7 +47,7 @@ export default function HologramCarousel({stories,onNavigate,onOpen,detailOpen=f
       <div className="holo-beam" aria-hidden="true"/>
       <div className="holo-story" key={story.title}>
         <div className="holo-copy">
-          <span className="holo-genre"><ForgeIcon name="world"/>{story.genre}</span>
+          <span className="holo-genre"><ForgeIcon name="world"/>{genreLabel(story)}</span>
           <h3>{story.title}</h3>
           <p>{story.description}</p>
           <div className="holo-actions"><StoryCard story={story} onOpen={onOpen} triggerLabel="View story" /><button className="holo-secondary" onClick={()=>onNavigate("library")}>My library</button></div>

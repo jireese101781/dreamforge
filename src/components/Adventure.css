@@ -368,3 +368,10 @@
   border-color:var(--accent-light);background:linear-gradient(145deg,var(--panel-hover),var(--panel));
 }
 .df-adventure .df-mode-combat .df-mode-symbol .forge-glyph {filter:drop-shadow(0 0 3px var(--accent-light))}
+
+.df-play-guide{margin-top:22px;padding:16px 18px;border:1px solid rgb(var(--df-ink-8b5cf6,139 92 246) / .35);border-radius:13px;background:rgb(var(--df-ink-8b5cf6,139 92 246) / .09)}
+.df-play-guide>div{display:flex;align-items:center;gap:9px;color:var(--accent-light,#c4b5fd)}
+.df-play-guide h3{font-size:14px;margin:0;text-transform:uppercase;letter-spacing:.08em}
+.df-play-guide svg{width:19px;height:19px}
+.df-play-guide p{white-space:pre-wrap;overflow-wrap:anywhere;margin:9px 0 0;font-size:15px;line-height:1.65}
+.df-opening-text{white-space:pre-wrap;overflow-wrap:anywhere}

@@ -6,14 +6,14 @@ import ThemeSettings from "./components/ThemeSettings"
 import HologramCarousel from "./components/HologramCarousel"
 import CharacterCreator from "./components/CharacterStudio"
 import StoryCard, {StoryDetails} from "./components/StoryCard"
-import {categories,matchesCategory,filterStories} from "./storyCatalog.js"
+import {categories,matchesCategory,filterStories,genreLabel} from "./storyCatalog.js"
 import {HomeParticles} from "./components/ThemeParticles"
 import {ProfileBadge} from "./components/ProfileAppearance"
 import {readProfile} from "./profileData.js"
 import { PrologueScreen, StoryGame } from "./components/Adventure"
 import StoryCreator from "./components/CreatorStudio"
 import MultiplayerPage from "./components/MultiplayerPage"
-import { initialWorldState, readWorldConfig } from "./game/worldConfig"
+import { initialWorldState, readWorldConfig, openingNarration } from "./game/worldConfig"
 import { readTurnState } from "./game/storyTurn"
 import { buildMemoryContext, checkpointMemory, rewindMemory, withAdventureNotes } from "./game/recall"
 import {resolveEquippedCharacter,equipCharacter} from "./game/characterSelection"
@@ -443,7 +443,7 @@ function LibraryPage({
                 <h2>{story.title}</h2>
 
                 <p className="story-genre">
-                  {story.genre}
+                  {genreLabel(story)}
                 </p>
 
                 <p>
@@ -718,7 +718,7 @@ function App() {
   function beginAdventure() {
     if (!playingStory || !playerCharacter) return
     const state = initialWorldState(playingStory)
-    const startingMessage = {id:"prologue",type:"ai",text:playingStory.openingScene?.trim() || playingStory.prologue || playingStory.description || "Your adventure begins."}
+    const startingMessage = {id:"prologue",type:"ai",text:openingNarration(playingStory)}
     try {
       saveTurnProgress([startingMessage], state, "")
       setStoryMessages([startingMessage])

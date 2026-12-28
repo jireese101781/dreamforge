@@ -1,3 +1,4 @@
+import {genreLabel} from "../storyCatalog.js"
 import {useState} from "react"
 import ForgeIcon from "./ForgeIcon"
 import {AdventureParticles} from "./ThemeParticles"
@@ -15,7 +16,7 @@ export default function CharacterSelector({characters,story,onSelect,onCreate,on
     <section className="df-select-hero">
       {story?.cover&&<img src={story.cover} className="df-select-background" alt=""/>}
       <div className="df-select-world-art">{story?.cover?<img src={story.cover} alt={story.title+" cover"}/>:<ForgeIcon name="world"/>}</div>
-      <div className="df-select-hero-copy"><p className="df-select-world-title"><ForgeIcon name="world"/>{story?.title||"New adventure"}{story?.genre&&<span>{story.genre}</span>}</p><h1>Choose your character</h1><p>Enter the world as one of your characters. Your choice will be locked once the adventure begins.</p></div>
+      <div className="df-select-hero-copy"><p className="df-select-world-title"><ForgeIcon name="world"/>{story?.title||"New adventure"}{story?.genre&&<span>{genreLabel(story)}</span>}</p><h1>Choose your character</h1><p>Enter the world as one of your characters. Your choice will be locked once the adventure begins.</p></div>
     </section>
     {characters.length===0?<section className="df-select-empty"><span className="df-select-empty-emblem"><ForgeIcon name="characters"/></span><h2>Your roster is empty</h2><p>Create a character to begin this adventure.</p><button className="df-select-primary" onClick={onCreate}>＋ Create character</button></section>:<div className="df-select-layout">
       <section className="df-select-roster"><div className="df-select-section-head"><h2>Your characters <span>{characters.length}</span></h2><button className="df-select-secondary" onClick={onCreate}>＋ New character</button></div>

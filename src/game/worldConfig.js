@@ -1,3 +1,4 @@
+import { storyGenres } from "../storyCatalog.js"
 import { EXTRA_SYSTEMS, EXTRA_FIELDS, EXTRA_LISTS, initAdvanced } from "./advancedSystems.js"
 // Versioned, per-story configuration. Existing story fields and saved games remain valid.
 export const SYSTEMS = [
@@ -32,7 +33,15 @@ export const MODES = [
   ["free", "Free-flowing — resolve actions immediately"]
 ]
 
+export const EQUIPMENT_SLOTS = [
+  ["head","Head","equipment"],["chest","Chest / armor","equipment"],["hands","Hands / gloves","equipment"],
+  ["legs","Legs","equipment"],["feet","Feet / boots","equipment"],["mainHand","Main hand","combat"],
+  ["offHand","Off hand / shield","combat"],["neck","Neck / amulet","forge"],
+  ["ring1","Ring I","forge"],["ring2","Ring II","forge"],["back","Back / cape","equipment"],["accessory","Accessory","forge"]
+]
 export const DEFAULT_FIELDS = {
+  ...Object.fromEntries(EQUIPMENT_SLOTS.map(([id])=>["gear_"+id,""])),
+  xpPerLevel:100,xpGrowth:0,xpStart:0,
   ...EXTRA_FIELDS,
   oneLine:"", prompt:"", details:"", playGuide:"", startSituation:"", magic:"", factions:"",
   healthMax:100, healthStart:100, healthRecovery:15, healthRules:"",
@@ -67,6 +76,14 @@ export function boundNumber(value, fallback, min, max) {
   const number = Number(value)
   return value !== "" && value != null && Number.isFinite(number) ? Math.min(max,Math.max(min,Math.round(number))) : fallback
 }
+export function xpRequired(fields,level) {
+  const base=boundNumber(fields.xpPerLevel,100,1,1000000)
+  const growth=boundNumber(fields.xpGrowth,0,0,1000000)
+  return Math.min(1000000,base+growth*(Math.max(1,Number(level)||1)-1))
+}
+export function openingNarration(story) {
+  return story?.openingScene?.trim() || story?.prologue?.trim() || story?.description || "Your adventure begins."
+}
 export function initialWorldState(story) {
   const {systems,fields,lists} = readWorldConfig(story)
   const maxHealth = boundNumber(fields.healthMax,100,1,1000000)
@@ -76,10 +93,13 @@ export function initialWorldState(story) {
     const max = boundNumber(fields.manaMax,100,1,1000000)
     stats.Mana = boundNumber(fields.manaStart,max,0,max)
   }
-  if (systems.progression) stats.Level = boundNumber(fields.levelStart,1,1,boundNumber(fields.levelMax,100,1,1000000))
+  if (systems.progression) {
+    stats.Level = boundNumber(fields.levelStart,1,1,boundNumber(fields.levelMax,100,1,1000000))
+    stats.XP = boundNumber(fields.xpStart,0,0,xpRequired(fields,stats.Level)-1)
+  }
   if (systems.stats) for(const stat of lists.stats) {
     const name = String(stat.name || "").trim()
-    if (name && !["__proto__","constructor","prototype"].includes(name)) {
+    if (name && !["__proto__","constructor","prototype","Level","XP","Mana"].includes(name) && !name.startsWith("Relationship: ")) {
       const min=boundNumber(stat.min,0,-1000000,1000000)
       const max=boundNumber(stat.max,100,min,1000000)
       stats[name] = stat.type === "Toggle" ? (["true","1","on"].includes(String(stat.start).toLowerCase()) ? "On":"Off") : boundNumber(stat.start,min,min,max)
@@ -98,11 +118,14 @@ export function initialWorldState(story) {
   return {advanced:initAdvanced({systems,fields,lists}),health,maxHealth,location:String(fields.startSituation || lists.locations[0]?.name || "").trim() || "Location not established yet",inventory,stats,flags:{},discovered:[],turn:0}
 }
 
+export const REQUIRED_WORLD_FIELDS = [["profile","Story title"],["profile","Cover image"],["profile","Genre"],["world","Main prompt"],["intro","Prologue"],["intro","Opening scene"]]
 export function validateWorld(story, config) {
   const missing=[]
   if(!story.title?.trim()) missing.push(["profile","Story title"])
-  if(!story.genre?.trim()) missing.push(["profile","Genre"])
-  if(!config.fields.prompt?.trim()) missing.push(["world","Story premise / main prompt"])
+  if(!story.cover?.trim()) missing.push(["profile","Cover image"])
+  if(!storyGenres(story).length) missing.push(["profile","Genre"])
+  if(!config.fields.prompt?.trim()) missing.push(["world","Main prompt"])
   if(!story.prologue?.trim()) missing.push(["intro","Prologue"])
+  if(!story.openingScene?.trim()) missing.push(["intro","Opening scene"])
   return missing
 }

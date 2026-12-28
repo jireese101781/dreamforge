@@ -14,11 +14,11 @@ export const EXTRA_FIELDS = {
   imagePrompt:"", voiceStyle:"", ambienceStyle:"", videoPrompt:""
 }
 export const EXTRA_LISTS = {
-  skills:[["name","Skill name"],["description","Effect / requirements","area"],["level","Required level","number"],["mana","Mana cost","number"],["cooldown","Cooldown (turns)","number"],["unlocked","Initially unlocked","select",["No","Yes"]]],
+  skills:[["name","Skill name"],["description","Effect / requirements","area"],["branch","Skill tree / moveset"],["prerequisite","Prerequisite skill (exact name)"],["level","Required level","number"],["mana","Mana cost","number"],["cooldown","Cooldown (turns)","number"],["unlocked","Initially unlocked","select",["No","Yes"]]],
   classes:[["name","Class name"],["description","Abilities / requirements","area"],["level","Required level","number"],["unlocked","Starting class","select",["No","Yes"]]],
   ranks:[["name","Rank name"],["description","Requirements / rewards","area"],["level","Required level","number"]],
   currencies:[["name","Currency name"],["description","Currency rules","area"],["start","Starting balance","number"],["max","Maximum balance","number"]],
-  conditions:[["name","Status name"],["description","Effect / trigger rules","area"],["duration","Duration (turns)","number"]],
+  conditions:[["name","Status name"],["kind","Effect type","select",["Buff","Debuff","Neutral"]],["description","Effects / special rules","area"],["trigger","Trigger and removal conditions","area"],["duration","Duration (turns)","number"],["healthDelta","Health per turn (+ heal / − damage)","number"],["manaDelta","Mana per turn (+ restore / − drain)","number"],["statName","Custom numeric stat (exact name)"],["statDelta","Custom stat change per turn","number"]],
   worldEvents:[["name","Event name"],["description","Trigger / world consequences","area"]]
 }
 export const EXTRA_EVENT_TYPES = ["journal","npc_memory","npc_encounter","npc_activity","skill_unlock","skill_use","class_select","rank_select","equip","unequip","durability","currency","buy","sell","condition_add","condition_remove","world_event","weather","quest_start"]
@@ -29,10 +29,31 @@ const fail = message => {throw new Error(message)}
 const boundedArray=(value,max)=>Array.isArray(value)?value.slice(-max):[]
 const mapRecord = input => Object.fromEntries(Object.entries(input&&typeof input==="object"&&!Array.isArray(input)?input:{}).filter(([key])=>safe(key)).slice(0,100))
 const facts = value => boundedArray(value,12).filter(x=>typeof x==="string").map(x=>x.slice(0,300))
+// A creator should not accidentally create a circular or impossible unlock path.
+export function validateSkillTree(skills) {
+  const byName=new Map()
+  for(const skill of skills){
+    const name=String(skill.name||"").trim()
+    if(!name)continue
+    if(!safe(name)||byName.has(name))return "Use a unique, valid name for every skill: "+name
+    byName.set(name,skill)
+  }
+  for(const [name] of byName){
+    const path=new Set()
+    let next=name
+    while(next){
+      if(path.has(next))return "Skill tree contains a circular prerequisite: "+name
+      path.add(next)
+      if(!byName.has(next))return "Unknown prerequisite skill: "+next+" (required by "+name+")"
+      next=String(byName.get(next).prerequisite||"").trim()
+    }
+  }
+  return ""
+}
 export function initAdvanced(config) {
   const {systems,fields,lists}=config
   return {
-    journal:[],npcMemory:{},npcActivity:{},knowledge:[],learnedSkills:systems.skills?lists.skills.filter(x=>safe(x.name)&&x.unlocked==="Yes").map(x=>x.name.trim()):[],
+    journal:[],npcMemory:{},npcActivity:{},knowledge:[],learnedSkills:systems.skills?lists.skills.filter(x=>safe(x.name)&&x.unlocked==="Yes"&&!String(x.prerequisite||"").trim()&&num(x.level,1,1)<=(systems.progression?num(fields.levelStart,1,1,num(fields.levelMax,100,1)):1)).map(x=>x.name.trim()):[],
     cooldowns:{},className:systems.skills?lists.classes.find(x=>safe(x.name)&&x.unlocked==="Yes")?.name?.trim()||"":"",
     rankName:"",equipment:{},durability:{},currencies:systems.economy?Object.fromEntries(lists.currencies.filter(x=>safe(x.name)).map(x=>[x.name.trim(),num(x.start,0,0,num(x.max,1000000))])):{},
     conditions:{},worldEvents:[],weather:systems.worldEvents?String(fields.startingWeather||"").slice(0,200):"",activeQuests:[]
@@ -91,9 +112,12 @@ export function applyAdvancedEvent(state,config,event,receipts) {
       a.npcActivity[target]=reason
       a.npcActivity=Object.fromEntries(Object.entries(a.npcActivity).slice(-40))
       break
-    case "skill_unlock":
-      requireSystem("skills");skill();if(a.learnedSkills.includes(target))fail("Skill already learned")
+    case "skill_unlock": {
+      requireSystem("skills");const x=skill();if(a.learnedSkills.includes(target))fail("Skill already learned")
+      const prerequisite=String(x.prerequisite||"").trim()
+      if(prerequisite&&(!find(lists.skills,prerequisite)||!a.learnedSkills.includes(prerequisite)))fail("Prerequisite skill not learned")
       a.learnedSkills.push(target);receipts.push("Skill learned: "+target);break
+    }
     case "skill_use": {
       requireSystem("skills");const x=skill();if(!a.learnedSkills.includes(target))fail("Skill not learned")
       if(num(a.cooldowns[target],0)>state.turn)fail("Skill is on cooldown")
@@ -151,9 +175,31 @@ export function applyAdvancedEvent(state,config,event,receipts) {
     default:fail("Unknown advanced event")
   }
 }
-export function finishAdvancedTurn(state,config,receipts) {
+export function finishAdvancedTurn(state,config,receipts,newConditions=new Set()) {
   const a=state.advanced
-  if(config.systems.conditions)for(const [name,until] of Object.entries(a.conditions))if(until<=state.turn){delete a.conditions[name];receipts.push("Status expired: "+name)}
+  if(config.systems.conditions)for(const [name,until] of Object.entries(a.conditions)){
+    const effect=find(config.lists.conditions,name)
+    if(effect&&!newConditions.has(name)&&until>=state.turn){
+      const delta=(value)=>num(value,0,-1000000,1000000)
+      const change=(label,before,adjust,min,max,assign)=>{
+        if(!adjust)return
+        const after=Math.max(min,Math.min(max,before+adjust))
+        assign(after)
+        if(after!==before)receipts.push(name+" · "+label+": "+before+" → "+after)
+      }
+      if(config.systems.health)change("Health",state.health,delta(effect.healthDelta),0,state.maxHealth,v=>{state.health=v})
+      if(config.systems.mana){
+        const max=num(config.fields.manaMax,100,1)
+        change("Mana",num(state.stats.Mana,0,0,max),delta(effect.manaDelta),0,max,v=>{state.stats.Mana=v})
+      }
+      const statName=String(effect.statName||"").trim(), stat=find(config.lists.stats,statName)
+      if(config.systems.stats&&stat&&safe(statName)&&stat.type!=="Toggle"&&!["Mana","Level","XP"].includes(statName)&&!statName.startsWith("Relationship: ")){
+        const min=num(stat.min,0,-1000000),max=num(stat.max,100,min)
+        change(statName,num(state.stats[statName],min,min,max),delta(effect.statDelta),min,max,v=>{state.stats[statName]=v})
+      }
+    }
+    if(until<=state.turn){delete a.conditions[name];receipts.push("Status expired: "+name)}
+  }
   if(config.systems.skills)for(const [name,until] of Object.entries(a.cooldowns))if(until<=state.turn)delete a.cooldowns[name]
   if(config.systems.equipment)for(const [slot,name] of Object.entries(a.equipment))if(!state.inventory.includes(name))delete a.equipment[slot]
   a.activeQuests=a.activeQuests.filter(name=>!state.completedQuests.includes(name))

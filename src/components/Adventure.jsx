@@ -5,7 +5,8 @@ import { AdventureParticles } from "./ThemeParticles"
 import { GamePanel, PanelFrame } from "./AdventurePanels"
 import { panelNames } from "./adventurePanelNames"
 import { readTurnState } from "../game/storyTurn"
-import { readWorldConfig } from "../game/worldConfig"
+import { genreLabel } from "../storyCatalog.js"
+import { readWorldConfig, openingNarration, xpRequired } from "../game/worldConfig"
 import { MAX_NARRATION_CHARS, STORY_API_PROTOCOL, prepareRecentHistory, STORY_MODES, getStoryMode, canAffordTurn } from "../game/storyLimits"
 import { checkStoryServer } from "../game/storyApi"
 import { buildMemoryContext,MEMORY_LIMITS } from "../game/recall"
@@ -48,7 +49,7 @@ export function PrologueScreen({ story, character, onBegin, onBack }) {
               : <div className="df-prologue-cover-fallback" aria-hidden="true">✦</div>}
           </div>
           <div className="df-prologue-title">
-            <span className="df-adventure-label">{story.genre}</span>
+            <span className="df-adventure-label">{genreLabel(story)}</span>
             <h1>{story.title}</h1>
             {story.description && <p>{story.description}</p>}
             <div className="player-intro df-prologue-player">
@@ -58,13 +59,19 @@ export function PrologueScreen({ story, character, onBegin, onBack }) {
           </div>
         </div>
         <section className="prologue-story df-prologue-reading">
-          <h2>Prologue</h2>
-          <p>{story.prologue}</p>
+          <h2>Opening scene</h2>
+          <div className="df-opening-text"><RoleplayText text={openingNarration(story)}/></div>
+          {readWorldConfig(story).fields.playGuide?.trim()&&<PlayGuide story={story}/>}
           <button className="begin-adventure-button" onClick={onBegin}>Begin Adventure →</button>
         </section>
       </article>
     </main>
   )
+}
+
+function PlayGuide({story}) {
+  const guide=readWorldConfig(story).fields.playGuide
+  return typeof guide==="string"&&guide.trim()?<aside className="df-play-guide"><div><ForgeIcon name="library"/><h3>Play guide</h3></div><p>{guide}</p></aside>:null
 }
 
 function RoleplayText({ text, player }) {
@@ -272,7 +279,7 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
       <header className="story-game-header df-adventure-header">
         <div className="df-adventure-brand">
           <span className="df-adventure-emblem" aria-hidden="true"><ForgeIcon name="forge"/></span>
-          <div className="df-adventure-title"><h1>{story.title}</h1><span>{story.genre} · Playing as {character.name}</span></div>
+          <div className="df-adventure-title"><h1>{story.title}</h1><span>{genreLabel(story)} · Playing as {character.name}</span></div>
         </div>
         <div className="df-adventure-controls">
           <NarrationModePicker mode={mode} disabled={busy||ended} onChange={value=>{setMode(value);setSuggestOpen(false);setError("")}}/>
@@ -282,7 +289,7 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
       </header>
       <div className="df-adventure-body df-rpg-body">
         <div className="df-adventure-reader">
-          {(systems.health||systems.mana||systems.progression)&&<div className="df-rpg-hud"><div>{systems.health&&<HudMeter label="Health" icon="health" value={state.health} max={state.maxHealth} kind="hp"/>}</div><div className="df-hud-level">{systems.progression&&<><strong>LEVEL {state.stats.Level??1}</strong><div className="df-hud-track"><div style={{width:(state.stats.XP||0)+"%"}}/></div><small>{state.stats.XP||0} / 100 XP</small></>}</div><div>{systems.mana&&<HudMeter label="Mana" icon="mana" value={state.stats.Mana} max={fields.manaMax} kind="mp"/>}</div></div>}
+          {(systems.health||systems.mana||systems.progression)&&<div className="df-rpg-hud"><div>{systems.health&&<HudMeter label="Health" icon="health" value={state.health} max={state.maxHealth} kind="hp"/>}</div><div className="df-hud-level">{systems.progression&&<><strong>LEVEL {state.stats.Level??1}</strong><div className="df-hud-track"><div style={{width:Math.min(100,(state.stats.XP||0)/xpRequired(fields,state.stats.Level)*100)+"%"}}/></div><small>{state.stats.XP||0} / {xpRequired(fields,state.stats.Level)} XP</small></>}</div><div>{systems.mana&&<HudMeter label="Mana" icon="mana" value={state.stats.Mana} max={fields.manaMax} kind="mp"/>}</div></div>}
           <div ref={transcript} className="story-game-content df-adventure-log" role="log" aria-label="Adventure narration" tabIndex={0}>
             <div className="df-log-inner">
               {messages.map((message, index) => {
@@ -291,9 +298,10 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
                   <article key={`${message.id}-${index}`} className={`story-message ${player ? "player-message" : "ai-message"}`}>
                     <div className="df-message-header">
                       {player ? <Portrait character={character} className="df-message-portrait" /> : <span className="df-narrator-mark" aria-hidden="true">✦</span>}
-                      <span className="message-name">{player ? character.name : index === 0 ? "Prologue" : "Narrator"}</span>
+                      <span className="message-name">{player ? character.name : index === 0 ? "Opening scene" : "Narrator"}</span>
                     </div>
                     {editing===index?<div className="df-message-editor"><textarea aria-label="Edit message" value={draft} maxLength={message.type==="player"?16000:MAX_NARRATION_CHARS} onChange={e=>setDraft(e.target.value)}/><button type="button" disabled={busy||!draft.trim()} onClick={()=>{try{if(onRevise(index,draft.trim())){setEditing(null);setSuggestOpen(false)}}catch(e){setError(e.message)}}}>Save changes</button><button type="button" onClick={()=>setEditing(null)}>Cancel</button></div>:<div className="message-text" style={{whiteSpace:"pre-wrap"}}><RoleplayText text={message.text} player={player}/></div>}
+                    {index===0&&!player&&<PlayGuide story={story}/>}
                     {message.receipts?.length>0 && <ul className="df-turn-receipts" aria-label="Gameplay changes">{message.receipts.map((receipt,i)=><li key={i}>{receipt}</li>)}</ul>}
                     <div className="df-message-tools">
                       <button type="button" aria-label="Message options" aria-expanded={menu===index} disabled={busy} onClick={()=>setMenu(menu===index?null:index)}>⋯</button>

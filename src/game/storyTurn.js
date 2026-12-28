@@ -1,4 +1,4 @@
-import { initialWorldState, readWorldConfig, boundNumber } from "./worldConfig.js"
+import { initialWorldState, readWorldConfig, boundNumber, xpRequired } from "./worldConfig.js"
 import { MEMORY_LIMITS } from "./recall.js"
 import { MAX_NARRATION_CHARS } from "./storyLimits.js"
 
@@ -126,9 +126,9 @@ export function applyStoryTurn(story, rawState, proposal) {
         requireSystem("progression")
         if(!int(amount,1,1000)) fail("Invalid experience gain.")
         const max=boundNumber(fields.levelMax,100,1,1000000)
-        let level=boundNumber(state.stats.Level,1,1,max), xp=boundNumber(state.stats.XP,0,0,99)+amount
-        while(xp>=100&&level<max){xp-=100;level++}
-        state.stats.Level=level; state.stats.XP=level===max?Math.min(xp,99):xp
+        let level=boundNumber(state.stats.Level,1,1,max), xp=boundNumber(state.stats.XP,0,0,xpRequired(fields,level)-1)+amount
+        while(level<max&&xp>=xpRequired(fields,level)){xp-=xpRequired(fields,level);level++}
+        state.stats.Level=level; state.stats.XP=Math.min(xp,xpRequired(fields,level)-1)
         receipts.push("+"+amount+" XP · Level "+level); break
       }
       case "location":
@@ -149,6 +149,6 @@ export function applyStoryTurn(story, rawState, proposal) {
     }
   }
   state.turn++
-  finishAdvancedTurn(state,{systems,fields,lists},receipts)
+  finishAdvancedTurn(state,{systems,fields,lists},receipts,new Set(events.filter(event=>event.type==="condition_add").map(event=>event.target)))
   return {narration:proposal.narration.trim(),memory:proposal.memory.trim(),state,receipts}
 }
