@@ -1,5 +1,5 @@
 // Shared limits keep long generated turns, editing, and recent history in sync.
-export const STORY_API_PROTOCOL = "narration-tiers-v1"
+export const STORY_API_PROTOCOL = "narration-engines-v2"
 export const MIN_NARRATION_CHARS = 2000
 // Keep the older 24k limit for historical saves and message editing.
 export const MAX_NARRATION_CHARS = 24000
@@ -19,7 +19,17 @@ export function canAffordTurn(coins,mode,tier="basic") {
   return Number.isFinite(coins)&&coins>=turnCoinCost(mode,tier)
 }
 export const AI_REQUEST_TIMEOUT_MS = 120000
+export const CLAUDE_REQUEST_TIMEOUT_MS = 240000
 export const AI_TURN_TIMEOUT_MS = AI_REQUEST_TIMEOUT_MS * 3 + 15000
+export const CLAUDE_TURN_TIMEOUT_MS = CLAUDE_REQUEST_TIMEOUT_MS * 3 + 15000
+export const STORY_ENGINES = Object.freeze({
+  openai:Object.freeze({id:"openai",label:"OpenAI",key:"OPENAI_API_KEY"}),
+  claude:Object.freeze({id:"claude",label:"Claude",key:"ANTHROPIC_API_KEY"})
+})
+export function getStoryEngine(id="openai") {
+  if(typeof id!=="string"||!Object.hasOwn(STORY_ENGINES,id))throw new Error("Invalid story engine.")
+  return STORY_ENGINES[id]
+}
 
 function shorten(text,limit) {
   const value=String(text||"")

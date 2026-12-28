@@ -5,7 +5,7 @@ import { GamePanel, PanelFrame } from "./AdventurePanels"
 import { panelNames } from "./adventurePanelNames"
 import { readTurnState } from "../game/storyTurn"
 import { readWorldConfig } from "../game/worldConfig"
-import { MAX_NARRATION_CHARS, prepareRecentHistory, NARRATION_TIERS, turnCoinCost, canAffordTurn } from "../game/storyLimits"
+import { MAX_NARRATION_CHARS, STORY_API_PROTOCOL, prepareRecentHistory, NARRATION_TIERS, turnCoinCost, canAffordTurn } from "../game/storyLimits"
 import { checkStoryServer } from "../game/storyApi"
 
 function readAdventureState(storyId, characterId) {
@@ -93,6 +93,7 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
   const [suggestions,setSuggestions]=useState([])
   const [suggestStatus,setSuggestStatus]=useState("")
   const [mode,setMode] = useState("ai")
+  const [engine,setEngine] = useState("openai")
   const [narrationTier,setNarrationTier] = useState("basic")
   const [busy,setBusy] = useState(false)
   const [error,setError] = useState("")
@@ -139,12 +140,12 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
     const controller=new AbortController()
     setSuggestions([])
     setSuggestStatus("Generating possibilities…")
-    checkStoryServer({signal:controller.signal}).then(()=>fetch("/api/story/suggestions",{method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,body:JSON.stringify({story:Object.fromEntries(Object.entries(story).filter(([k])=>!["cover","media"].includes(k))),character:Object.fromEntries(Object.entries(character).filter(([k])=>k!=="avatar")),state,messages:prepareRecentHistory(messages,8)})}))
-      .then(async res=>{const data=await res.json().catch(()=>null);if(!res.ok) throw new Error(data?.error||"Restart npm run ai and retry.");return data})
+    checkStoryServer({engine,signal:controller.signal}).then(()=>fetch("/api/story/suggestions",{method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,body:JSON.stringify({story:Object.fromEntries(Object.entries(story).filter(([k])=>!["cover","media"].includes(k))),character:Object.fromEntries(Object.entries(character).filter(([k])=>k!=="avatar")),state,messages:prepareRecentHistory(messages,8),engine})}))
+      .then(async res=>{const data=await res.json().catch(()=>null);if(!res.ok) throw new Error(data?.error||"Restart npm run ai and retry.");if(data?.engine!==engine||data?.protocol!==STORY_API_PROTOCOL)throw new Error("AI server changed. Restart both Dreamforge terminals.");return data})
       .then(data=>{if(!controller.signal.aborted){setSuggestions(data.options);setSuggestStatus("")}})
       .catch(e=>{if(!controller.signal.aborted)setSuggestStatus(e.message+" Toggle the star to retry.")})
     return ()=>controller.abort()
-  },[suggestOpen,busy,ended,mode,messages])
+  },[suggestOpen,busy,ended,mode,engine,messages])
 
   useEffect(()=>{const field=inputRef.current;if(field){field.style.height="auto";field.style.height=Math.min(field.scrollHeight,180)+"px"}},[input])
 
@@ -173,7 +174,7 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
     setBusy(true)
     setError("")
     try {
-      if (await onSend(continuing?"":input.trim(),mode,continuing,narrationTier) !== false) {
+      if (await onSend(continuing?"":input.trim(),mode,continuing,narrationTier,engine) !== false) {
         if(!continuing)setInput("")
         setSuggestOpen(false)
         inputRef.current?.focus()
@@ -257,7 +258,7 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
           </div>
           <div className="df-composer">
             <div className="df-engine-row">
-              <label>Story engine <select aria-label="Story engine" value={mode} disabled={busy} onChange={e=>{setMode(e.target.value);setSuggestOpen(false);setError("")}}><option value="ai">AI narrator</option><option value="local">Offline test mode</option></select></label>
+              <label>Story engine <select aria-label="Story engine" value={mode==="local"?"local":engine} disabled={busy} onChange={e=>{const value=e.target.value;setMode(value==="local"?"local":"ai");if(value!=="local")setEngine(value);setSuggestOpen(false);setError("")}}><option value="openai">OpenAI narrator</option><option value="claude">Claude narrator</option><option value="local">Offline test mode</option></select></label>
 
               {mode==="ai"&&<div className="df-narration-tier"><label>Response length <select aria-label="Response length" value={narrationTier} disabled={busy||ended} onChange={e=>{setNarrationTier(e.target.value);setError("")}}>{Object.values(NARRATION_TIERS).map(option=><option key={option.id} value={option.id}>{option.label} · {option.coins} {option.coins===1?"coin":"coins"} ({option.min.toLocaleString("en-US")}–{option.max.toLocaleString("en-US")} chars)</option>)}</select></label></div>}
               <button type="button" className="df-continue" disabled={busy||ended||!affordable||editing!==null||mode!=="ai"} onClick={()=>sendMessage(true)}>Continue generating</button>

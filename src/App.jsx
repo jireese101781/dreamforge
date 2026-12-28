@@ -12,7 +12,7 @@ import { initialWorldState, readWorldConfig, boundNumber } from "./game/worldCon
 import { readTurnState } from "./game/storyTurn"
 import { recallAdventure } from "./game/recall"
 import { checkStoryServer } from "./game/storyApi"
-import { AI_TURN_TIMEOUT_MS, STORY_API_PROTOCOL, prepareRecentHistory, turnCoinCost, canAffordTurn } from "./game/storyLimits"
+import { AI_TURN_TIMEOUT_MS, CLAUDE_TURN_TIMEOUT_MS, STORY_API_PROTOCOL, prepareRecentHistory, turnCoinCost, canAffordTurn } from "./game/storyLimits"
 import { finishAdvancedTurn } from "./game/advancedSystems"
 import "./obsidian.css"
 import "./holographic.css"
@@ -1110,7 +1110,7 @@ function generateLocalStoryResponse(text, state) {
   return {narration:response,state,receipts}
 }
 
-  async function sendStoryAction(text, mode, continuing=false, narrationTier="basic") {
+  async function sendStoryAction(text, mode, continuing=false, narrationTier="basic", engine="openai") {
     if (!playingStory || !playerCharacter || turnLock.current) return false
     const coinCost=turnCoinCost(mode,narrationTier)
     if(!canAffordTurn(coins,mode,narrationTier))throw new Error("You need "+coinCost+" coins for this response.")
@@ -1130,16 +1130,16 @@ function generateLocalStoryResponse(text, state) {
         const story=Object.fromEntries(Object.entries(playingStory).filter(([key])=>!["cover","media"].includes(key)))
         const character=Object.fromEntries(Object.entries(playerCharacter).filter(([key])=>key!=="avatar"))
         const controller=new AbortController()
-        const timeout=setTimeout(()=>controller.abort(),AI_TURN_TIMEOUT_MS)
+        const timeout=setTimeout(()=>controller.abort(),engine==="claude"?CLAUDE_TURN_TIMEOUT_MS:AI_TURN_TIMEOUT_MS)
         try {
-          await checkStoryServer({tier:narrationTier,signal:controller.signal})
+          await checkStoryServer({tier:narrationTier,engine,signal:controller.signal})
           const response=await fetch("/api/story/turn",{
             method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,
-            body:JSON.stringify({story,character,state:saved.state,memory:saved.memory||"",messages:prepareRecentHistory(saved.messages),recall:systems.memory?recallAdventure(saved.messages,text,saved.state.location):[],action:continuing?"Continue the scene without any new player action.":text,continuing,narrationTier})
+            body:JSON.stringify({story,character,state:saved.state,memory:saved.memory||"",messages:prepareRecentHistory(saved.messages),recall:systems.memory?recallAdventure(saved.messages,text,saved.state.location):[],action:continuing?"Continue the scene without any new player action.":text,continuing,narrationTier,engine})
           })
           const data=await response.json().catch(()=>null)
           if(!response.ok||!data?.state||typeof data.narration!=="string") throw new Error(data?.error||"AI server unavailable. Start npm run ai in a second terminal.")
-          if(data.protocol!==STORY_API_PROTOCOL||data.narrationTier!==narrationTier||data.coinCost!==coinCost)throw new Error("The AI server changed while generating. Stop both terminals, then restart npm run ai and npm run dev from the same Dreamforge folder. Your adventure and coins are unchanged.")
+          if(data.protocol!==STORY_API_PROTOCOL||data.engine!==engine||data.narrationTier!==narrationTier||data.coinCost!==coinCost)throw new Error("The AI server changed while generating. Stop both terminals, then restart npm run ai and npm run dev from the same Dreamforge folder. Your adventure and coins are unchanged.")
           result=data
         } catch(error) {
           if(error.name==="AbortError") throw new Error("The narrator timed out. Your action was not saved.",{cause:error})
@@ -1149,7 +1149,7 @@ function generateLocalStoryResponse(text, state) {
       }
       // If another tab advanced the story while we waited, don't overwrite its save.
       if(loadTurnProgress().updatedAt!==saved.updatedAt) throw new Error("This adventure changed in another tab. Exit and reopen it before continuing.")
-      const updatedMessages=[...saved.messages,...(continuing?[]:[{id:crypto.randomUUID(),type:"player",text,beforeState}]),{id:crypto.randomUUID(),type:"ai",text:result.narration,receipts:result.receipts,engine:mode,coinCost,...(mode==="ai"?{narrationTier}:{}),...(continuing?{beforeState}:{})}]
+      const updatedMessages=[...saved.messages,...(continuing?[]:[{id:crypto.randomUUID(),type:"player",text,beforeState}]),{id:crypto.randomUUID(),type:"ai",text:result.narration,receipts:result.receipts,engine:mode,coinCost,...(mode==="ai"?{narrationTier,provider:engine}:{}),...(continuing?{beforeState}:{})}]
       saveTurnProgress(updatedMessages,result.state,result.memory||"")
       setStoryMessages(updatedMessages)
       setCoins(current=>Math.max(0,current-coinCost))

@@ -1,10 +1,11 @@
-import { STORY_API_PROTOCOL, getNarrationTier } from "./storyLimits.js"
+import { STORY_API_PROTOCOL, getNarrationTier, getStoryEngine } from "./storyLimits.js"
 
 const RESTART_MESSAGE="Outdated AI server detected. Stop both running terminals with Ctrl+C, then start npm run ai and npm run dev in the same updated Dreamforge folder."
 
 // A free local health check prevents requests reaching an outdated paid narrator.
-export async function checkStoryServer({tier="basic",signal,fetchImpl=fetch}={}) {
+export async function checkStoryServer({tier="basic",engine="openai",signal,fetchImpl=fetch}={}) {
   const expected=getNarrationTier(tier)
+  const selected=getStoryEngine(engine)
   const controller=new AbortController()
   const abort=()=>controller.abort()
   if(signal?.aborted)abort()
@@ -24,6 +25,8 @@ export async function checkStoryServer({tier="basic",signal,fetchImpl=fetch}={})
   }
   const offered=Array.isArray(data?.narrationTiers)?data.narrationTiers.find(item=>item?.id===expected.id):null
   if(data?.success!==true||data.protocol!==STORY_API_PROTOCOL||!offered||offered.coins!==expected.coins||offered.min!==expected.min||offered.max!==expected.max)throw new Error(RESTART_MESSAGE)
-  if(!data.configured)throw new Error("AI server is running, but no API key is configured. Check the .env file in this Dreamforge folder and restart npm run ai.")
+  const available=Array.isArray(data.engines)?data.engines.find(item=>item?.id===selected.id):null
+  if(!available||typeof available.configured!=="boolean")throw new Error(RESTART_MESSAGE)
+  if(!available.configured)throw new Error(selected.label+" is not configured. Add "+selected.key+" to the private .env file in this Dreamforge folder and restart npm run ai.")
   return data
 }
