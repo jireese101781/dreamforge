@@ -89,8 +89,7 @@ function RoleplayText({text,player}){
   return <NarrationBlocks blocks={parseNarration(text)}/>
 }
 
-// Reveal only the already validated and saved turn; never stream an unapproved
-// referee/narrator draft into the transcript or alter the saved message.
+// Reveal a validated draft; its unseen suffix is never committed on Stop.
 function TypingNarration({text,messageId,onComplete,onProgress}){
   const prepared=useMemo(()=>prepareNarrationReveal(text),[text])
   const [count,setCount]=useState(0)
@@ -98,7 +97,7 @@ function TypingNarration({text,messageId,onComplete,onProgress}){
   // preferences. CSS disables the blinking cursor for reduced motion, and
   // Show all is the explicit way to bypass the text reveal.
   useEffect(()=>startNarrationReveal(prepared.total,setCount,()=>onComplete(messageId)),[prepared,messageId,onComplete])
-  useLayoutEffect(()=>{onProgress()},[count,onProgress])
+  useLayoutEffect(()=>{onProgress(messageId,count)},[messageId,count,onProgress])
   return <NarrationBlocks blocks={revealNarration(prepared,count)} typing/>
 }
 
@@ -166,7 +165,7 @@ export function TurnArtwork({story,message}){
   return <div className="df-turn-artwork">{images.map(image=><figure key={image.id}><img src={image.data} alt={image.name||"Scene image"} loading="lazy"/><figcaption><ForgeIcon name="media"/>{imageHint(image)||image.name||"Scene image"}</figcaption></figure>)}{ending&&<figure className="df-ending-art"><img src={ending.data} alt={ending.name+" ending"} loading="lazy"/><figcaption><ForgeIcon name="endings"/>{ending.name}{ending.hint?" · "+ending.hint:""}</figcaption></figure>}</div>
 }
 
-export function StoryGame({ story, character, messages, progress, coins, onSend, onRevise, onExit, onSaveNotes, revealingMessageId=null, onRevealComplete }) {
+export function StoryGame({ story, character, messages, progress, coins, onSend, onRevise, onExit, onSaveNotes, revealingMessageId=null, onRevealComplete, turnPhase="" }) {
   const [input, setInput] = useState("")
   const [visibleCount,setVisibleCount]=useState(60)
   const revealEarlier=useRef(false)
@@ -186,6 +185,9 @@ export function StoryGame({ story, character, messages, progress, coins, onSend,
   const [busy,setBusy] = useState(false)
   const [error,setError] = useState("")
   const sendLock=useRef(false)
+  const requestController=useRef(null)
+  const visibleReveal=useRef({id:null,count:0})
+  const [stopping,setStopping]=useState(false)
   const transcript = useRef(null)
   const inputRef = useRef(null)
   const panelTrigger = useRef(null)
@@ -206,6 +208,19 @@ export function StoryGame({ story, character, messages, progress, coins, onSend,
     const element=transcript.current
     if(element&&pinnedToEnd.current)element.scrollTop=element.scrollHeight
   },[])
+  const trackReveal=useCallback((id,count)=>{
+    visibleReveal.current={id,count}
+    followNarration()
+  },[followNarration])
+  function stopNarration(){
+    if(revealing){
+      setStopping(true)
+      onRevealComplete(revealingMessageId,visibleReveal.current.id===revealingMessageId?visibleReveal.current.count:0)
+    }else if(turnPhase==="generating"){
+      setStopping(true)
+      requestController.current?.abort()
+    }
+  }
   useLayoutEffect(()=>{followNarration()},[revealing,followNarration])
   useEffect(() => {
     const element = transcript.current
@@ -288,8 +303,11 @@ export function StoryGame({ story, character, messages, progress, coins, onSend,
     setMenu(null)
     setBusy(true)
     setError("")
+    setStopping(false)
+    const controller=new AbortController()
+    requestController.current=controller
     try {
-      if (await onSend(continuing?"":input.trim(),mode,continuing) !== false) {
+      if (await onSend(continuing?"":input.trim(),mode,continuing,controller.signal) !== false) {
         if(!continuing)setInput("")
         setSuggestOpen(false)
         inputRef.current?.focus()
@@ -297,7 +315,9 @@ export function StoryGame({ story, character, messages, progress, coins, onSend,
     } catch(err) {
       setError(err?.message || "Could not complete the turn. Your action is still here.")
     } finally {
+      requestController.current=null
       sendLock.current=false
+      setStopping(false)
       setBusy(false)
     }
   }
@@ -333,7 +353,7 @@ export function StoryGame({ story, character, messages, progress, coins, onSend,
         <div className="df-adventure-controls">
           <NarrationModePicker mode={mode} disabled={turnPending||ended} onChange={value=>{setMode(value);setSuggestOpen(false);setError("")}}/>
           <span className="df-game-coins" title={coinCost+(coinCost===1?" star":" stars")+" per response"} aria-label={`${coins} stars remaining`}><span className="df-currency-icon" aria-hidden="true"><ForgeIcon name="forge"/></span>{coins}</span>
-          <button className="df-exit-button" disabled={busy} onClick={onExit}>Exit <span aria-hidden="true">↗</span></button>
+          <button className="df-exit-button" disabled={turnPending} onClick={onExit}>Exit <span aria-hidden="true">↗</span></button>
         </div>
       </header>
       <div className="df-adventure-body df-rpg-body">
@@ -353,8 +373,9 @@ export function StoryGame({ story, character, messages, progress, coins, onSend,
                       <span className="message-name">{player ? character.name : index === 0 ? "Opening scene" : "Narrator"}</span>
                     </div>
                     {!player&&<TurnArtwork story={story} message={message}/>}
-                    {editing===index?<div className="df-message-editor"><textarea aria-label="Edit message" value={draft} maxLength={message.type==="player"?16000:MAX_NARRATION_CHARS} onChange={e=>setDraft(e.target.value)}/><button type="button" disabled={busy||!draft.trim()} onClick={async()=>{setBusy(true);try{if(await onRevise(index,draft.trim())){setEditing(null);setSuggestOpen(false)}}catch(e){setError(e.message)}finally{setBusy(false)}}}>Save changes</button><button type="button" onClick={()=>setEditing(null)}>Cancel</button></div>:<div className="message-text" style={{whiteSpace:"pre-wrap"}}>{typing?<TypingNarration key={message.id} text={message.text} messageId={message.id} onComplete={onRevealComplete} onProgress={followNarration}/>:<RoleplayText text={message.text} player={player}/>}</div>}
+                    {editing===index?<div className="df-message-editor"><textarea aria-label="Edit message" value={draft} maxLength={message.type==="player"?16000:MAX_NARRATION_CHARS} onChange={e=>setDraft(e.target.value)}/><button type="button" disabled={busy||!draft.trim()} onClick={async()=>{setBusy(true);try{if(await onRevise(index,draft.trim())){setEditing(null);setSuggestOpen(false)}}catch(e){setError(e.message)}finally{setBusy(false)}}}>Save changes</button><button type="button" onClick={()=>setEditing(null)}>Cancel</button></div>:<div className="message-text" style={{whiteSpace:"pre-wrap"}}>{typing?<TypingNarration key={message.id} text={message.text} messageId={message.id} onComplete={onRevealComplete} onProgress={trackReveal}/>:<RoleplayText text={message.text} player={player}/>}</div>}
                     {index===0&&!player&&<PlayGuide story={story}/>}
+                    {message.interrupted&&<small className="df-interrupted-message">Narration stopped · Unfinished gameplay changes not applied</small>}
                     {!typing&&message.receipts?.length>0 && <ul className="df-turn-receipts" aria-label="Gameplay changes">{message.receipts.map((receipt,i)=><li key={i}>{receipt}</li>)}</ul>}
                     <div className="df-message-tools">
                       <button type="button" aria-label="Message options" aria-expanded={menu===index} disabled={turnPending} onClick={()=>setMenu(menu===index?null:index)}>⋯</button>
@@ -370,7 +391,7 @@ export function StoryGame({ story, character, messages, progress, coins, onSend,
             </div>
           </div>
           <div className="df-composer">
-            {revealing?<div className="df-narrator-progress df-narrator-reveal"><span role="status">✦ Narrator is typing…</span><button type="button" onClick={()=>onRevealComplete(revealingMessageId)}>Show all</button></div>:busy&&<div className="df-narrator-progress" role="status">✦ Dreamforge is weaving the next scene…</div>}
+            {(revealing||turnPhase==="generating")?<div className="df-narrator-progress df-narrator-reveal"><span role="status">{stopping?"Stopping…":revealing?"✦ Narrator is typing…":"✦ Dreamforge is weaving the next scene…"}</span><div className="df-reveal-actions">{revealing&&<button type="button" disabled={stopping} onClick={()=>onRevealComplete(revealingMessageId)}>Show all</button>}<button type="button" className="df-stop-narration" disabled={stopping} onClick={stopNarration}><span aria-hidden="true">■</span> Stop</button></div></div>:busy&&<div className="df-narrator-progress" role="status">{turnPhase==="saving"?"✦ Saving scene…":"✦ Dreamforge is weaving the next scene…"}</div>}
             {error&&<div className="df-turn-error" role="alert">{error}</div>}
             {ended&&<div className="df-turn-error" role="status">This adventure has ended.</div>}
             <div className="df-action-shortcuts df-tech-tools" aria-label="Chat tools">
@@ -380,7 +401,7 @@ export function StoryGame({ story, character, messages, progress, coins, onSend,
               {["inventory","equipment","economy","stats","skills","simulation","worldEvents","quests","relationships","memory","mana","progression","combat","conditions","npcs","media","commands","endings","multiplayer","profile"].filter(k=>k==="profile"||systems[k]).map(k=><button key={k} type="button" title={panelNames[k]} aria-label={panelNames[k]} aria-pressed={gamePanel===k} aria-controls={gamePanel===k?"df-game-panel":undefined} onClick={e=>{panelTrigger.current=e.currentTarget;setSuggestOpen(false);setGamePanel(v=>v===k?null:k)}}><ForgeIcon name={k}/></button>)}
               <button type="button" className="df-continue" title="Continue generating" aria-label="Continue generating" disabled={turnPending||ended||!affordable||editing!==null} onClick={()=>sendMessage(true)}><ForgeIcon name="progression"/><span>Continue</span></button>
             </div>
-            {gamePanel==="notes"?<NotesPanel notes={notes} busy={busy} onSave={async value=>setNotes(await onSaveNotes(value))} onClose={closePanel}/>:gamePanel&&<GamePanel kind={gamePanel} state={state} config={config} character={character} story={story} messages={messages} busy={busy||ended} onAction={text=>{setInput(text);setGamePanel(null);inputRef.current?.focus()}} onClose={closePanel}/>}
+            {gamePanel==="notes"?<NotesPanel notes={notes} busy={busy} onSave={async value=>setNotes(await onSaveNotes(value))} onClose={closePanel}/>:gamePanel&&<GamePanel kind={gamePanel} state={state} config={config} character={character} story={story} messages={progress?.messages??messages} busy={turnPending||ended} onAction={text=>{setInput(text);setGamePanel(null);inputRef.current?.focus()}} onClose={closePanel}/>}
             <div className="story-input-area">
               <textarea ref={inputRef} onInput={e=>{e.currentTarget.style.height="auto";e.currentTarget.style.height=Math.min(e.currentTarget.scrollHeight,180)+"px"}} aria-label="Your action" maxLength={6000} disabled={busy||ended} value={input} onChange={event => setInput(event.target.value)} onKeyDown={handleKeyDown} placeholder="What do you do?" rows={1} />
               <button aria-label="Send action" title={slash?.panel?"Open "+slash.panel+" · free":"Send · "+coinCost+(coinCost===1?" star":" stars")} onClick={()=>sendMessage()} disabled={!canSend||editing!==null}><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button>

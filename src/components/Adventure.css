@@ -396,3 +396,11 @@
 .df-narrator-reveal button{white-space:nowrap;border:1px solid currentColor;border-radius:6px;padding:4px 10px;background:transparent;color:inherit;font:inherit;cursor:pointer}
 .df-narrator-reveal button:hover,.df-narrator-reveal button:focus-visible{background:rgb(255 255 255 / .11)}
 @media(prefers-reduced-motion:reduce){.df-narration-typing:empty::after,.df-narration-typing>div:last-child::after{animation:none}}
+
+.df-reveal-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.df-narrator-reveal .df-stop-narration{background:rgb(255 255 255 / .10);font-weight:700}
+.df-stop-narration span{font-size:10px;margin-right:3px}
+.df-narrator-reveal button:disabled{opacity:.5;cursor:default}
+@media(max-width:440px){.df-narrator-reveal{flex-wrap:wrap}.df-reveal-actions{margin-left:auto}}
+
+.df-interrupted-message{display:block;margin-top:8px;opacity:.7;font-size:11px}

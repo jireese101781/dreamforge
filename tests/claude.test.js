@@ -105,3 +105,50 @@ test("a missing Claude key returns 503 even when OpenAI is configured",async()=>
     assert.equal(called,false)
   }finally{server.close()}
 })
+
+
+test("Stop cancels the Claude request signal, not just the UI",async()=>{
+  const controller=new AbortController()
+  const client=createClaudeClient("test-placeholder",{fetchImpl:async(_url,{signal})=>new Promise((resolve,reject)=>{
+    signal.addEventListener("abort",()=>reject(signal.reason),{once:true})
+    controller.abort()
+  })})
+  await assert.rejects(client.responses.create(request,{signal:controller.signal}),{name:"AbortError"})
+})
+
+test("aborting during the referee stage prevents a second paid provider call",async()=>{
+  const controller=new AbortController()
+  let calls=0
+  const client={responses:{create:async(_body,{signal})=>{
+    assert.strictEqual(signal,controller.signal)
+    calls++
+    controller.abort()
+    return {status:"completed",output_text:"{}"}
+  }}}
+  await assert.rejects(createNarratorProvider(client)(input,{signal:controller.signal}),{name:"AbortError"})
+  assert.equal(calls,1)
+})
+
+test("disconnecting from a story turn propagates cancellation to the provider",async()=>{
+  const controller=new AbortController()
+  let entered,aborted
+  const providerStarted=new Promise(resolve=>{entered=resolve})
+  const providerStopped=new Promise(resolve=>{aborted=resolve})
+  const app=createApp({claudeProvider:async(_input,{signal})=>{
+    entered()
+    await new Promise(resolve=>signal.addEventListener("abort",()=>{aborted();resolve()},{once:true}))
+    return proResponse
+  }})
+  const server=app.listen(0,"127.0.0.1")
+  await new Promise(resolve=>server.once("listening",resolve))
+  try{
+    const sent=fetch("http://127.0.0.1:"+server.address().port+"/api/story/turn",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(input),signal:controller.signal})
+    const failed=assert.rejects(sent,{name:"AbortError"})
+    await providerStarted
+    controller.abort()
+    await failed
+    let timeout
+    try{await Promise.race([providerStopped,new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error("Provider did not receive cancellation")),1500)})])}
+    finally{clearTimeout(timeout)}
+  }finally{server.closeAllConnections();server.close()}
+})

@@ -6,9 +6,11 @@ export const DEFAULT_CLAUDE_MODEL = "claude-opus-5-6"
 
 export function createClaudeClient(apiKey, {fetchImpl=fetch, timeout=CLAUDE_REQUEST_TIMEOUT_MS}={}) {
   if (!apiKey?.trim()) throw new Error("Missing Claude API key")
-  return {responses:{create:async ({model,instructions,input,max_output_tokens,text})=>{
+  return {responses:{create:async ({model,instructions,input,max_output_tokens,text},{signal}={})=>{
     // Opus 5.6 includes adaptive thinking in max_tokens. Reserve extra room
     // without increasing the visible narration limits enforced by the engine.
+    signal?.throwIfAborted()
+    const timeoutSignal=AbortSignal.timeout(timeout)
     const response=await fetchImpl("https://api.anthropic.com/v1/messages",{
       method:"POST",
       headers:{
@@ -16,7 +18,7 @@ export function createClaudeClient(apiKey, {fetchImpl=fetch, timeout=CLAUDE_REQU
         "anthropic-version":"2026-10-21",
         "content-type":"application/json"
       },
-      signal:AbortSignal.timeout(timeout),
+      signal:signal?AbortSignal.any([signal,timeoutSignal]):timeoutSignal,
       redirect:"error",
       body:JSON.stringify({
         model,

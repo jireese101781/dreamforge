@@ -47,7 +47,7 @@ export function revealNarration(prepared,count) {
 }
 
 // Keep a newly accepted message and its reveal marker in ONE display update.
-// The persisted transcript remains the full, untouched message array.
+// The staged transcript becomes durable only when the player finishes or stops.
 export function displayTranscript(messages,animateLatest=false) {
   const last=messages.at(-1)
   return {messages,revealingMessageId:animateLatest&&last?.type==="ai"?last.id:null}
@@ -56,10 +56,34 @@ export function finishTranscriptReveal(transcript,id) {
   return transcript.revealingMessageId===id?{...transcript,revealingMessageId:null}:transcript
 }
 
+// Serialize only what the reader has actually seen, closing any open style
+// markers. Parsing the saved prefix again never reveals hidden suffix text.
+export function narrationPrefix(text,count) {
+  const prepared=prepareNarrationReveal(text)
+  if(count>=prepared.total)return text
+  return revealNarration(prepared,count).map(block=>block.runs.map(run=>{
+    const marker=run.kind==="strong"?"**":run.kind==="action"?"*":""
+    return marker+run.text+marker
+  }).join("")).join("\n\n")
+}
+
+// A stopped draft cannot commit the full result's events, media, summary or
+// continuity ledger: some or all of those may describe the unseen suffix.
+export function settleNarrationTurn(saved,messages,result,count) {
+  const last=messages.at(-1)
+  const total=prepareNarrationReveal(last.text).total
+  if(count>=total)return {messages,state:result.state,memory:result.memory?.trim()?result.memory:saved.memory||"",interrupted:false}
+  if(!revealNarration(prepareNarrationReveal(last.text),count).some(block=>block.runs.some(run=>run.text.trim())))return null
+  const text=narrationPrefix(last.text,count)
+  const {id,engine,coinCost,storyMode,provider,beforeState}=last
+  const partial={id,type:"ai",text,engine,coinCost,storyMode,provider,interrupted:true,...(beforeState?{beforeState}:{})}
+  return {messages:[...messages.slice(0,-1),partial],state:saved.state,memory:saved.memory||"",interrupted:true}
+}
+
 // One visible glyph on each independently scheduled tick. Do not derive a
 // character offset from elapsed wall-clock time: a suspended/throttled tab
 // could otherwise go straight from the first frame to the entire response.
-export const NARRATION_GLYPH_INTERVAL_MS=14
+export const NARRATION_GLYPH_INTERVAL_MS=7
 export function startNarrationReveal(total,onCharacter,onComplete,{
   schedule=(callback,delay)=>setTimeout(callback,delay),
   cancel=timer=>clearTimeout(timer),

@@ -1,4 +1,4 @@
-import { displayTranscript, finishTranscriptReveal } from "./game/narrationReveal.js"
+import { displayTranscript, settleNarrationTurn } from "./game/narrationReveal.js"
 import { useState, useRef, useCallback } from "react"
 import BottomNav from "./components/BottomNav"
 import { readFavorites, ProfilePage, HistoryList } from "./components/WorldHub"
@@ -652,12 +652,19 @@ function App() {
   const [playStage, setPlayStage] =
     useState(null)
 
-  // Keep the newly saved narration and the presentation marker in the
-  // same React state, so no intermediate render can show the full new turn.
+  // Stage a validated draft and its reveal marker together. Commit only the
+  // accepted portion, never the unseen suffix of an interrupted turn.
   const [storyTranscript,setStoryTranscript]=useState(()=>displayTranscript([]))
   const {messages:storyMessages,revealingMessageId}=storyTranscript
   const [adventureProgress,setAdventureProgress]=useState(null)
-  const completeNarrationReveal=useCallback(id=>setStoryTranscript(current=>finishTranscriptReveal(current,id)),[])
+  const [turnPhase,setTurnPhase]=useState("")
+  const pendingReveal=useRef(null)
+  const completeNarrationReveal=useCallback((id,count=Infinity)=>{
+    const pending=pendingReveal.current
+    if(pending?.id!==id)return
+    pendingReveal.current=null
+    pending.resolve(count)
+  },[])
   const turnLock = useRef(false)
   function openStory(story){
     setDetailStory(userStories.find(s=>String(s.id)===String(story.id))||starterStories.find(s=>String(s.id)===String(story.id))||story)
@@ -778,15 +785,18 @@ function App() {
     }finally{turnLock.current=false}
   }
 
-  async function sendStoryAction(text, mode="basic", continuing=false) {
+  async function sendStoryAction(text, mode="basic", continuing=false, signal) {
     if (!playingStory || !playerCharacter || turnLock.current) return false
     const selected=getStoryMode(mode)
     const coinCost=selected.coins
     const engine=selected.engine
     if(!canAffordTurn(coins,mode))throw new Error("You need "+coinCost+(coinCost===1?" star":" stars")+" for this response.")
     turnLock.current = true
+    setTurnPhase("generating")
+    let saved
     try {
-      const saved=await loadTurnProgress()
+      saved=await loadTurnProgress()
+      if(signal?.aborted)return false
       const {systems,fields}=readWorldConfig(playingStory)
       if(systems.endings&&saved.state.ending) throw new Error("This adventure has reached its ending.")
       if(systems.health&&fields.deathRule==="permadeath"&&saved.state.health===0) throw new Error("This character's adventure has ended.")
@@ -796,11 +806,12 @@ function App() {
       const story=storyForAI(playingStory)
       const character=Object.fromEntries(Object.entries(playerCharacter).filter(([key])=>key!=="avatar"))
       const controller=new AbortController()
+      const requestSignal=signal?AbortSignal.any([signal,controller.signal]):controller.signal
       const timeout=setTimeout(()=>controller.abort(),engine==="claude"?CLAUDE_TURN_TIMEOUT_MS:AI_TURN_TIMEOUT_MS)
       try {
-        await checkStoryServer({mode,signal:controller.signal})
+        await checkStoryServer({mode,signal:requestSignal})
         const response=await fetch("/api/story/turn",{
-          method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,
+          method:"POST",headers:{"Content-Type":"application/json"},signal:requestSignal,
           body:JSON.stringify({story,character,state:saved.state,...buildMemoryContext(saved,text,saved.state.location),messages:prepareRecentHistory(saved.messages),action:continuing?"Continue the scene without any new player action.":text,continuing,mode})
         })
         const data=await response.json().catch(()=>null)
@@ -808,18 +819,44 @@ function App() {
         if(data.protocol!==STORY_API_PROTOCOL||data.engine!==engine||data.mode!==mode||data.coinCost!==coinCost||data.narration.length>selected.max||Array.from(data.narration.trim()).length<selected.min)throw new Error("The AI server changed while generating. Stop both terminals, then restart npm run ai and npm run dev from the same Dreamforge folder. Your adventure and stars are unchanged.")
         result=data
       } catch(error) {
+        if(signal?.aborted)return false
         if(error.name==="AbortError") throw new Error("The narrator timed out. Your action was not saved.",{cause:error})
         if(error instanceof TypeError) throw new Error("AI server unavailable. Start npm run ai in a second terminal.",{cause:error})
         throw error
       } finally {clearTimeout(timeout)}
-      // If another tab advanced the story while we waited, don't overwrite its save.
+      if(signal?.aborted)return false
+      // If another tab advanced the story while we waited, the final save
+      // checks the original version and refuses to overwrite it.
       const updatedMessages=[...saved.messages,...(continuing?[]:[{id:crypto.randomUUID(),type:"player",text,beforeState}]),{id:crypto.randomUUID(),type:"ai",text:result.narration,continuity:result.continuity||[],receipts:result.receipts,sceneImages:result.sceneImages||[],endingName:result.state.ending||"",engine:"ai",coinCost,storyMode:mode,provider:engine,...(continuing?{beforeState}:{})}]
-      await saveTurnProgress(saved,updatedMessages,result.state,result.memory?.trim()?result.memory:saved.memory||"")
-      // Only an accepted, durably saved narrator message receives the effect.
-      setStoryTranscript(displayTranscript(updatedMessages,true))
+      const count=await new Promise(resolve=>{
+        const id=updatedMessages.at(-1).id
+        // A Stop click racing the first reveal render still cancels safely.
+        const abort=()=>completeNarrationReveal(id,0)
+        pendingReveal.current={id,resolve:count=>{
+          signal?.removeEventListener("abort",abort)
+          resolve(count)
+        }}
+        signal?.addEventListener("abort",abort,{once:true})
+        if(signal?.aborted){abort();return}
+        setTurnPhase("revealing")
+        setStoryTranscript(displayTranscript(updatedMessages,true))
+      })
+      const accepted=settleNarrationTurn(saved,updatedMessages,result,count)
+      setTurnPhase("saving")
+      // Remove the reveal marker and its unshown suffix in the same render.
+      setStoryTranscript(displayTranscript(accepted?.messages??saved.messages))
+      if(!accepted)return false
+      await saveTurnProgress(saved,accepted.messages,accepted.state,accepted.memory)
       setCoins(current=>Math.max(0,current-coinCost))
       return true
-    } finally {turnLock.current=false}
+    } catch(error) {
+      if(saved)setStoryTranscript(displayTranscript(saved.messages))
+      throw error
+    } finally {
+      pendingReveal.current=null
+      setTurnPhase("")
+      turnLock.current=false
+    }
   }
 
   async function reviseStoryMessage(index, replacement) {
@@ -958,6 +995,7 @@ function App() {
           messages={storyMessages}
           revealingMessageId={revealingMessageId}
           onRevealComplete={completeNarrationReveal}
+          turnPhase={turnPhase}
           progress={adventureProgress}
           coins={coins}
           onSend={sendStoryAction}

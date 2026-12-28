@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import {parseInlineRoleplay,parseNarration,prepareNarrationReveal,revealNarration,startNarrationReveal,displayTranscript,finishTranscriptReveal,NARRATION_GLYPH_INTERVAL_MS} from "../src/game/narrationReveal.js"
+import {parseInlineRoleplay,parseNarration,prepareNarrationReveal,revealNarration,startNarrationReveal,displayTranscript,finishTranscriptReveal,narrationPrefix,settleNarrationTurn,NARRATION_GLYPH_INTERVAL_MS} from "../src/game/narrationReveal.js"
 
 const scene='*She smiles.*\n\n**Ren:** "Hello there!"\n\n*The rain slows.*'
 const allText=blocks=>blocks.map(b=>b.runs.map(r=>r.text).join("")).join("\n\n")
@@ -104,4 +104,39 @@ test("accepted sends and Continue enter the reader atomically with a fresh revea
   assert.deepEqual(finishTranscriptReveal(current,"continued"),{messages:continued,revealingMessageId:null})
   assert.deepEqual(displayTranscript(continued),{messages:continued,revealingMessageId:null})
   assert.equal(displayTranscript([player],true).revealingMessageId,null)
+})
+
+
+test("typing speed doubles to one glyph every 7 ms and stopping preserves visible Unicode text",()=>{
+  assert.equal(NARRATION_GLYPH_INTERVAL_MS,7)
+  const original='*A👩‍🚀 approaches.*\n\n**Ren:** "Secret outcome."'
+  const prepared=prepareNarrationReveal(original)
+  for(let count=1;count<prepared.total;count++){
+    const visible=allText(revealNarration(prepared,count))
+    assert.equal(allText(parseNarration(narrationPrefix(original,count))).trim(),visible.trim())
+  }
+  assert.equal(narrationPrefix(original,Infinity),original)
+})
+
+test("Stop saves partial Continue and Send prefixes without hidden mechanics, memory, or images",()=>{
+  const saved={messages:[{id:"opening",type:"ai",text:"The gate stands closed."}],state:{health:100,turn:0},memory:"Original summary"}
+  const player={id:"player",type:"player",text:"Open it.",beforeState:saved.state}
+  const draft={id:"new",type:"ai",text:"*Ren nods. The gate opens.*",receipts:["Health lost"],sceneImages:["secret"],continuity:[{value:"secret"}],endingName:"Secret ending",beforeState:saved.state,coinCost:3,provider:"claude",storyMode:"combat"}
+  const result={state:{health:10,turn:1,ending:"Secret ending"},memory:"Secret outcome"}
+  for(const messages of [[...saved.messages,draft],[...saved.messages,player,draft]]){
+    const partial=settleNarrationTurn(saved,messages,result,9)
+    assert.deepEqual(partial.messages.slice(0,-1),messages.slice(0,-1))
+    assert.equal(allText(parseNarration(partial.messages.at(-1).text)),"Ren nods.")
+    assert.equal(partial.messages.at(-1).interrupted,true)
+    assert.strictEqual(partial.state,saved.state)
+    assert.equal(partial.memory,saved.memory)
+    assert.strictEqual(partial.messages.at(-1).beforeState,saved.state)
+    assert.equal(partial.messages.at(-1).coinCost,3)
+    assert.doesNotMatch(JSON.stringify(partial),/secret|gate opens|Health lost/i)
+    assert.equal(settleNarrationTurn(saved,messages,result,0),null)
+    const full=settleNarrationTurn(saved,messages,result,Infinity)
+    assert.strictEqual(full.state,result.state)
+    assert.strictEqual(full.messages,messages)
+    assert.equal(full.memory,result.memory)
+  }
 })

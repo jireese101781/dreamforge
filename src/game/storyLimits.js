@@ -1,5 +1,5 @@
 // Shared limits keep long generated turns, editing, and recent history in sync.
-export const STORY_API_PROTOCOL = "story-typing-v12"
+export const STORY_API_PROTOCOL = "story-stop-v13"
 // Preserve longer historical saves and the message editor's existing limit.
 export const MAX_NARRATION_CHARS = 24000
 // Each player-facing mode fixes its provider, star price and narration range.
@@ -37,6 +37,7 @@ export function prepareRecentHistory(messages,limit=16) {
   const recent=messages.slice(-limit)
   return recent.map((message,index)=>({
     type:message?.type==="player"?"player":"ai",
+    ...(message?.type==="ai"&&message.interrupted?{interrupted:true}:{}),
     // Keep the latest two passages intact up to the narration limit; older
     // passages retain both the opening context and the final decision point.
     text:shorten(message?.text,index>=recent.length-2?MAX_NARRATION_CHARS:6000)

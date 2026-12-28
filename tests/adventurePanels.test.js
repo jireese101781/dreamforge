@@ -64,6 +64,11 @@ test("every adventure panel renders with empty and populated data", async () => 
     const revealing=renderReveal("new"),complete=renderReveal(null),reopened=renderReveal("old")
     assert.match(revealing,/Narrator is typing/)
     assert.match(revealing,/Show all/)
+    assert.match(revealing,/df-stop-narration/)
+    const generating=renderToStaticMarkup(React.createElement(StoryGame,{story,character,messages:messages.slice(0,1),coins:50,turnPhase:"generating",onSend(){},onExit(){}}))
+    assert.match(generating,/weaving the next scene/)
+    assert.match(generating,/df-stop-narration/)
+    assert.doesNotMatch(generating,/Show all/)
     assert.match(revealing,/Old opening is already visible/)
     assert.match(revealing,/Hello\./)
     assert.match(revealing,/df-narration-typing/)
@@ -72,7 +77,7 @@ test("every adventure panel renders with empty and populated data", async () => 
     for(const html of [complete,reopened]){
       assert.match(html,/fresh response/)
       assert.match(html,/Time advanced/)
-      assert.doesNotMatch(html,/Narrator is typing|Show all|df-narration-typing/)
+      assert.doesNotMatch(html,/Narrator is typing|Show all|df-narration-typing|df-stop-narration/)
     }
     // Continue appends a narrator-only turn; no player message is necessary.
     const continued=renderToStaticMarkup(React.createElement(StoryGame,{story,character,messages:[...messages,{id:"continued",type:"ai",text:"The continuation must reveal gradually.",storyMode:"pro"}],coins:50,revealingMessageId:"continued",onRevealComplete(){},onSend(){},onExit(){}}))
