@@ -63,6 +63,6 @@ test("shared story detail, theme previews, Discover and profile render with real
     assert.match(render(HomeParticles,{kind:"forge"}),/df-home-atmosphere/)
     assert.doesNotMatch(render(HomeParticles,{kind:"off"}),/df-particle-field/)
     const carousel=render(Carousel,{stories,onOpen(){},onNavigate(){}})
-    assert.match(carousel,/Pause automatic slides/);assert.match(carousel,/View story/)
+    assert.doesNotMatch(carousel,/df-holo-pause|Pause automatic slides|Resume automatic slides/);assert.match(carousel,/View story/)
   }finally{await vite.close()}
 })
