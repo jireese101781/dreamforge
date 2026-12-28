@@ -6,7 +6,7 @@ import { STORY_MODES, getStoryMode, turnCoinCost, canAffordTurn } from "../src/g
 
 const story={title:"Ember Academy",worldConfig:{systems:{}}}
 const input={mode:"pro",story,character:{name:"Ari"},action:"*I raise my hands and attempt a forbidden flame technique.* Where is the teacher? *I step back.*",continuing:false,state:initialWorldState(story)}
-const ruling={canon:"Ari cannot manifest flames yet. A teacher is not present.",resolution:"The physical attempt and retreat are possible; no fire appears.",beats:[
+const ruling={pace:"extended",canon:"Ari cannot manifest flames yet. A teacher is not present.",resolution:"The physical attempt and retreat are possible; no fire appears.",beats:[
   {source:"I raise my hands",kind:"action",verdict:"allowed",resolution:"Hands are raised."},
   {source:"attempt a forbidden flame technique",kind:"action",verdict:"blocked",resolution:"No fire manifests."},
   {source:"Where is the teacher?",kind:"speech",verdict:"speech",resolution:"An observer responds."},
@@ -35,7 +35,12 @@ test("referee and narrator receive ordered action, failed technique, speech and 
   const result=await provider(input)
   assert.equal(requests.length,2)
   assert.equal(requests[1].max_output_tokens,8500)
-  assert.match(requests[1].instructions,/Mandatory minimum 5000 visible/)
+  assert.match(requests[1].instructions,/No minimum beyond nonempty narration/)
+  assert.match(requests[1].instructions,/Default to second-person narration/)
+  assert.match(requests[1].instructions,/not a scripted essay/)
+  assert.match(requests[1].instructions,/No mandatory alternation of dialogue and action/)
+  assert.match(requests[0].instructions,/not input word count, selected model or star cost/)
+  assert.equal(JSON.parse(requests[1].input).refereeRuling.pace,"extended")
   assert.match(requests[1].instructions,/maximum 10000 rendered/)
   assert.equal(JSON.parse(requests[0].input).action,input.action)
   const passed=JSON.parse(requests[1].input).refereeRuling
@@ -87,52 +92,92 @@ test("HTTP returns a clear retry message for omitted beats without returning sta
   } finally {server.close()}
 })
 
-test("short draft expands once without changing the first turn's memory or events",async()=>{
+test("short draft needs no expansion and preserves its memory and events",async()=>{
   const draft={...output,events:[{type:"location",target:"Courtyard",amount:0,reason:"Observed surroundings"}]}
-  const {provider,requests}=mock(ruling,draft,{...longOutput,events:[],memory:"Do not use this expansion memory"})
+  const {provider,requests}=mock(ruling,draft)
   const result=await provider(input)
-  assert.equal(requests.length,3)
-  assert.equal(requests[2].text.format.name,"dreamforge_expansion")
-  assert.deepEqual(requests[2].text.format.schema.required,["blocks","coverage"])
-  assert.equal(JSON.parse(requests[2].input).shortDraft.includes("no flame"),true)
+  assert.equal(requests.length,2)
+  assert.ok(result.narration.length<500)
   assert.deepEqual(result.events,draft.events)
   assert.equal(result.memory,draft.memory)
-  assert.ok(result.narration.length>=STORY_MODES.pro.min)
   assert.equal(result.coverage,undefined)
 })
 
-test("speaker labels, discarded player lines and repeated whitespace do not satisfy the minimum",async()=>{
-  const padded={...output,blocks:[...output.blocks.slice(0,2),{...output.blocks[2],text:"You step back."+ " ".repeat(4000)+" The observer stands still."},{kind:"dialogue",speaker:"Ari",text:"X".repeat(3000)},{kind:"dialogue",speaker:"N".repeat(3000),text:"Hello."}]}
-  const {provider,requests}=mock(ruling,padded,output)
-  await assert.rejects(provider(input),{code:"NARRATION_TOO_SHORT"})
+const socialInput={...input,action:"...weird how?"}
+const socialRuling={pace:"brief",canon:"Aria wants advance notice of guests.",resolution:"Aria explains briefly.",beats:[{source:"...weird how?",kind:"speech",verdict:"speech",resolution:"Aria explains what she means."}]}
+const socialOutput={blocks:[{kind:"dialogue",speaker:"Aria",text:"Just text me before you bring someone over. That's all."}],coverage:[{beat:1,blocks:[1]}],memory:"Aria wants notice before guests visit.",events:[]}
+const verboseSocial={...socialOutput,blocks:[{...socialOutput.blocks[0],text:socialOutput.blocks[0].text+" "+("Please remember to let me know in advance. ".repeat(40)).trim()}]}
+
+test("a simple question receives a natural short reply in every mode without extra calls",async()=>{
+  for(const mode of Object.values(STORY_MODES)){
+    const {provider,requests}=mock(socialRuling,socialOutput)
+    const result=await provider({...socialInput,mode:mode.id})
+    assert.equal(requests.length,2)
+    assert.equal(result.narration,`**Aria:** "Just text me before you bring someone over. That's all."`)
+    assert.match(requests[1].instructions,/BINDING TURN PACE: BRIEF/)
+    assert.match(requests[1].instructions,/650 rendered characters/)
+    assert.deepEqual(requests[0].text.format.schema.properties.pace.enum,["brief","standard","extended"])
+  }
+})
+
+test("overlong brief reply is condensed once without changing original memory or events",async()=>{
+  const draft={...verboseSocial,events:[{type:"location",target:"Apartment",amount:0,reason:"Current location"}]}
+  const {provider,requests}=mock(socialRuling,draft,{...socialOutput,memory:"Ignore replacement memory",events:[]})
+  const result=await provider(socialInput)
   assert.equal(requests.length,3)
+  assert.equal(requests[2].text.format.name,"dreamforge_expansion")
+  assert.deepEqual(requests[2].text.format.schema.required,["blocks","coverage"])
+  assert.match(requests[2].instructions,/Condense the same turn to at most 650 rendered characters/)
+  assert.match(JSON.parse(requests[2].input).shortDraft,/Please remember/)
+  assert.deepEqual(result.events,draft.events)
+  assert.equal(result.memory,draft.memory)
+  assert.ok(result.narration.length<100)
 })
 
-test("exact 5000-character narration passes without additional request",async()=>{
-  const boundary={...output,blocks:[{kind:"action",speaker:"",text:"x".repeat(STORY_MODES.pro.min)}],coverage:ruling.beats.map((_,index)=>({beat:index+1,blocks:[1]}))}
-  const {provider,requests}=mock(ruling,boundary)
-  await provider(input)
-  assert.equal(requests.length,2)
+test("rendered brief cap includes labels and whitespace but excludes discarded player dialogue",async()=>{
+  const padded={...socialOutput,blocks:[{...socialOutput.blocks[0],text:"Just text me."+" ".repeat(700)+"That's all."},{kind:"dialogue",speaker:"Ari",text:"X".repeat(3000)}]}
+  const {provider,requests}=mock(socialRuling,padded,socialOutput)
+  assert.ok((await provider(socialInput)).narration.length<100)
+  assert.equal(requests.length,3)
+  const discarded=mock(socialRuling,{...socialOutput,blocks:[...socialOutput.blocks,{kind:"dialogue",speaker:"Ari",text:"X".repeat(3000)}]})
+  assert.ok((await discarded.provider(socialInput)).narration.length<100)
+  assert.equal(discarded.requests.length,2)
 })
 
-test("HTTP rejects a still-short expansion without returning state or advancing the turn",async()=>{
-  const {provider,requests}=mock(ruling,output,output)
+test("HTTP rejects a still-overlong brief correction without returning state or advancing the turn",async()=>{
+  const {provider,requests}=mock(socialRuling,verboseSocial)
   const server=createApp({claudeProvider:provider}).listen(0,"127.0.0.1")
   await new Promise(resolve=>server.once("listening",resolve))
   try {
-    const response=await fetch("http://127.0.0.1:"+server.address().port+"/api/story/turn",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(input)})
+    const response=await fetch("http://127.0.0.1:"+server.address().port+"/api/story/turn",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(socialInput)})
     assert.equal(response.status,502)
     const body=await response.json()
-    assert.match(body.error,/5,000-character minimum/)
+    assert.match(body.error,/keep this brief interaction concise/)
     assert.equal(body.state,undefined)
     assert.equal(requests.length,3)
   } finally {server.close()}
 })
 
+test("a brief label cannot force a complex multi-beat action into the short cap",async()=>{
+  const {provider,requests}=mock({...ruling,pace:"brief"},longOutput)
+  const result=await provider(input)
+  assert.equal(requests.length,2)
+  assert.equal(JSON.parse(requests[1].input).refereeRuling.pace,"standard")
+  assert.ok(result.narration.length>5000)
+})
+
+test("a short input can still trigger an extended consequential scene",async()=>{
+  const {provider,requests}=mock({...socialRuling,pace:"extended"},verboseSocial)
+  const result=await provider(socialInput)
+  assert.ok(result.narration.length>650)
+  assert.equal(requests.length,2)
+  assert.match(requests[1].instructions,/BINDING TURN PACE: EXTENDED/)
+})
+
 const withLength=length=>({...output,blocks:[{kind:"action",speaker:"",text:"x".repeat(length)}],coverage:ruling.beats.map((_,index)=>({beat:index+1,blocks:[1]}))})
 
 test("three modes expose their provider, range and star price",()=>{
-  assert.deepEqual(Object.values(STORY_MODES).map(m=>[m.engine,m.coins,m.min,m.max]),[["openai",1,1000,1500],["claude",3,1,6000],["claude",10,5000,10000]])
+  assert.deepEqual(Object.values(STORY_MODES).map(m=>[m.engine,m.coins,m.min,m.max]),[["openai",1,1,1500],["claude",3,1,6000],["claude",10,1,10000]])
   assert.equal(getStoryMode().id,"basic")
   for(const retired of ["constructor","local","extended","epic","openai","claude"])assert.throws(()=>getStoryMode(retired),/Invalid/)
   for(const mode of Object.values(STORY_MODES)){
@@ -149,14 +194,9 @@ test("server enforces all three character ranges and corrects out-of-range draft
     const result=await provider(selected)
     assert.equal(requests.length,2)
     assert.equal(result.narration.length,mode.min+2)
-    assert.match(requests[1].instructions,new RegExp("Mandatory minimum "+mode.min))
+    assert.match(requests[1].instructions,/No minimum beyond nonempty narration/)
     assert.match(requests[1].instructions,new RegExp("maximum "+mode.max))
     assert.equal(requests[1].max_output_tokens,mode.outputTokens)
-    if(mode.min>1){
-      const short=mock(ruling,withLength(mode.min-1),withLength(mode.min))
-      await short.provider(selected)
-      assert.equal(short.requests.length,3)
-    }
     const tooLong=mock(ruling,withLength(mode.max),withLength(mode.max))
     await assert.rejects(tooLong.provider(selected),{code:"NARRATION_TOO_LONG"})
     assert.equal(tooLong.requests.length,3)
@@ -174,8 +214,8 @@ test("Basic retains all covered beats while limiting the visible response",async
   const {provider,requests}=mock(ruling,basicOutput)
   const result=await provider({...input,mode:"basic"})
   assert.equal(requests.length,2)
-  assert.match(requests[1].instructions,/STRICT BASIC CAP/)
-  assert.ok(result.narration.length>=1000&&result.narration.length<=1500)
+  assert.match(requests[1].instructions,/BASIC: Keep all meaningful beats/)
+  assert.ok(result.narration.length<=1500)
   assert.match(result.narration,/no flame/)
   assert.match(result.narration,/teacher is in the courtyard/)
   assert.match(result.narration,/step back/)
@@ -204,7 +244,7 @@ test("HTTP binds modes to provider and star cost and rejects retired/overridden 
 })
 
 test("HTTP does not accept out-of-range provider replies even at the final boundary",async()=>{
-  const server=createApp({provider:async()=>({narration:"x".repeat(1501),memory:"",events:[]}),claudeProvider:async()=>({narration:"too short",memory:"",events:[]})}).listen(0,"127.0.0.1")
+  const server=createApp({provider:async()=>({narration:"x".repeat(1501),memory:"",events:[]}),claudeProvider:async()=>({narration:"   ",memory:"",events:[]})}).listen(0,"127.0.0.1")
   await new Promise(resolve=>server.once("listening",resolve))
   try {
     for(const mode of ["basic","pro"]){
@@ -212,7 +252,7 @@ test("HTTP does not accept out-of-range provider replies even at the final bound
       assert.equal(r.status,502)
       const body=await r.json()
       assert.equal(body.state,undefined)
-      assert.match(body.error,mode==="basic"?/1,500-character limit/:/5,000-character minimum/)
+      assert.match(body.error,mode==="basic"?/1,500-character limit/:/empty reply/)
     }
   }finally{server.close()}
 })
@@ -230,7 +270,7 @@ test("Combat adapts length to the exchange, handles failed attacks and leaves th
     assert.match(requests[1].instructions,/Do not automatically resolve the player's next dodge/)
     assert.match(requests[1].instructions,/Match the length to the actual action and complexity/)
     assert.match(requests[1].instructions,/does not enable disabled stats/)
-    assert.doesNotMatch(requests[1].instructions,/Aim for approximately null|PRO REALISM:|STRICT BASIC CAP:/)
+    assert.doesNotMatch(requests[1].instructions,/Aim for approximately null|PRO REALISM:|BASIC: Keep all meaningful beats/)
     assert.match(result.narration,/no flame/)
     assert.match(result.narration,/step back/)
     assert.equal(result.memory,draft.memory)
@@ -242,21 +282,17 @@ test("Combat adapts length to the exchange, handles failed attacks and leaves th
   assert.doesNotMatch(correction.requests[2].instructions,/approximately null/)
 })
 
-test("Basic rejects a still-short reply, including at the HTTP boundary",async()=>{
-  const {provider,requests}=mock(ruling,output,output)
-  await assert.rejects(provider({...input,mode:"basic"}),{code:"NARRATION_TOO_SHORT"})
-  assert.equal(requests.length,3)
-  const server=createApp({provider:async()=>({narration:"x".repeat(999),memory:"",events:[]})}).listen(0,"127.0.0.1")
+test("Basic accepts a genuinely short reply at the HTTP boundary",async()=>{
+  const server=createApp({provider:async()=>({narration:"**Ren:** \"Hello.\"",memory:"",events:[]})}).listen(0,"127.0.0.1")
   await new Promise(resolve=>server.once("listening",resolve))
   try {
     const response=await fetch("http://127.0.0.1:"+server.address().port+"/api/story/turn",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({...input,mode:"basic"})})
-    assert.equal(response.status,502)
+    assert.equal(response.status,200)
     const body=await response.json()
-    assert.match(body.error,/1,000-character minimum/)
-    assert.equal(body.state,undefined)
+    assert.match(body.narration,/Hello/)
+    assert.equal(body.coinCost,1)
   } finally {server.close()}
 })
-
 
 test("pinned memory reaches the actual referee and narrator prompt without additional model calls",async()=>{
   const {provider,requests}=mock()
