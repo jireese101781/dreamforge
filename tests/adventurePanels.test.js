@@ -74,6 +74,12 @@ test("every adventure panel renders with empty and populated data", async () => 
       assert.match(html,/Time advanced/)
       assert.doesNotMatch(html,/Narrator is typing|Show all|df-narration-typing/)
     }
+    // Continue appends a narrator-only turn; no player message is necessary.
+    const continued=renderToStaticMarkup(React.createElement(StoryGame,{story,character,messages:[...messages,{id:"continued",type:"ai",text:"The continuation must reveal gradually.",storyMode:"pro"}],coins:50,revealingMessageId:"continued",onRevealComplete(){},onSend(){},onExit(){}}))
+    assert.match(continued,/fresh response/)
+    assert.match(continued,/Narrator is typing/)
+    assert.match(continued,/Show all/)
+    assert.doesNotMatch(continued,/The continuation must reveal gradually/)
     const resumedCombat=renderToStaticMarkup(React.createElement(StoryGame,{story,character,messages:[{id:1,type:"ai",text:"An older combat reply",storyMode:"combat",provider:"claude"}],coins:50,onSend(){},onExit(){}}))
     assert.match(resumedCombat,/aria-label="Narration mode: Combat"/)
     for(const [key,title] of Object.entries(panelNames)){

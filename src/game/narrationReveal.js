@@ -46,12 +46,43 @@ export function revealNarration(prepared,count) {
   return result
 }
 
-// A long reply should not take minutes to finish. Animate at roughly 110
-// visible characters/second, smoothly increasing for long scenes (max 26s).
-export function narrationRevealDuration(total) {
-  return total<=0?0:Math.max(250,Math.min(26000,total/110*1000))
+// Keep a newly accepted message and its reveal marker in ONE display update.
+// The persisted transcript remains the full, untouched message array.
+export function displayTranscript(messages,animateLatest=false) {
+  const last=messages.at(-1)
+  return {messages,revealingMessageId:animateLatest&&last?.type==="ai"?last.id:null}
 }
-export function narrationRevealCount(total,elapsed) {
-  if(total<=0)return 0
-  return Math.min(total,Math.max(0,Math.floor(total*Math.max(0,elapsed)/narrationRevealDuration(total))))
+export function finishTranscriptReveal(transcript,id) {
+  return transcript.revealingMessageId===id?{...transcript,revealingMessageId:null}:transcript
+}
+
+// One visible glyph on each independently scheduled tick. Do not derive a
+// character offset from elapsed wall-clock time: a suspended/throttled tab
+// could otherwise go straight from the first frame to the entire response.
+export const NARRATION_GLYPH_INTERVAL_MS=14
+export function startNarrationReveal(total,onCharacter,onComplete,{
+  schedule=(callback,delay)=>setTimeout(callback,delay),
+  cancel=timer=>clearTimeout(timer),
+  interval=NARRATION_GLYPH_INTERVAL_MS
+}={}){
+  const length=Math.max(0,Math.floor(total)||0)
+  let count=0,timer=null,stopped=false
+  function tick(){
+    timer=null
+    if(stopped)return
+    if(count<length){
+      count++
+      onCharacter(count)
+    }
+    if(stopped)return
+    if(count===length){
+      stopped=true
+      onComplete()
+    }else timer=schedule(tick,interval)
+  }
+  timer=schedule(tick,interval)
+  return ()=>{
+    stopped=true
+    if(timer!==null)cancel(timer)
+  }
 }

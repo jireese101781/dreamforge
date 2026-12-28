@@ -11,7 +11,7 @@ import { readWorldConfig, openingNarration, xpRequired } from "../game/worldConf
 import { MAX_NARRATION_CHARS, STORY_API_PROTOCOL, prepareRecentHistory, STORY_MODES, getStoryMode, canAffordTurn } from "../game/storyLimits"
 import { checkStoryServer } from "../game/storyApi"
 import { buildMemoryContext,MEMORY_LIMITS } from "../game/recall"
-import { parseInlineRoleplay,parseNarration,prepareNarrationReveal,revealNarration,narrationRevealCount } from "../game/narrationReveal.js"
+import { parseInlineRoleplay,parseNarration,prepareNarrationReveal,revealNarration,startNarrationReveal } from "../game/narrationReveal.js"
 
 function readAdventureProgress(storyId,characterId){
   try{const saved=JSON.parse(localStorage.getItem(`dreamforge_progress_${storyId}`)||"null");return saved&&String(saved.characterId)===String(characterId)?saved:null}catch{return null}
@@ -94,22 +94,10 @@ function RoleplayText({text,player}){
 function TypingNarration({text,messageId,onComplete,onProgress}){
   const prepared=useMemo(()=>prepareNarrationReveal(text),[text])
   const [count,setCount]=useState(0)
-  useEffect(()=>{
-    if(!prepared.total||window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches){
-      onComplete(messageId)
-      return
-    }
-    let frame,started,last=0
-    const tick=now=>{
-      if(started===undefined)started=now
-      const next=narrationRevealCount(prepared.total,now-started)
-      if(next!==last){last=next;setCount(next)}
-      if(next>=prepared.total)onComplete(messageId)
-      else frame=requestAnimationFrame(tick)
-    }
-    frame=requestAnimationFrame(tick)
-    return ()=>cancelAnimationFrame(frame)
-  },[prepared,messageId,onComplete])
+  // Text must still type in embedded browsers and with reduced-motion
+  // preferences. CSS disables the blinking cursor for reduced motion, and
+  // Show all is the explicit way to bypass the text reveal.
+  useEffect(()=>startNarrationReveal(prepared.total,setCount,()=>onComplete(messageId)),[prepared,messageId,onComplete])
   useLayoutEffect(()=>{onProgress()},[count,onProgress])
   return <NarrationBlocks blocks={revealNarration(prepared,count)} typing/>
 }
@@ -365,7 +353,7 @@ export function StoryGame({ story, character, messages, progress, coins, onSend,
                       <span className="message-name">{player ? character.name : index === 0 ? "Opening scene" : "Narrator"}</span>
                     </div>
                     {!player&&<TurnArtwork story={story} message={message}/>}
-                    {editing===index?<div className="df-message-editor"><textarea aria-label="Edit message" value={draft} maxLength={message.type==="player"?16000:MAX_NARRATION_CHARS} onChange={e=>setDraft(e.target.value)}/><button type="button" disabled={busy||!draft.trim()} onClick={async()=>{setBusy(true);try{if(await onRevise(index,draft.trim())){setEditing(null);setSuggestOpen(false)}}catch(e){setError(e.message)}finally{setBusy(false)}}}>Save changes</button><button type="button" onClick={()=>setEditing(null)}>Cancel</button></div>:<div className="message-text" style={{whiteSpace:"pre-wrap"}}>{typing?<TypingNarration text={message.text} messageId={message.id} onComplete={onRevealComplete} onProgress={followNarration}/>:<RoleplayText text={message.text} player={player}/>}</div>}
+                    {editing===index?<div className="df-message-editor"><textarea aria-label="Edit message" value={draft} maxLength={message.type==="player"?16000:MAX_NARRATION_CHARS} onChange={e=>setDraft(e.target.value)}/><button type="button" disabled={busy||!draft.trim()} onClick={async()=>{setBusy(true);try{if(await onRevise(index,draft.trim())){setEditing(null);setSuggestOpen(false)}}catch(e){setError(e.message)}finally{setBusy(false)}}}>Save changes</button><button type="button" onClick={()=>setEditing(null)}>Cancel</button></div>:<div className="message-text" style={{whiteSpace:"pre-wrap"}}>{typing?<TypingNarration key={message.id} text={message.text} messageId={message.id} onComplete={onRevealComplete} onProgress={followNarration}/>:<RoleplayText text={message.text} player={player}/>}</div>}
                     {index===0&&!player&&<PlayGuide story={story}/>}
                     {!typing&&message.receipts?.length>0 && <ul className="df-turn-receipts" aria-label="Gameplay changes">{message.receipts.map((receipt,i)=><li key={i}>{receipt}</li>)}</ul>}
                     <div className="df-message-tools">

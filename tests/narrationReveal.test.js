@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import {parseInlineRoleplay,parseNarration,prepareNarrationReveal,revealNarration,narrationRevealCount,narrationRevealDuration} from "../src/game/narrationReveal.js"
+import {parseInlineRoleplay,parseNarration,prepareNarrationReveal,revealNarration,startNarrationReveal,displayTranscript,finishTranscriptReveal,NARRATION_GLYPH_INTERVAL_MS} from "../src/game/narrationReveal.js"
 
 const scene='*She smiles.*\n\n**Ren:** "Hello there!"\n\n*The rain slows.*'
 const allText=blocks=>blocks.map(b=>b.runs.map(r=>r.text).join("")).join("\n\n")
@@ -34,15 +34,74 @@ test("legacy dialogue and inline formatting still parse without replaying markdo
   assert.deepEqual(parseNarration('Ren: "Hi!"'),[{kind:"dialogue",runs:[{kind:"plain",text:'Ren: "Hi!"'}]}])
 })
 
-test("reveal timing advances smoothly, finishes, and is bounded for long replies",()=>{
-  for(const total of [1,50,1250,2500,5000,6000]){
-    const duration=narrationRevealDuration(total)
-    assert.ok(duration<=26000)
-    assert.equal(narrationRevealCount(total,0),0)
-    const half=narrationRevealCount(total,duration/2)
-    assert.ok(half<total)
-    assert.equal(narrationRevealCount(total,duration),total)
-    assert.equal(narrationRevealCount(total,duration+1000),total)
+test("real timers reveal actual successive text prefixes rather than the full response",async()=>{
+  const prepared=prepareNarrationReveal("*Hello!*")
+  const observed=[]
+  let completed=false
+  await new Promise(resolve=>{
+    startNarrationReveal(prepared.total,count=>observed.push(allText(revealNarration(prepared,count))),()=>{
+      completed=true
+      resolve()
+    })
+    assert.deepEqual(observed,[])
+    assert.equal(completed,false)
+  })
+  assert.deepEqual(observed,["H","He","Hel","Hell","Hello","Hello!"])
+  assert.equal(completed,true)
+})
+
+test("a delayed or throttled timer advances one glyph only, with no wall-clock catch-up",()=>{
+  let next
+  let complete=0
+  const counts=[]
+  const pending=startNarrationReveal(5,n=>counts.push(n),()=>complete++,{
+    schedule(callback,delay){assert.equal(delay,NARRATION_GLYPH_INTERVAL_MS);next=callback;return callback},
+    cancel(){next=null}
+  })
+  for(let n=1;n<=5;n++){
+    const callback=next
+    next=null
+    // A real timer could be delivered after minutes in a suspended tab.
+    // Even an enormous timestamp must not change what gets displayed.
+    callback(60000000*n)
+    assert.equal(counts.length,n)
+    assert.equal(counts.at(-1),n)
+    assert.equal(complete,n===5?1:0)
   }
-  assert.equal(narrationRevealCount(0,100),0)
+  assert.equal(next,null)
+  pending()
+})
+
+test("skip and unmount cancel pending animation callbacks, including late delivery",()=>{
+  let next
+  let completed=false
+  const counts=[]
+  const stop=startNarrationReveal(100,n=>counts.push(n),()=>{completed=true},{
+    schedule(callback){next=callback;return callback},
+    cancel(){next=null}
+  })
+  next()
+  const late=next
+  stop()
+  late()
+  assert.deepEqual(counts,[1])
+  assert.equal(completed,false)
+  assert.equal(next,null)
+})
+
+test("accepted sends and Continue enter the reader atomically with a fresh reveal marker",()=>{
+  const opening={id:"old",type:"ai",text:"Opening"}
+  const player={id:"player",type:"player",text:"Hello"}
+  const narration={id:"new",type:"ai",text:"Welcome"}
+  const continuation={id:"continued",type:"ai",text:"Ren smiles."}
+  const sent=[opening,player,narration]
+  const continued=[...sent,continuation]
+  assert.deepEqual(displayTranscript(sent,true),{messages:sent,revealingMessageId:"new"})
+  const current=displayTranscript(continued,true)
+  assert.equal(current.revealingMessageId,"continued")
+  assert.strictEqual(current.messages,continued)
+  assert.strictEqual(finishTranscriptReveal(current,"new"),current)
+  assert.deepEqual(finishTranscriptReveal(current,"continued"),{messages:continued,revealingMessageId:null})
+  assert.deepEqual(displayTranscript(continued),{messages:continued,revealingMessageId:null})
+  assert.equal(displayTranscript([player],true).revealingMessageId,null)
 })
