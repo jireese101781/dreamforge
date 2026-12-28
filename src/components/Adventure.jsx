@@ -1,5 +1,5 @@
 import {storyForAI,resolveSlash,sceneArt,endingArt,imageHint} from "../game/creatorTools.js"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import "./Adventure.css"
 import ForgeIcon from "./ForgeIcon"
 import { AdventureParticles } from "./ThemeParticles"
@@ -132,16 +132,17 @@ function NarrationModePicker({mode,onChange,disabled}) {
 export function NotesPanel({notes,onSave,onClose,busy=false}){
   const [draft,setDraft]=useState(notes||"")
   const [status,setStatus]=useState("")
-  function save(e){e.preventDefault();try{onSave(draft);setStatus("Saved · included in the next narration request.")}catch(err){setStatus(err.message||"Could not save notes.")}}
+  const [saving,setSaving]=useState(false)
+  async function save(e){e.preventDefault();if(saving)return;setSaving(true);try{await onSave(draft);setStatus("Saved · included in the next narration request.")}catch(err){setStatus(err.message||"Could not save notes.")}finally{setSaving(false)}}
   return <PanelFrame kind="notes" title="Story notes" id="df-notes-panel" onClose={onClose}>
     <div className="df-notes-intro"><span><ForgeIcon name="lock"/></span><div><strong>Pinned memory</strong><p>Names, promises, secrets, and details you never want the narrator to lose. Private reminders are not NPC knowledge.</p></div></div>
     <form className="df-notes-form" onSubmit={save}>
       <label htmlFor="df-story-notes">Notes for this adventure</label>
       <textarea id="df-story-notes" maxLength={MEMORY_LIMITS.notes} value={draft} onChange={e=>{setDraft(e.target.value);setStatus("")}} placeholder={"• Aria promised to return at sunset.\n• The silver ring belonged to my mother.\n• Only Ren knows the secret passage."} rows={7}/>
-      <div className="df-notes-footer"><small>{draft.length.toLocaleString("en-US")} / {MEMORY_LIMITS.notes.toLocaleString("en-US")}</small><button type="submit" disabled={busy||draft===notes}><ForgeIcon name="notes"/> Save notes</button></div>
+      <div className="df-notes-footer"><small>{draft.length.toLocaleString("en-US")} / {MEMORY_LIMITS.notes.toLocaleString("en-US")}</small><button type="submit" disabled={busy||saving||draft===notes}><ForgeIcon name="notes"/> Save notes</button></div>
       {status&&<p role="status" className="df-notes-status">{status}</p>}
       {draft!==notes&&!status&&<p className="df-notes-status">Unsaved changes · save before closing.</p>}
-      <p className="df-panel-note">Saved on this device and sent to your chosen AI when you generate. Editing notes is free.</p>
+      <p className="df-panel-note">Pinned notes are always sent to your narrator. Long-term memory also retrieves earlier scenes and tracks lasting facts automatically. Editing notes is free.</p>
     </form>
   </PanelFrame>
 }
@@ -153,9 +154,11 @@ export function TurnArtwork({story,message}){
   return <div className="df-turn-artwork">{images.map(image=><figure key={image.id}><img src={image.data} alt={image.name||"Scene image"} loading="lazy"/><figcaption><ForgeIcon name="media"/>{imageHint(image)||image.name||"Scene image"}</figcaption></figure>)}{ending&&<figure className="df-ending-art"><img src={ending.data} alt={ending.name+" ending"} loading="lazy"/><figcaption><ForgeIcon name="endings"/>{ending.name}{ending.hint?" · "+ending.hint:""}</figcaption></figure>}</div>
 }
 
-export function StoryGame({ story, character, messages, coins, onSend, onRevise, onExit, onSaveNotes }) {
+export function StoryGame({ story, character, messages, progress, coins, onSend, onRevise, onExit, onSaveNotes }) {
   const [input, setInput] = useState("")
-  const [notes,setNotes]=useState(()=>{const saved=readAdventureProgress(story.id,character.id)?.notes;return typeof saved==="string"?saved.slice(0,MEMORY_LIMITS.notes):""})
+  const [visibleCount,setVisibleCount]=useState(60)
+  const revealEarlier=useRef(false)
+  const [notes,setNotes]=useState(()=>{const saved=progress?.notes??readAdventureProgress(story.id,character.id)?.notes;return typeof saved==="string"?saved.slice(0,MEMORY_LIMITS.notes):""})
   const [menu,setMenu]=useState(null)
   const [editing,setEditing]=useState(null)
   const [draft,setDraft]=useState("")
@@ -175,7 +178,7 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
   const inputRef = useRef(null)
   const panelTrigger = useRef(null)
   const pinnedToEnd = useRef(true)
-  const state = readTurnState(story,readAdventureState(story.id, character.id))
+  const state = useMemo(()=>readTurnState(story,progress?.state??readAdventureState(story.id,character.id)),[story,character.id,progress,messages])
   const config = readWorldConfig(story)
   const {systems,fields} = config
   const ended = (systems.endings && !!state?.ending) || (systems.health && readWorldConfig(story).fields.deathRule==="permadeath" && state?.health===0)
@@ -192,6 +195,13 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
       pinnedToEnd.current = true
     }
   }, [messages])
+  useEffect(()=>{
+    if(revealEarlier.current&&transcript.current){
+      const element=transcript.current
+      element.scrollTop=element.scrollHeight-revealEarlier.current.height+revealEarlier.current.top
+      revealEarlier.current=false
+    }
+  },[visibleCount])
 
   useEffect(() => {
     const element = transcript.current
@@ -213,14 +223,20 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
   useEffect(()=>{
     if(!suggestOpen || busy || ended) return
     const controller=new AbortController()
-    setSuggestions([])
-    setSuggestStatus("Generating possibilities…")
-    checkStoryServer({mode,signal:controller.signal}).then(()=>fetch("/api/story/suggestions",{method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,body:JSON.stringify({...buildMemoryContext({...readAdventureProgress(story.id,character.id),messages,notes},"",state.location,8),story:storyForAI(story),character:Object.fromEntries(Object.entries(character).filter(([k])=>k!=="avatar")),state,messages:prepareRecentHistory(messages,8),mode})}))
+    Promise.resolve().then(()=>{
+      if(controller.signal.aborted)return
+      setSuggestions([])
+      setSuggestStatus("Generating possibilities…")
+      return checkStoryServer({mode,signal:controller.signal})
+    }).then(()=>{
+      if(controller.signal.aborted)throw new DOMException("Aborted","AbortError")
+      return fetch("/api/story/suggestions",{method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,body:JSON.stringify({...buildMemoryContext({...(progress??readAdventureProgress(story.id,character.id)),messages,notes},"",state.location,8),story:storyForAI(story),character:Object.fromEntries(Object.entries(character).filter(([k])=>k!=="avatar")),state,messages:prepareRecentHistory(messages,8),mode})})
+    })
       .then(async res=>{const data=await res.json().catch(()=>null);if(!res.ok) throw new Error(data?.error||"Restart npm run ai and retry.");if(data?.mode!==mode||data?.engine!==selected.engine||data?.protocol!==STORY_API_PROTOCOL)throw new Error("AI server changed. Restart both Dreamforge terminals.");return data})
       .then(data=>{if(!controller.signal.aborted){setSuggestions(data.options);setSuggestStatus("")}})
       .catch(e=>{if(!controller.signal.aborted)setSuggestStatus(e.message+" Toggle the star to retry.")})
     return ()=>controller.abort()
-  },[suggestOpen,busy,ended,mode,messages,notes])
+  },[suggestOpen,busy,ended,mode,messages,notes,progress,story,character,state,selected.engine])
 
   useEffect(()=>{const field=inputRef.current;if(field){field.style.height="auto";field.style.height=Math.min(field.scrollHeight,180)+"px"}},[input])
 
@@ -305,7 +321,9 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
           {(systems.health||systems.mana||systems.progression)&&<div className="df-rpg-hud"><div>{systems.health&&<HudMeter label="Health" icon="health" value={state.health} max={state.maxHealth} kind="hp"/>}</div><div className="df-hud-level">{systems.progression&&<><strong>LEVEL {state.stats.Level??1}</strong><div className="df-hud-track"><div style={{width:Math.min(100,(state.stats.XP||0)/xpRequired(fields,state.stats.Level)*100)+"%"}}/></div><small>{state.stats.XP||0} / {xpRequired(fields,state.stats.Level)} XP</small></>}</div><div>{systems.mana&&<HudMeter label="Mana" icon="mana" value={state.stats.Mana} max={fields.manaMax} kind="mp"/>}</div></div>}
           <div ref={transcript} className="story-game-content df-adventure-log" role="log" aria-label="Adventure narration" tabIndex={0}>
             <div className="df-log-inner">
-              {messages.map((message, index) => {
+              {messages.length>visibleCount&&<button type="button" className="df-load-earlier" onClick={()=>{const element=transcript.current;if(element)revealEarlier.current={height:element.scrollHeight,top:element.scrollTop};pinnedToEnd.current=false;setVisibleCount(n=>n+60)}}>Load earlier messages ({messages.length-visibleCount} remaining)</button>}
+              {messages.slice(-visibleCount).map((message, offset) => {
+                const index=Math.max(0,messages.length-visibleCount)+offset
                 const player = message.type === "player"
                 return (
                   <article key={`${message.id}-${index}`} className={`story-message ${player ? "player-message" : "ai-message"}`}>
@@ -314,7 +332,7 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
                       <span className="message-name">{player ? character.name : index === 0 ? "Opening scene" : "Narrator"}</span>
                     </div>
                     {!player&&<TurnArtwork story={story} message={message}/>}
-                    {editing===index?<div className="df-message-editor"><textarea aria-label="Edit message" value={draft} maxLength={message.type==="player"?16000:MAX_NARRATION_CHARS} onChange={e=>setDraft(e.target.value)}/><button type="button" disabled={busy||!draft.trim()} onClick={()=>{try{if(onRevise(index,draft.trim())){setEditing(null);setSuggestOpen(false)}}catch(e){setError(e.message)}}}>Save changes</button><button type="button" onClick={()=>setEditing(null)}>Cancel</button></div>:<div className="message-text" style={{whiteSpace:"pre-wrap"}}><RoleplayText text={message.text} player={player}/></div>}
+                    {editing===index?<div className="df-message-editor"><textarea aria-label="Edit message" value={draft} maxLength={message.type==="player"?16000:MAX_NARRATION_CHARS} onChange={e=>setDraft(e.target.value)}/><button type="button" disabled={busy||!draft.trim()} onClick={async()=>{setBusy(true);try{if(await onRevise(index,draft.trim())){setEditing(null);setSuggestOpen(false)}}catch(e){setError(e.message)}finally{setBusy(false)}}}>Save changes</button><button type="button" onClick={()=>setEditing(null)}>Cancel</button></div>:<div className="message-text" style={{whiteSpace:"pre-wrap"}}><RoleplayText text={message.text} player={player}/></div>}
                     {index===0&&!player&&<PlayGuide story={story}/>}
                     {message.receipts?.length>0 && <ul className="df-turn-receipts" aria-label="Gameplay changes">{message.receipts.map((receipt,i)=><li key={i}>{receipt}</li>)}</ul>}
                     <div className="df-message-tools">
@@ -322,7 +340,7 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
                       {menu===index&&<div className="df-message-menu">
                         <button type="button" onClick={()=>{setEditing(index);setDraft(message.text);setMenu(null)}}>Edit</button>
                         <button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(message.text);setMenu(null)}catch{setError("Could not copy message.")}}}>Copy</button>
-                        <button type="button" onClick={()=>{try{onRevise(index,null);setMenu(null);setSuggestOpen(false)}catch(e){setError(e.message)}}}>Delete</button>
+                        <button type="button" disabled={busy} onClick={async()=>{setBusy(true);try{if(await onRevise(index,null)){setMenu(null);setSuggestOpen(false)}}catch(e){setError(e.message)}finally{setBusy(false)}}}>Delete</button>
                       </div>}
                     </div>
                   </article>
@@ -341,7 +359,7 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
               {["inventory","equipment","economy","stats","skills","simulation","worldEvents","quests","relationships","memory","mana","progression","combat","conditions","npcs","media","commands","endings","multiplayer","profile"].filter(k=>k==="profile"||systems[k]).map(k=><button key={k} type="button" title={panelNames[k]} aria-label={panelNames[k]} aria-pressed={gamePanel===k} aria-controls={gamePanel===k?"df-game-panel":undefined} onClick={e=>{panelTrigger.current=e.currentTarget;setSuggestOpen(false);setGamePanel(v=>v===k?null:k)}}><ForgeIcon name={k}/></button>)}
               <button type="button" className="df-continue" title="Continue generating" aria-label="Continue generating" disabled={busy||ended||!affordable||editing!==null} onClick={()=>sendMessage(true)}><ForgeIcon name="progression"/><span>Continue</span></button>
             </div>
-            {gamePanel==="notes"?<NotesPanel notes={notes} busy={busy} onSave={value=>setNotes(onSaveNotes(value))} onClose={closePanel}/>:gamePanel&&<GamePanel kind={gamePanel} state={state} config={config} character={character} story={story} messages={messages} busy={busy||ended} onAction={text=>{setInput(text);setGamePanel(null);inputRef.current?.focus()}} onClose={closePanel}/>}
+            {gamePanel==="notes"?<NotesPanel notes={notes} busy={busy} onSave={async value=>setNotes(await onSaveNotes(value))} onClose={closePanel}/>:gamePanel&&<GamePanel kind={gamePanel} state={state} config={config} character={character} story={story} messages={messages} busy={busy||ended} onAction={text=>{setInput(text);setGamePanel(null);inputRef.current?.focus()}} onClose={closePanel}/>}
             <div className="story-input-area">
               <textarea ref={inputRef} onInput={e=>{e.currentTarget.style.height="auto";e.currentTarget.style.height=Math.min(e.currentTarget.scrollHeight,180)+"px"}} aria-label="Your action" maxLength={6000} disabled={busy||ended} value={input} onChange={event => setInput(event.target.value)} onKeyDown={handleKeyDown} placeholder="What do you do?" rows={1} />
               <button aria-label="Send action" title={slash?.panel?"Open "+slash.panel+" · free":"Send · "+coinCost+(coinCost===1?" star":" stars")} onClick={()=>sendMessage()} disabled={!canSend||editing!==null}><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button>

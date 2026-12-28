@@ -1,3 +1,4 @@
+import {CONTINUITY_SCHEMA,normalizeContinuity} from "./continuity.js"
 import {sceneMetadata} from "./creatorTools.js"
 import { initialWorldState, readWorldConfig, boundNumber, xpRequired } from "./worldConfig.js"
 import { MEMORY_LIMITS } from "./recall.js"
@@ -31,9 +32,9 @@ export function readTurnState(story, raw) {
 
 export const EVENT_TYPES = ["health","defend","mana","stat","toggle","relationship","item_add","item_remove","xp","location","time","quest","ending","scene_image",...EXTRA_EVENT_TYPES]
 export const TURN_SCHEMA = {
-  type:"object", additionalProperties:false, required:["narration","memory","events"],
+  type:"object", additionalProperties:false, required:["narration","memory","events","continuity"],
   properties:{
-    narration:{type:"string"}, memory:{type:"string"},
+    narration:{type:"string"}, memory:{type:"string"}, continuity:CONTINUITY_SCHEMA,
     events:{type:"array",items:{type:"object",additionalProperties:false,required:["type","target","amount","reason"],properties:{
       type:{type:"string",enum:EVENT_TYPES}, target:{type:"string"}, amount:{type:"integer"}, reason:{type:"string"}
     }}}
@@ -158,5 +159,5 @@ export function applyStoryTurn(story, rawState, proposal) {
   }
   state.turn++
   finishAdvancedTurn(state,{systems,fields,lists},receipts,new Set(events.filter(event=>event.type==="condition_add").map(event=>event.target)))
-  return {narration:proposal.narration.trim(),memory:proposal.memory.trim(),state,receipts,sceneImages}
+  return {narration:proposal.narration.trim(),memory:proposal.memory.trim(),continuity:normalizeContinuity(proposal.continuity),state,receipts,sceneImages}
 }

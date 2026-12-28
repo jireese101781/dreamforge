@@ -18,6 +18,7 @@ import MultiplayerPage from "./components/MultiplayerPage"
 import { initialWorldState, readWorldConfig, openingNarration } from "./game/worldConfig"
 import { readTurnState } from "./game/storyTurn"
 import { buildMemoryContext, checkpointMemory, rewindMemory, withAdventureNotes } from "./game/recall"
+import {readAdventureProgress,writeAdventureProgress} from "./game/adventureStorage.js"
 import {resolveEquippedCharacter,equipCharacter} from "./game/characterSelection"
 import CharacterSelector from "./components/CharacterSelector"
 import { checkStoryServer } from "./game/storyApi"
@@ -653,6 +654,7 @@ function App() {
   const [storyMessages, setStoryMessages] =
     useState([])
 
+  const [adventureProgress,setAdventureProgress]=useState(null)
   const turnLock = useRef(false)
   function openStory(story){
     setDetailStory(userStories.find(s=>String(s.id)===String(story.id))||starterStories.find(s=>String(s.id)===String(story.id))||story)
@@ -684,16 +686,18 @@ function App() {
      PLAY STORY FUNCTIONS
   ========================= */
 
-  function startPlayingStory(story, fresh=false) {
+  async function startPlayingStory(story, fresh=false) {
+    if(turnLock.current)return
     if(!mayPlayStory(story)){alert(ADULT_LOCK_MESSAGE);return}
     if(fresh) story={...story,sourceStoryId:story.sourceStoryId||story.id,id:crypto.randomUUID()};
     let progress = null
+    turnLock.current=true
     try {
-      progress = JSON.parse(localStorage.getItem(`dreamforge_progress_${story.id}`) || "null")
-    } catch {
-      alert("This adventure's saved progress could not be read. It has not been overwritten.")
+      progress = await readAdventureProgress(story.id)
+    } catch(error) {
+      alert("This adventure's saved progress could not be read. It has not been overwritten. "+error.message)
       return
-    }
+    } finally{turnLock.current=false}
 
     if(progress?.story&&!mayPlayStory(progress.story)){alert(ADULT_LOCK_MESSAGE);return}
     if (progress && Array.isArray(progress.messages) && progress.messages.length > 0) {
@@ -702,8 +706,13 @@ function App() {
         alert("This adventure belongs to a character that is no longer available. Your saved progress has not been changed.")
         return
       }
-      setPlayingStory(story)
+      const savedStory=progress.story?.title?{...progress.story,id:story.id}:story
+      let savedState
+      try{savedState=readTurnState(savedStory,progress.state||JSON.parse(localStorage.getItem(`dreamforge_state_${story.id}_${savedCharacter.id}`)||"null"))}
+      catch{alert("The saved gameplay state could not be read. It has not been overwritten.");return}
+      setPlayingStory(savedStory)
       setPlayerCharacter(savedCharacter)
+      setAdventureProgress({...progress,state:savedState})
       setStoryMessages(progress.messages)
       setPlayStage("game")
       setPage("play")
@@ -712,6 +721,7 @@ function App() {
 
     const equipped=resolveEquippedCharacter(characters)
     setPlayingStory(story)
+    setAdventureProgress(null)
     setPlayerCharacter(equipped)
     setStoryMessages([])
     setPlayStage(equipped?"prologue":"character")
@@ -723,41 +733,46 @@ function App() {
     setPlayStage("prologue")
   }
 
-  function beginAdventure() {
-    if (!playingStory || !playerCharacter) return
+  async function beginAdventure() {
+    if (!playingStory || !playerCharacter || turnLock.current) return
+    turnLock.current=true
     const state = initialWorldState(playingStory)
     const startingMessage = {id:"prologue",type:"ai",text:openingNarration(playingStory)}
     try {
-      saveTurnProgress([startingMessage], state, "")
+      const old=await readAdventureProgress(playingStory.id)
+      if(old?.messages?.length)throw new Error("An adventure already exists. Reopen it to continue.")
+      await saveTurnProgress(old,[startingMessage], state, "")
       setStoryMessages([startingMessage])
       setPlayStage("game")
-    } catch {
-      alert("Could not save your adventure. Please free some browser storage and try again.")
-    }
+    } catch(error) {
+      alert("Could not save your adventure. "+error.message)
+    } finally{turnLock.current=false}
   }
 
-  function loadTurnProgress() {
-    const saved = JSON.parse(localStorage.getItem(`dreamforge_progress_${playingStory.id}`) || "null")
+  async function loadTurnProgress() {
+    const saved = await readAdventureProgress(playingStory.id)
     if(!saved || String(saved.characterId)!==String(playerCharacter.id)) throw new Error("The saved character assignment could not be verified.")
+    if(adventureProgress&&Number(saved.updatedAt||0)!==Number(adventureProgress.updatedAt||0))throw new Error("This adventure changed in another tab. Exit and reopen it before continuing.")
     const state = saved.state || JSON.parse(localStorage.getItem(`dreamforge_state_${playingStory.id}_${playerCharacter.id}`) || "null")
     return {...saved,state:readTurnState(playingStory,state)}
   }
 
-  function saveTurnProgress(messages,state,memory,rewoundCheckpoints) {
-    const previous=JSON.parse(localStorage.getItem(`dreamforge_progress_${playingStory.id}`)||"null")
+  async function saveTurnProgress(previous,messages,state,memory,rewoundCheckpoints) {
     const progress={...previous,story:playingStory,storyId:playingStory.id,characterId:playerCharacter.id,messages,state,memory,memoryCheckpoints:rewoundCheckpoints??checkpointMemory(previous,memory,messages.length),updatedAt:Math.max(Date.now(),Number(previous?.updatedAt||0)+1)}
-    // The complete progress record is the source of truth; the old key is a compatibility mirror.
-    localStorage.setItem(`dreamforge_progress_${playingStory.id}`,JSON.stringify(progress))
-    try {localStorage.setItem(`dreamforge_state_${playingStory.id}_${playerCharacter.id}`,JSON.stringify(state))} catch { /* snapshot already saved */ }
+    await writeAdventureProgress(progress,previous)
+    setAdventureProgress(progress)
   }
 
-  function saveAdventureNotes(notes){
+  async function saveAdventureNotes(notes){
     if(turnLock.current)throw new Error("Wait for the current turn to finish.")
-    const saved=JSON.parse(localStorage.getItem(`dreamforge_progress_${playingStory.id}`)||"null")
-    if(!saved||String(saved.characterId)!==String(playerCharacter.id))throw new Error("The saved character assignment could not be verified.")
-    const next=withAdventureNotes(saved,notes)
-    try{localStorage.setItem(`dreamforge_progress_${playingStory.id}`,JSON.stringify(next))}catch{throw new Error("Could not save notes. Browser storage may be full.")}
-    return next.notes
+    turnLock.current=true
+    try{
+      const saved=await loadTurnProgress()
+      const next=withAdventureNotes(saved,notes)
+      await writeAdventureProgress(next,saved)
+      setAdventureProgress(next)
+      return next.notes
+    }finally{turnLock.current=false}
   }
 
   async function sendStoryAction(text, mode="basic", continuing=false) {
@@ -768,7 +783,7 @@ function App() {
     if(!canAffordTurn(coins,mode))throw new Error("You need "+coinCost+(coinCost===1?" star":" stars")+" for this response.")
     turnLock.current = true
     try {
-      const saved=loadTurnProgress()
+      const saved=await loadTurnProgress()
       const {systems,fields}=readWorldConfig(playingStory)
       if(systems.endings&&saved.state.ending) throw new Error("This adventure has reached its ending.")
       if(systems.health&&fields.deathRule==="permadeath"&&saved.state.health===0) throw new Error("This character's adventure has ended.")
@@ -795,18 +810,19 @@ function App() {
         throw error
       } finally {clearTimeout(timeout)}
       // If another tab advanced the story while we waited, don't overwrite its save.
-      if(loadTurnProgress().updatedAt!==saved.updatedAt) throw new Error("This adventure changed in another tab. Exit and reopen it before continuing.")
-      const updatedMessages=[...saved.messages,...(continuing?[]:[{id:crypto.randomUUID(),type:"player",text,beforeState}]),{id:crypto.randomUUID(),type:"ai",text:result.narration,receipts:result.receipts,sceneImages:result.sceneImages||[],endingName:result.state.ending||"",engine:"ai",coinCost,storyMode:mode,provider:engine,...(continuing?{beforeState}:{})}]
-      saveTurnProgress(updatedMessages,result.state,result.memory?.trim()?result.memory:saved.memory||"")
+      const updatedMessages=[...saved.messages,...(continuing?[]:[{id:crypto.randomUUID(),type:"player",text,beforeState}]),{id:crypto.randomUUID(),type:"ai",text:result.narration,continuity:result.continuity||[],receipts:result.receipts,sceneImages:result.sceneImages||[],endingName:result.state.ending||"",engine:"ai",coinCost,storyMode:mode,provider:engine,...(continuing?{beforeState}:{})}]
+      await saveTurnProgress(saved,updatedMessages,result.state,result.memory?.trim()?result.memory:saved.memory||"")
       setStoryMessages(updatedMessages)
       setCoins(current=>Math.max(0,current-coinCost))
       return true
     } finally {turnLock.current=false}
   }
 
-  function reviseStoryMessage(index, replacement) {
+  async function reviseStoryMessage(index, replacement) {
     if(turnLock.current) throw new Error("Wait for the current turn to finish.")
-    const saved=loadTurnProgress()
+    turnLock.current=true
+    try{
+    const saved=await loadTurnProgress()
     const target=saved.messages[index]
     if(!target || target.id!==storyMessages[index]?.id) throw new Error("Message changed. Reopen the adventure.")
     const previous=saved.messages.slice(0,index)
@@ -815,16 +831,19 @@ function App() {
     const state=checkpoint||initialWorldState(playingStory)
     const warning="This rewrites the story from this message onward, removes later messages and rewinds AI memory. Your pinned notes are kept; review them if the story changes. "+(checkpoint?"Gameplay state returns to before this turn.":"No older checkpoint exists; gameplay stats reset to initial values.")+" Continue?"
     if(!window.confirm(warning)) return false
-    const next=replacement===null?previous:[...previous,{...target,text:replacement,receipts:[],sceneImages:[],endingName:"",edited:true}]
+    const next=replacement===null?previous:[...previous,{...target,text:replacement,receipts:[],sceneImages:[],endingName:"",continuity:[],edited:true}]
     if(!next.length) throw new Error("Keep at least one message in the adventure.")
     const restored=rewindMemory(saved,previous.length)
-    saveTurnProgress(next,state,restored.memory,restored.memoryCheckpoints)
+    await saveTurnProgress(saved,next,state,restored.memory,restored.memoryCheckpoints)
     setStoryMessages(next)
     return true
+    }finally{turnLock.current=false}
   }
 
   function exitStory() {
+    if(turnLock.current)return
     setPlayingStory(null)
+    setAdventureProgress(null)
     setPlayerCharacter(null)
     setStoryMessages([])
     setPlayStage(null)
@@ -933,6 +952,7 @@ function App() {
           story={playingStory}
           character={playerCharacter}
           messages={storyMessages}
+          progress={adventureProgress}
           coins={coins}
           onSend={sendStoryAction}
           onRevise={reviseStoryMessage}

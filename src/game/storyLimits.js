@@ -1,5 +1,5 @@
 // Shared limits keep long generated turns, editing, and recent history in sync.
-export const STORY_API_PROTOCOL = "story-scenes-v7"
+export const STORY_API_PROTOCOL = "story-continuity-v8"
 // Preserve longer historical saves and the message editor's existing limit.
 export const MAX_NARRATION_CHARS = 24000
 // Each player-facing mode fixes its provider, star price and narration range.

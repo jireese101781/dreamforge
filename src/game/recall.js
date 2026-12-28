@@ -1,3 +1,5 @@
+import {selectContinuity} from "./continuity.js"
+
 // Search exact passages from the saved transcript; no additional model or embedding calls.
 const stop=new Set(("the and you your was were this that with from have been they them their then what where will would could should about into just there here some more than like said says for not but are had can all out how now who she him her his its also while when before after does did looked looks around scene continue next only action possible").split(" "))
 const tokens=text=>[...(String(text||"").toLowerCase().match(/[\p{L}\p{N}]{3,}/gu)||[])].filter(word=>!stop.has(word))
@@ -31,7 +33,8 @@ function rankPassages(passages,terms,limit){
   const ranked=matches.map(p=>({...p,score:p.matched.reduce((sum,w)=>sum+terms.get(w)*(1+Math.log((matches.length+1)/(1+frequency.get(w)))),0)}))
     .filter(p=>p.score>=3).sort((a,b)=>b.score-a.score||b.message-a.message||a.offset-b.offset)
   const selected=[],seen=new Set()
-  for(const {matched,score,...p} of ranked){
+  for(const candidate of ranked){
+    const p={message:candidate.message,offset:candidate.offset,text:candidate.text,...(candidate.speaker?{speaker:candidate.speaker}:{})}
     const normalized=p.text.trim()
     if(seen.has(normalized)||selected.some(q=>q.message===p.message&&Math.abs(q.offset-p.offset)<MEMORY_LIMITS.excerpt))continue
     if(selected.filter(q=>q.message===p.message).length>=2)continue
@@ -56,7 +59,25 @@ export function recallAdventure(messages,action,location="",limit=6,notes="",rec
     const start=index<oldCount?0:1900,end=index<oldCount?value.length:Math.max(start,value.length-3900)
     for(const p of excerptCandidates(value,start,end))passages.push({...p,message:index+1,speaker:m.type==="player"?"player":"narrator"})
   })
-  return rankPassages(passages,terms,Math.max(0,Math.min(limit,MEMORY_LIMITS.recall)))
+  const budget=Math.max(0,Math.min(limit,MEMORY_LIMITS.recall))
+  const ranked=rankPassages(passages,terms,budget)
+  const selected=[]
+  for(const result of ranked){
+    if(selected.length>=budget)break
+    if(selected.some(p=>p.message===result.message&&Math.abs(p.offset-result.offset)<MEMORY_LIMITS.excerpt))continue
+    selected.push(result)
+    // A submitted attempt is not proof of its outcome. Retrieve the immediate
+    // narrator reply too if it is historical and not already represented.
+    if(result.speaker==="player"&&selected.length<budget){
+      const next=messages[result.message]
+      if(next?.type==="ai"&&result.message<messages.length-2&&!selected.some(p=>p.message===result.message+1)&&!ranked.some(p=>p.message===result.message+1)){
+        const candidates=excerptCandidates(String(next.text||""))
+        const best=rankPassages(candidates.map(p=>({...p,message:result.message+1,speaker:"narrator"})),terms,1)[0]||(candidates[0]?{...candidates[0],message:result.message+1,speaker:"narrator"}:null)
+        if(best)selected.push(best)
+      }
+    }
+  }
+  return selected.sort((a,b)=>a.message-b.message||a.offset-b.offset)
 }
 
 export function normalizeMemoryCheckpoints(value,messageCount=Infinity){
@@ -79,7 +100,7 @@ export function buildMemoryContext(saved,action="",location="",recentLimit=16){
   const terms=weightedTerms(action,location,messages.slice(-4).map(m=>m.text||"").join(" ").slice(-16000),notes)
   const passages=normalizeMemoryCheckpoints(saved?.memoryCheckpoints,messages.length)
     .filter(c=>c.memory!==memory).flatMap(c=>excerptCandidates(c.memory).map(p=>({...p,message:c.messageCount})))
-  return {notes,memory,recall:recallAdventure(messages,action,location,MEMORY_LIMITS.recall,notes,recentLimit),
+  return {notes,memory,continuity:selectContinuity(messages,action,location,notes),recall:recallAdventure(messages,action,location,MEMORY_LIMITS.recall,notes,recentLimit),
     memoryRecall:rankPassages(passages,terms,MEMORY_LIMITS.checkpointRecall)}
 }
 export function rewindMemory(saved,keepCount){

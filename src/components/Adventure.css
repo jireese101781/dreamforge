@@ -384,3 +384,6 @@
 .df-turn-artwork figcaption{display:flex;align-items:flex-start;gap:6px;padding:6px 0 0;color:var(--accent-light,#c4b5fd);font-size:12px;overflow-wrap:anywhere;max-width:100%;min-width:0;align-self:stretch;contain:inline-size}
 .df-turn-artwork figcaption svg{width:15px;height:15px;flex:none}
 .df-turn-artwork .df-ending-art img{border-color:var(--accent-light,#c4b5fd)}
+
+.df-adventure .df-load-earlier{display:block;margin:0 auto 18px;padding:8px 16px;max-width:100%;border:1px solid var(--border);border-radius:10px;background:var(--panel);color:var(--accent-light);font:inherit;font-size:13px;cursor:pointer}
+.df-adventure .df-load-earlier:hover{border-color:var(--accent-light);background:var(--panel-hover)}

@@ -5,22 +5,61 @@ import {ProfileBadge,ProfileBannerArt} from "./ProfileAppearance"
 import ProfileCropper from "./ProfileCropper"
 import {readFavorites} from "../storyCatalog.js"
 import {readProfile} from "../profileData.js"
+import {localAdventureHistory,listAdventureProgress,readAdventureProgress,writeAdventureProgress,deleteAdventureProgress} from "../game/adventureStorage.js"
 export {readFavorites,readProfile}
-const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}}
-export function readHistory(stories=[]){return Object.keys(globalThis.localStorage||{}).filter(k=>k.startsWith("dreamforge_progress_")).flatMap(key=>{const p=read(key,null);if(!p?.messages?.length)return [];const story=p.story||stories.find(s=>String(s.id)===String(p.storyId));return story?[{...p,key,story}]:[]}).sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)||(b.updatedAt||0)-(a.updatedAt||0))}
+function formatHistory(rows,stories=[]){
+ return rows.flatMap(p=>{
+  const source=stories.find(s=>String(s.id)===String(p.story?.sourceStoryId??p.storyId))
+  const story=p.story?.title?{...p.story,cover:p.story.cover||source?.cover||""}:source
+  return story&&p.messages?.length?[{...p,story}]:[]
+ }).sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)||(b.updatedAt||0)-(a.updatedAt||0))
+}
+export function readHistory(stories=[]){return formatHistory(localAdventureHistory(),stories)}
+function useHistory(stories){
+ const [rows,setRows]=useState(()=>localAdventureHistory())
+ const [error,setError]=useState("")
+ useEffect(()=>{
+  let alive=true
+  const reload=()=>listAdventureProgress().then(items=>{if(alive){setRows(items);setError("")}}).catch(()=>{if(alive)setError("Some saved adventures could not be loaded. Your saves have not been changed.")})
+  reload()
+  window.addEventListener("dreamforge-change",reload)
+  window.addEventListener("storage",reload)
+  return()=>{alive=false;window.removeEventListener("dreamforge-change",reload);window.removeEventListener("storage",reload)}
+ },[])
+ return {entries:formatHistory(rows,stories),error}
+}
 export function HistoryList({stories=[],onPlay,compact=false}){
- const [revision,refresh]=useState(0),[menu,setMenu]=useState(null)
- useEffect(()=>{const fn=()=>refresh(v=>v+1);window.addEventListener("dreamforge-change",fn);return()=>window.removeEventListener("dreamforge-change",fn)},[])
- const entries=readHistory(stories)
- function edit(entry,action){const p=read(entry.key,null);if(!p)return;if(action==="delete"){if(!confirm("Delete this saved adventure? The original story will remain."))return;localStorage.removeItem(entry.key);localStorage.removeItem("dreamforge_state_"+p.storyId+"_"+p.characterId)}else{if(action==="pin")p.pinned=!p.pinned;else{const name=prompt("Adventure name",p.label||entry.story.title);if(!name?.trim())return;p.label=name.trim().slice(0,100)}localStorage.setItem(entry.key,JSON.stringify(p))}setMenu(null);refresh(v=>v+1)}
- return <div className={"df-history-list "+(compact?"compact":"")}>{entries.length?entries.map(e=><div className="df-history-entry" key={e.key}><button className="df-history-open" onClick={()=>onPlay(e.story)}>{e.story.cover?<img src={e.story.cover} alt=""/>:<span className="df-history-art">✦</span>}<span><strong>{e.pinned?"⌖ ":""}{e.label||e.story.title}</strong><small>{String(e.messages.at(-1)?.text||"").replace(/[*]/g,"").replace(/\s+/g," ")}</small></span></button><button aria-label="Adventure options" className="df-history-more" onClick={()=>setMenu(menu===e.key?null:e.key)}>⋮</button>{menu===e.key&&<div className="df-history-menu"><button onClick={()=>edit(e,"pin")}>{e.pinned?"Unpin":"Pin"}</button><button onClick={()=>edit(e,"rename")}>Rename</button><button onClick={()=>onPlay(e.story,true)}>New world</button><button onClick={()=>edit(e,"delete")}>Delete</button></div>}</div>):<p className="df-history-empty">Your adventures will appear here.</p>}</div>
+ const {entries,error}=useHistory(stories)
+ const [menu,setMenu]=useState(null),[notice,setNotice]=useState(""),[saving,setSaving]=useState(false)
+ async function edit(entry,action){
+  if(saving)return
+  setSaving(true);setNotice("")
+  try{
+   const p=await readAdventureProgress(entry.storyId)
+   if(!p)throw Error("This adventure no longer exists.")
+   if(action==="delete"){
+    if(!confirm("Delete this saved adventure? The original story will remain."))return
+    await deleteAdventureProgress(entry.storyId,p)
+   }else if(action==="new"){
+    onPlay(p.story||entry.story,true)
+   }else{
+    let changes
+    if(action==="pin")changes={pinned:!p.pinned}
+    else{const name=prompt("Adventure name",p.label||entry.story.title);if(!name?.trim())return;changes={label:name.trim().slice(0,100)}}
+    await writeAdventureProgress({...p,...changes,updatedAt:Math.max(Date.now(),Number(p.updatedAt||0)+1)},p)
+   }
+   setMenu(null);window.dispatchEvent(new Event("dreamforge-change"))
+  }catch(e){setNotice(e.message||"Unable to update this adventure.")}
+  finally{setSaving(false)}
+ }
+ return <div className={"df-history-list "+(compact?"compact":"")}>{(error||notice)&&<p role="alert" className="df-history-empty">{notice||error}</p>}{entries.length?entries.map(e=><div className="df-history-entry" key={e.key}><button className="df-history-open" onClick={()=>onPlay(e.story)}>{e.story.cover?<img src={e.story.cover} alt=""/>:<span className="df-history-art">✦</span>}<span><strong>{e.pinned?"⌖ ":""}{e.label||e.story.title}</strong><small>{String(e.messages.at(-1)?.text||"").replace(/[*]/g,"").replace(/\s+/g," ")}</small></span></button><button aria-label="Adventure options" className="df-history-more" onClick={()=>setMenu(menu===e.key?null:e.key)}>⋮</button>{menu===e.key&&<div className="df-history-menu"><button onClick={()=>edit(e,"pin")}>{e.pinned?"Unpin":"Pin"}</button><button onClick={()=>edit(e,"rename")}>Rename</button><button disabled={saving} onClick={()=>edit(e,"new")}>New world</button><button onClick={()=>edit(e,"delete")}>Delete</button></div>}</div>):<p className="df-history-empty">Your adventures will appear here.</p>}</div>
 }
 
 export function ProfilePage({stories=[],catalog=[],onNavigate,onOpen,onPlay}){
   const [profile,setProfile]=useState(readProfile),[tab,setTab]=useState("library"),[editing,setEditing]=useState(false),[draft,setDraft]=useState(null),[crop,setCrop]=useState(null),[notice,setNotice]=useState("")
   const [,refresh]=useState(0)
   useEffect(()=>{const update=()=>{refresh(v=>v+1);setProfile(readProfile())};window.addEventListener("dreamforge-change",update);return()=>window.removeEventListener("dreamforge-change",update)},[])
-  const favorites=readFavorites(),history=readHistory([...stories,...catalog])
+  const favorites=readFavorites(),{entries:history}=useHistory([...stories,...catalog])
   function save(p){try{localStorage.setItem("dreamforge_profile",JSON.stringify(p));setProfile(p);window.dispatchEvent(new Event("dreamforge-change"));setNotice("");return true}catch{setNotice("Unable to save. Browser storage may be full.");return false}}
   function upload(kind,file){if(!file)return;if(!file.type.startsWith("image/")||file.size>5*1024*1024){setNotice("Choose an image up to 5 MB.");return}setCrop({kind,file});setNotice("")}
   function edit(){setDraft({...profile});setEditing(true)}
