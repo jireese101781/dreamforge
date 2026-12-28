@@ -1,11 +1,10 @@
-import { STORY_API_PROTOCOL, getNarrationTier, getStoryEngine } from "./storyLimits.js"
+import { STORY_API_PROTOCOL, getStoryMode } from "./storyLimits.js"
 
 const RESTART_MESSAGE="Outdated AI server detected. Stop both running terminals with Ctrl+C, then start npm run ai and npm run dev in the same updated Dreamforge folder."
 
 // A free local health check prevents requests reaching an outdated paid narrator.
-export async function checkStoryServer({tier="basic",engine="openai",signal,fetchImpl=fetch}={}) {
-  const expected=getNarrationTier(tier)
-  const selected=getStoryEngine(engine)
+export async function checkStoryServer({mode="basic",signal,fetchImpl=fetch}={}) {
+  const selected=getStoryMode(mode)
   const controller=new AbortController()
   const abort=()=>controller.abort()
   if(signal?.aborted)abort()
@@ -23,10 +22,8 @@ export async function checkStoryServer({tier="basic",engine="openai",signal,fetc
     clearTimeout(timeout)
     signal?.removeEventListener("abort",abort)
   }
-  const offered=Array.isArray(data?.narrationTiers)?data.narrationTiers.find(item=>item?.id===expected.id):null
-  if(data?.success!==true||data.protocol!==STORY_API_PROTOCOL||!offered||offered.coins!==expected.coins||offered.min!==expected.min||offered.max!==expected.max)throw new Error(RESTART_MESSAGE)
-  const available=Array.isArray(data.engines)?data.engines.find(item=>item?.id===selected.id):null
-  if(!available||typeof available.configured!=="boolean")throw new Error(RESTART_MESSAGE)
-  if(!available.configured)throw new Error(selected.label+" is not configured. Add "+selected.key+" to the private .env file in this Dreamforge folder and restart npm run ai.")
+  const offered=Array.isArray(data?.modes)?data.modes.find(item=>item?.id===selected.id):null
+  if(data?.success!==true||data.protocol!==STORY_API_PROTOCOL||!offered||offered.engine!==selected.engine||offered.coins!==selected.coins||offered.min!==selected.min||offered.max!==selected.max||typeof offered.configured!=="boolean")throw new Error(RESTART_MESSAGE)
+  if(!offered.configured)throw new Error(selected.label+" ("+selected.providerLabel+") is not configured. Add "+selected.key+" to your private .env file and restart npm run ai.")
   return data
 }

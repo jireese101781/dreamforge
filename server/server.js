@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url"
 import { resolve } from "node:path"
 import { applyStoryTurn, readTurnState, TURN_SCHEMA } from "../src/game/storyTurn.js"
 import { readWorldConfig } from "../src/game/worldConfig.js"
-import { AI_REQUEST_TIMEOUT_MS, STORY_API_PROTOCOL, NARRATION_TIERS, getNarrationTier, prepareRecentHistory, STORY_ENGINES, getStoryEngine } from "../src/game/storyLimits.js"
+import { AI_REQUEST_TIMEOUT_MS, STORY_API_PROTOCOL, STORY_MODES, getStoryMode, prepareRecentHistory } from "../src/game/storyLimits.js"
 
 import { createClaudeClient, DEFAULT_CLAUDE_MODEL } from "./claude.js"
 
@@ -37,11 +37,11 @@ PLAYER CHARACTER INTEGRATION (all worlds, every turn):
 - Integrate the profile from the first generated response, including after a static prologue, and retain relevant physical and social consequences in memory. Adapt naturally to existing saves without rewriting past events.
 STORYTELLING QUALITY:
 - Write natural, genre-appropriate dialogue with distinct voices, vocabulary, motives and emotional restraint. Let NPCs disagree, refuse, misunderstand, lie or change their minds when justified. Avoid automatic admiration, instant romance and forced intimacy.
-LONG-FORM NARRATION IS THE DEFAULT (all genres):
-- Follow the server-selected narration tier and its hard character range, specified separately for this turn. Target the center of that range. The lower bound applies only to actual visible prose/dialogue characters, excluding speaker labels, formatting and internal metadata; the upper bound includes rendered formatting. Do not count memory, coverage or gameplay events toward length, and do not pad with repeated text or whitespace. A higher tier changes only narrative detail, not the player's power, luck, XP, progression, or the number of mechanical actions resolved.
-- Write chapter-like, deeply developed responses rather than short chat replies. Give each submitted beat its own moment: establish the immediate setting and spatial relationships, dramatize the observable attempt, show its actual outcome, then let witnesses and surroundings react where relevant. Use specific sensory detail, movement, timing, cause and effect, subtext and believable character behavior. Spend prose on the current moment, not unrelated events or new decisions. Failed attempts deserve meaningful attention.
-- Meaningful NPC conversations develop through distinct voices and substantial spoken passages interleaved with action and environmental description. Let present NPCs respond independently with plausible pauses and disagreements. Never force extra speakers, invent player lines, or introduce an implausible monologue.
-- Maintain the creator's genre and pacing. Even short player submissions warrant the selected range; do not infer a short response preference from older chat history. Deepen the immediate scene without repetitive filler or unauthorized action, and stop before the next voluntary player decision.
+MODE-SPECIFIC NARRATION (all genres):
+- Follow the server-selected story mode and its hard character range, specified separately for this turn. Target the specified length. The lower bound applies only to actual visible prose/dialogue characters, excluding speaker labels, formatting and internal metadata; the upper bound includes rendered formatting. Do not count memory, coverage or gameplay events toward length, and do not pad with repeated text or whitespace. The mode changes narrative depth, not the player's power, luck, XP, progression, or the number of mechanical actions resolved.
+- For Pro Realism, write chapter-like, deeply developed responses. For Basic, convey each submitted beat and its consequence concisely, combining related beats in compact blocks. In longer passages, establish: establish the immediate setting and spatial relationships, dramatize the observable attempt, show its actual outcome, then let witnesses and surroundings react where relevant. Use specific sensory detail, movement, timing, cause and effect, subtext and believable character behavior. Spend prose on the current moment, not unrelated events or new decisions. Failed attempts deserve meaningful attention.
+- Meaningful NPC conversations develop through distinct voices; use concise dialogue in Basic and substantial spoken passages interleaved with action and environment in Pro Realism. Let present NPCs respond independently with plausible pauses and disagreements. Never force extra speakers, invent player lines, or introduce an implausible monologue.
+- Maintain the creator's genre and pacing. Even short player submissions warrant the selected range; do not infer a different length preference from older chat history. Deepen the immediate scene without repetitive filler or unauthorized action, and stop before the next voluntary player decision.
 MANDATORY NARRATION FORMAT: Every paragraph must be either an action/narration block enclosed in single asterisks, or a spoken dialogue block beginning with **NPC Name:** followed by quoted speech. Separate blocks with two actual newline characters. Never combine speech and action in a paragraph. Every new spoken block MUST repeat the actual speaker name followed by a colon, even when the same NPC spoke in the preceding block. Before returning, check that all spoken blocks have speaker labels, all action blocks are separately marked, and substantial scenes have sufficient development. Use the actual established speaker name, or a descriptive identity if unknown. Example: *She sets down her book.* 
 
 **Aria:** "What did you want to ask?"
@@ -52,7 +52,7 @@ MANDATORY NARRATION FORMAT: Every paragraph must be either an action/narration b
 Continue this alternating structure naturally, including consecutive dialogue blocks when appropriate. Do not imitate unformatted earlier messages. A long speech can occupy its own paragraph. Never output literal backslash-n sequences instead of actual line breaks.
 ACTION FIDELITY AND CINEMATIC RESOLUTION (every genre, every turn):
 - Nothing meaningful in the latest player submission may disappear. Follow the ordered referee beats: address every submitted action, question, spoken statement, interaction, conditional attempt and meaningful change of target in context, including multiple actions and mixed speech/action in one message. Handle each in order; combine adjacent beats naturally when appropriate. Never answer only the last sentence or skip an unsuccessful attempt to move to a new scene.
-- Reenact the actions the player actually submitted in immersive prose. Describe their observable initiation, execution or interruption, immediate outcome and surrounding response. It is permitted to describe the player performing the explicitly submitted movement or established technique; this is NOT taking away their agency. Describe natural physical or sensory results of that movement, not additional voluntary gestures or decisions. Even ordinary actions should receive the long-form treatment when the current scene offers meaningful detail; give complex, dramatic, combat or magical attempts especially rich treatment.
+- Reenact the actions the player actually submitted in immersive prose. Describe their observable initiation, execution or interruption, immediate outcome and surrounding response. It is permitted to describe the player performing the explicitly submitted movement or established technique; this is NOT taking away their agency. Describe natural physical or sensory results of that movement, not additional voluntary gestures or decisions. In Pro Realism, ordinary actions can receive long-form treatment when meaningful; give complex, dramatic, combat or magical attempts especially rich treatment. In Basic, prioritize observable outcomes, NPC reactions and the next decision point in a few concise sentences.
 - For a power or combat attempt, describe supported preparation and technique, timing, visible energy/material/motion, direction, range, shape, relative size, intensity, sounds, lighting, and effects on targets and surroundings as relevant. Ground scale in actual abilities, resources, world rules and the referee. For example, an authorized fire technique might begin with the established stance and a gathering flame, then grow into a narrow stream or a broad burst according to the ruling. Describe what nearby characters can perceive, their believable reactions and how the scene changes. Do not invent a specific stance, incantation or voluntary motion unless supplied or established as part of that technique.
 - Failure deserves narration too: depict the submitted attempt up to the point of failure, what physically or observably happens (including nothing if nothing manifests), why it fails when the player could perceive or know the reason, the immediate consequences, and NPC reactions when present. An interrupted or impossible action is still an event in the scene, not an excuse to ignore it. Never fabricate flames, sparks, damage, power unlocks or effects for a wholly unavailable ability. When a later action depends on a failed earlier one, show why it cannot proceed; do not carry it out as if the prerequisite succeeded.
 - Address the substance of each player line of dialogue and each question. NPCs can respond separately, react nonverbally, decline to answer, or miss speech for a concrete in-world reason; silence must be portrayed, not a dropped input. Do not let NPCs hear internal thoughts or respond to things they could not know. For a private or ambiguous beat, preserve it without turning it into speech or inventing a visible reaction. Quote player speech verbatim only if natural and necessary; the player's own chat message already displays it.
@@ -81,7 +81,9 @@ const advancedInstructions = `ADVANCED OPTIONAL SYSTEMS — use only enabled mod
 function context(body) {
   const {story,character,state,memory,messages,action,recall} = body || {}
   if (!story || typeof story.title!=="string" || !character || typeof character.name!=="string" || typeof action!=="string" || !action.trim() || action.length>6000) throw new Error("A story, character and action are required (max 6,000 action characters).")
-  const narrationTier=getNarrationTier(body.narrationTier).id
+  // Do not permit retired engine/tier inputs to override a fixed story mode.
+  if(Object.hasOwn(body,"engine")||Object.hasOwn(body,"narrationTier"))throw new Error("Outdated story options. Restart both Dreamforge terminals.")
+  const mode=getStoryMode(body.mode).id
   const config=readWorldConfig(story)
   const pick=(source,keys)=>Object.fromEntries(keys.filter(key=>["string","number","boolean"].includes(typeof source[key])).map(key=>[key,typeof source[key]==="string"?source[key].slice(0,16000):source[key]]))
   const storyText=pick(story,["title","genre","description","world","tone","prologue","openingScene","lore","worldHistory","rules","aiInstructions","characterBehavior","prompt","systemPrompt","scenario","setting","npcDescriptions","characters","characterDefinitions","healthSystem","customStats","customMeters","inventory","events"])
@@ -90,13 +92,13 @@ function context(body) {
   const worldConfig={systems:config.systems,fields:pick(config.fields,Object.keys(config.fields)),lists:Object.fromEntries(Object.entries(config.lists).map(([k,list])=>[k,list.slice(0,100).filter(x=>x&&typeof x==="object").map(x=>pick(x,Object.keys(x)))]))}
   const mediaTriggers=Array.isArray(story.media)?story.media.slice(0,100).map(m=>pick(m,["name","trigger"])):[]
   const current=readTurnState({...storyText,worldConfig},state)
-  return {narrationTier,recall:config.systems.memory&&Array.isArray(recall)?recall.slice(0,6).filter(m=>m&&typeof m.text==="string").map(m=>({message:Number(m.message)||0,speaker:m.speaker==="player"?"player":"narrator",text:m.text.slice(0,900)})):[],continuing:body.continuing===true,story:{...storyText,worldConfig,mediaTriggers},character:characterText,state:current,memory:typeof memory==="string"?memory.slice(0,12000):"",messages:prepareRecentHistory(messages).map(m=>({speaker:m.type==="player"?"player":"narrator",text:m.text})),action:action.trim()}
+  return {mode,recall:config.systems.memory&&Array.isArray(recall)?recall.slice(0,6).filter(m=>m&&typeof m.text==="string").map(m=>({message:Number(m.message)||0,speaker:m.speaker==="player"?"player":"narrator",text:m.text.slice(0,900)})):[],continuing:body.continuing===true,story:{...storyText,worldConfig,mediaTriggers},character:characterText,state:current,memory:typeof memory==="string"?memory.slice(0,12000):"",messages:prepareRecentHistory(messages).map(m=>({speaker:m.type==="player"?"player":"narrator",text:m.text})),action:action.trim()}
 }
 
 export function createApp({provider,suggest,claudeProvider,claudeSuggest}={}) {
   const providers={openai:provider,claude:claudeProvider}
   const suggesters={openai:suggest,claude:claudeSuggest}
-  const configuredError=engine=>engine.label+" is not configured. Add "+engine.key+" to your private .env file and restart npm run ai."
+  const configuredError=mode=>mode.label+" ("+mode.providerLabel+") is not configured. Add "+mode.key+" to your private .env file and restart npm run ai."
   const app=express()
   app.disable("x-powered-by")
   app.use(express.json({limit:"512kb"}))
@@ -107,38 +109,43 @@ export function createApp({provider,suggest,claudeProvider,claudeSuggest}={}) {
   })
   app.get("/api/health",(_req,res)=>res.set("Cache-Control","no-store").json({
     success:true,configured:!!(provider||claudeProvider),protocol:STORY_API_PROTOCOL,
-    engines:Object.values(STORY_ENGINES).map(({id,label})=>({id,label,configured:!!providers[id]})),
-    narrationTiers:Object.values(NARRATION_TIERS).map(({id,coins,min,max})=>({id,coins,min,max})),
+    modes:Object.values(STORY_MODES).map(({id,label,engine,coins,min,max})=>({id,label,engine,coins,min,max,configured:!!providers[engine]})),
     message:"Dreamforge story server is running."
   }))
   app.post("/api/story/suggestions",async(req,res)=>{
-    let engine,input
+    let mode,input
     try {
-      engine=getStoryEngine(req.body?.engine)
       input=context({...req.body,action:"Suggest possible next actions only."})
+      mode=getStoryMode(input.mode)
     } catch(error){return res.status(400).json({error:error.message})}
-    const selected=suggesters[engine.id]
-    if(!selected) return res.status(503).json({error:configuredError(engine)})
+    const selected=suggesters[mode.engine]
+    if(!selected) return res.status(503).json({error:configuredError(mode)})
     try {
       const options=await selected(input)
       if(!Array.isArray(options)||options.length!==3||options.some(x=>typeof x!=="string"||!x.trim()||x.length>600)||new Set(options).size!==3) throw new Error("Invalid suggestions")
-      return res.json({options,engine:engine.id,protocol:STORY_API_PROTOCOL})
+      return res.json({options,mode:mode.id,engine:mode.engine,protocol:STORY_API_PROTOCOL})
     } catch(error) { console.error("Suggestion generation failed:",error?.status||error?.name); return res.status(502).json({error:error?.status===429?"API rate or credit limit reached.":error?.status===401?"API key rejected.":"Could not generate suggestions. Check the AI server terminal."}) }
   })
   app.post("/api/story/turn",async(req,res)=>{
-    let input,engine
-    try {input=context(req.body);engine=getStoryEngine(req.body?.engine)} catch(error){return res.status(400).json({error:error.message})}
-    const selected=providers[engine.id]
-    if(!selected) return res.status(503).json({error:configuredError(engine)})
+    let input,mode
+    try {input=context(req.body);mode=getStoryMode(input.mode)} catch(error){return res.status(400).json({error:error.message})}
+    const selected=providers[mode.engine]
+    if(!selected) return res.status(503).json({error:configuredError(mode)})
     try {
       const proposal=await selected(input)
+      // Independent HTTP boundary check as well as the stricter block-level
+      // character count and per-beat coverage checks in the real provider.
+      if(typeof proposal?.narration==="string"){
+        if(proposal.narration.length>mode.max)throw Object.assign(new Error("Narration too long"),{code:"NARRATION_TOO_LONG"})
+        if(Array.from(proposal.narration.trim()).length<mode.min)throw Object.assign(new Error("Narration too short"),{code:"NARRATION_TOO_SHORT"})
+      }
       let result
       try { result=applyStoryTurn(input.story,input.state,proposal) }
       catch { return res.status(422).json({error:"The narrator proposed invalid gameplay changes. Nothing was saved. Try sending your action again."}) }
-      return res.json({...result,protocol:STORY_API_PROTOCOL,engine:engine.id,narrationTier:input.narrationTier,coinCost:getNarrationTier(input.narrationTier).coins})
+      return res.json({...result,protocol:STORY_API_PROTOCOL,mode:mode.id,engine:mode.engine,coinCost:mode.coins})
     } catch(error) {
       console.error("Dreamforge generation failed:",error?.status||error?.name||"Unknown error")
-      const message=error?.code==="NARRATION_TOO_SHORT"?"The narrator could not reach the "+getNarrationTier(input.narrationTier).min.toLocaleString("en-US")+"-character minimum. Nothing was saved. Try sending your action again.":error?.code==="NARRATION_TOO_LONG"?"The narrator exceeded the "+getNarrationTier(input.narrationTier).max.toLocaleString("en-US")+"-character limit. Nothing was saved. Try sending your action again.":error?.code==="NARRATION_COVERAGE"?"The narrator missed part of your action. Nothing was saved. Try sending it again.":error?.status===401?engine.label+" rejected the API key. Check the server .env file.":error?.status===429?engine.label+" rate or credit limit reached. Check your API account.":error?.status===403||error?.status===404?engine.label+" API access or model unavailable. Check your API account and model setting.":error?.status===400?engine.label+" rejected the request. Check your API credits and model setting.":"The narrator could not respond. Your adventure is unchanged. Try again."
+      const message=error?.code==="NARRATION_TOO_SHORT"?"The narrator could not reach the "+mode.min.toLocaleString("en-US")+"-character minimum. Nothing was saved. Try sending your action again.":error?.code==="NARRATION_TOO_LONG"?"The narrator exceeded the "+mode.max.toLocaleString("en-US")+"-character limit. Nothing was saved. Try sending your action again.":error?.code==="NARRATION_COVERAGE"?"The narrator missed part of your action. Nothing was saved. Try sending it again.":error?.status===401?mode.providerLabel+" rejected the API key. Check the server .env file.":error?.status===429?mode.providerLabel+" rate or credit limit reached. Check your API account.":error?.status===403||error?.status===404?mode.providerLabel+" API access or model unavailable. Check your API account and model setting.":error?.status===400?mode.providerLabel+" rejected the request. Check your API credits and model setting.":"The narrator could not respond. Your adventure is unchanged. Try again."
       return res.status(502).json({error:message})
     }
   })
@@ -200,7 +207,7 @@ function renderCoveredNarration(input,ruling,output) {
 
 export function createNarratorProvider(client,model="gpt-4.1-mini") {
   return async input=>{
-    const tier=getNarrationTier(input.narrationTier)
+    const mode=getStoryMode(input.mode)
     // The existing two requests now adjudicate each submitted beat independently.
     const rulingResponse=await client.responses.create({
       model,store:false,max_output_tokens:3000,instructions:REFEREE_INSTRUCTIONS,
@@ -209,28 +216,28 @@ export function createNarratorProvider(client,model="gpt-4.1-mini") {
     })
     if(rulingResponse.status!=="completed"||!rulingResponse.output_text)throw new Error("Incomplete world ruling")
     const ruling=orderedRuling(input,JSON.parse(rulingResponse.output_text))
-    const narratorInstructions=instructions+"\n"+advancedInstructions+"\nMANDATORY REFEREE RULING: The ordered server-generated referee beats in the input are binding for this turn. Cover every beat in narrative order and map each beat ID to its actual one-based narration block indices in coverage. An individually blocked action must be portrayed as an attempt with its permitted failure and consequences, not omitted. It cannot produce the unavailable effect, even partially, unless that beat permits a separate effect. Do not award items, XP, damage or unlocks from an impossible action. Later independent actions and dialogue still receive their own outcomes. Do not reveal the ruling or coverage as meta commentary. Follow LONG-FORM NARRATION IS THE DEFAULT; do not use the short ruling as a reason to write a short response.\n"+"SELECTED NARRATION TIER: "+tier.label+". Mandatory minimum "+tier.min+" visible prose/dialogue characters; maximum "+tier.max+" rendered narration characters (including formatting). Aim for approximately "+tier.target+" characters. This applies to ordinary turns and continuations. Keep all metadata outside the narration count."
+    const narratorInstructions=instructions+"\n"+advancedInstructions+"\nMANDATORY REFEREE RULING: The ordered server-generated referee beats in the input are binding for this turn. Cover every beat in narrative order and map each beat ID to its actual one-based narration block indices in coverage. An individually blocked action must be portrayed as an attempt with its permitted failure and consequences, not omitted. It cannot produce the unavailable effect, even partially, unless that beat permits a separate effect. Do not award items, XP, damage or unlocks from an impossible action. Later independent actions and dialogue still receive their own outcomes. Do not reveal the ruling or coverage as meta commentary. Follow MODE-SPECIFIC NARRATION. Length never changes the ruling or gameplay outcome.\n"+"SELECTED STORY MODE: "+mode.label+". Mandatory minimum "+mode.min+" visible prose/dialogue characters; maximum "+mode.max+" rendered narration characters (including formatting). Aim for approximately "+mode.target+" characters. This applies to ordinary turns and continuations. Keep all metadata outside the narration count. "+(mode.id==="basic"?"STRICT BASIC CAP: Write a compact response, usually 1–3 short blocks. Fit every meaningful beat within 500 rendered characters. Aim for 300–400 characters to leave room for formatting. Do not use long scene-setting, repeated reactions or extra dialogue. If many beats occur, combine them efficiently without dropping their outcomes.":"PRO REALISM: Preserve your detailed cinematic narration, lifelike NPC behavior, independent motives and consequences. Build 5,000–10,000 characters of meaningful scene detail without filler.")
     const response=await client.responses.create({
       model,instructions:narratorInstructions,
-      input:JSON.stringify({...input,refereeRuling:ruling}),store:false,max_output_tokens:tier.outputTokens,
+      input:JSON.stringify({...input,refereeRuling:ruling}),store:false,max_output_tokens:mode.outputTokens,
       text:{format:{type:"json_schema",name:"dreamforge_turn",strict:true,schema:BLOCK_SCHEMA}}
     })
     if(response.status!=="completed"||!response.output_text)throw new Error("Incomplete narration")
     const first=renderCoveredNarration(input,ruling,JSON.parse(response.output_text))
-    const lengthError=rendered=>rendered.visibleCharacters<tier.min?"NARRATION_TOO_SHORT":rendered.proposal.narration.length>tier.max?"NARRATION_TOO_LONG":null
+    const lengthError=rendered=>rendered.visibleCharacters<mode.min?"NARRATION_TOO_SHORT":rendered.proposal.narration.length>mode.max?"NARRATION_TOO_LONG":null
     const firstError=lengthError(first)
     if(!firstError)return first.proposal
 
     const expandedResponse=await client.responses.create({
-      model,store:false,max_output_tokens:tier.outputTokens,
-      instructions:narratorInstructions+"\nLENGTH CORRECTION ONLY: Rewrite the same turn to fit the selected minimum and maximum, targeting approximately "+tier.target+" visible characters. Expand a short draft with meaningful detail or condense an overlong draft without omitting any submitted beats. Keep every adjudicated outcome, event, established fact, speech intent, player boundary and decision point unchanged. Do not continue the story past the draft, introduce new state changes or return memory/events. Return only blocks and coverage, with coverage indices updated for this expanded version.",
+      model,store:false,max_output_tokens:mode.outputTokens,
+      instructions:narratorInstructions+"\nLENGTH CORRECTION ONLY: Rewrite the same turn to fit the selected minimum and maximum, targeting approximately "+mode.target+" visible characters. Expand a short draft with meaningful detail or condense an overlong draft without omitting any submitted beats. Keep every adjudicated outcome, event, established fact, speech intent, player boundary and decision point unchanged. Do not continue the story past the draft, introduce new state changes or return memory/events. Return only blocks and coverage, with coverage indices updated for this expanded version.",
       input:JSON.stringify({...input,refereeRuling:ruling,shortDraft:first.proposal.narration,unchangedEvents:first.proposal.events,unchangedMemory:first.proposal.memory}),
       text:{format:{type:"json_schema",name:"dreamforge_expansion",strict:true,schema:EXPANSION_SCHEMA}}
     })
     if(expandedResponse.status!=="completed"||!expandedResponse.output_text)throw new Error("Incomplete expanded narration")
     const expanded=renderCoveredNarration(input,ruling,JSON.parse(expandedResponse.output_text))
     const finalError=lengthError(expanded)
-    if(finalError)throw Object.assign(new Error("Narration outside selected tier range"),{code:finalError})
+    if(finalError)throw Object.assign(new Error("Narration outside selected story mode range"),{code:finalError})
     return {...first.proposal,narration:expanded.proposal.narration}
   }
 }

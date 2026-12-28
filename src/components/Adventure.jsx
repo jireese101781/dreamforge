@@ -5,7 +5,7 @@ import { GamePanel, PanelFrame } from "./AdventurePanels"
 import { panelNames } from "./adventurePanelNames"
 import { readTurnState } from "../game/storyTurn"
 import { readWorldConfig } from "../game/worldConfig"
-import { MAX_NARRATION_CHARS, STORY_API_PROTOCOL, prepareRecentHistory, NARRATION_TIERS, turnCoinCost, canAffordTurn } from "../game/storyLimits"
+import { MAX_NARRATION_CHARS, STORY_API_PROTOCOL, prepareRecentHistory, STORY_MODES, getStoryMode, canAffordTurn } from "../game/storyLimits"
 import { checkStoryServer } from "../game/storyApi"
 
 function readAdventureState(storyId, characterId) {
@@ -76,12 +76,44 @@ function RoleplayText({ text, player }) {
   })}</div>
 }
 
-const actions = [
-  ["Observe", "I look around."],
-  ["Speak", "I speak to someone nearby."],
-  ["Rest", "I rest for a moment."],
-  ["Inventory", "I check my inventory."]
-]
+// The same config drives the header control, server rules and coin pricing.
+function NarrationModePicker({mode,onChange,disabled}) {
+  const [open,setOpen]=useState(false)
+  const root=useRef(null)
+  const trigger=useRef(null)
+  const selected=getStoryMode(mode)
+  useEffect(()=>{
+    if(!open)return
+    function outside(event){if(!root.current?.contains(event.target))setOpen(false)}
+    function escape(event){if(event.key==="Escape"){setOpen(false);trigger.current?.focus()}}
+    document.addEventListener("pointerdown",outside)
+    document.addEventListener("keydown",escape)
+    return ()=>{
+      document.removeEventListener("pointerdown",outside)
+      document.removeEventListener("keydown",escape)
+    }
+  },[open])
+  function select(id){
+    if(disabled)return
+    onChange(id)
+    setOpen(false)
+    trigger.current?.focus()
+  }
+  return <div className="df-mode-picker" ref={root} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setOpen(false)}}>
+    <button type="button" ref={trigger} className={"df-mode-trigger df-mode-"+mode} aria-label={"Narration mode: "+selected.label} aria-expanded={open&&!disabled} aria-controls="df-mode-options" disabled={disabled} onClick={()=>setOpen(value=>!value)}>
+      <span className="df-mode-symbol"><ForgeIcon name={mode==="pro"?"advanced":"minimal"}/></span>
+      <span className="df-mode-trigger-text"><strong>{selected.label}</strong><small><ForgeIcon name="forge"/> {selected.coins} {selected.coins===1?"coin":"coins"}</small></span>
+      <svg className="df-mode-chevron" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg>
+    </button>
+    <div id="df-mode-options" className="df-mode-popover" role="group" aria-label="Choose narration mode" hidden={!open||disabled}>
+      {Object.values(STORY_MODES).map(option=><button key={option.id} type="button" className={"df-mode-option df-mode-"+option.id} aria-pressed={mode===option.id} onClick={()=>select(option.id)}>
+        <span className="df-mode-symbol"><ForgeIcon name={option.id==="pro"?"advanced":"minimal"}/></span>
+        <span className="df-mode-option-copy"><strong>{option.label}</strong><span>{option.description}</span><small>{option.id==="basic"?"Up to 500 chars":"5,000–10,000 chars"}</small></span>
+        <span className="df-mode-option-price"><span><ForgeIcon name="forge"/> {option.coins}</span>{mode===option.id&&<span className="df-mode-check" aria-label="Selected">✓</span>}</span>
+      </button>)}
+    </div>
+  </div>
+}
 
 export function StoryGame({ story, character, messages, coins, onSend, onRevise, onExit }) {
   const [input, setInput] = useState("")
@@ -92,9 +124,8 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
   const [suggestOpen,setSuggestOpen]=useState(false)
   const [suggestions,setSuggestions]=useState([])
   const [suggestStatus,setSuggestStatus]=useState("")
-  const [mode,setMode] = useState("ai")
-  const [engine,setEngine] = useState("openai")
-  const [narrationTier,setNarrationTier] = useState("basic")
+  // Resume with the last used provider when a previous adventure has one.
+  const [mode,setMode] = useState(()=>messages.findLast(message=>message.type==="ai"&&["openai","claude"].includes(message.provider))?.provider==="claude"?"pro":"basic")
   const [busy,setBusy] = useState(false)
   const [error,setError] = useState("")
   const sendLock=useRef(false)
@@ -106,8 +137,9 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
   const config = readWorldConfig(story)
   const {systems,fields} = config
   const ended = (systems.endings && !!state?.ending) || (systems.health && readWorldConfig(story).fields.deathRule==="permadeath" && state?.health===0)
-  const coinCost=turnCoinCost(mode,narrationTier)
-  const affordable=canAffordTurn(coins,mode,narrationTier)
+  const selected=getStoryMode(mode)
+  const coinCost=selected.coins
+  const affordable=canAffordTurn(coins,mode)
   const canSend = !busy && !ended && affordable && input.trim().length > 0
 
   useEffect(() => {
@@ -136,16 +168,16 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
   }, [])
 
   useEffect(()=>{
-    if(!suggestOpen || busy || ended || mode!=="ai") return
+    if(!suggestOpen || busy || ended) return
     const controller=new AbortController()
     setSuggestions([])
     setSuggestStatus("Generating possibilities…")
-    checkStoryServer({engine,signal:controller.signal}).then(()=>fetch("/api/story/suggestions",{method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,body:JSON.stringify({story:Object.fromEntries(Object.entries(story).filter(([k])=>!["cover","media"].includes(k))),character:Object.fromEntries(Object.entries(character).filter(([k])=>k!=="avatar")),state,messages:prepareRecentHistory(messages,8),engine})}))
-      .then(async res=>{const data=await res.json().catch(()=>null);if(!res.ok) throw new Error(data?.error||"Restart npm run ai and retry.");if(data?.engine!==engine||data?.protocol!==STORY_API_PROTOCOL)throw new Error("AI server changed. Restart both Dreamforge terminals.");return data})
+    checkStoryServer({mode,signal:controller.signal}).then(()=>fetch("/api/story/suggestions",{method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,body:JSON.stringify({story:Object.fromEntries(Object.entries(story).filter(([k])=>!["cover","media"].includes(k))),character:Object.fromEntries(Object.entries(character).filter(([k])=>k!=="avatar")),state,messages:prepareRecentHistory(messages,8),mode})}))
+      .then(async res=>{const data=await res.json().catch(()=>null);if(!res.ok) throw new Error(data?.error||"Restart npm run ai and retry.");if(data?.mode!==mode||data?.engine!==selected.engine||data?.protocol!==STORY_API_PROTOCOL)throw new Error("AI server changed. Restart both Dreamforge terminals.");return data})
       .then(data=>{if(!controller.signal.aborted){setSuggestions(data.options);setSuggestStatus("")}})
       .catch(e=>{if(!controller.signal.aborted)setSuggestStatus(e.message+" Toggle the star to retry.")})
     return ()=>controller.abort()
-  },[suggestOpen,busy,ended,mode,engine,messages])
+  },[suggestOpen,busy,ended,mode,messages])
 
   useEffect(()=>{const field=inputRef.current;if(field){field.style.height="auto";field.style.height=Math.min(field.scrollHeight,180)+"px"}},[input])
 
@@ -169,12 +201,12 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
   },[gamePanel,suggestOpen])
 
   async function sendMessage(continuing=false) {
-    if (!(continuing ? !busy&&!ended&&affordable&&mode==="ai" : canSend) || editing!==null || sendLock.current) return
+    if (!(continuing ? !busy&&!ended&&affordable : canSend) || editing!==null || sendLock.current) return
     sendLock.current=true
     setBusy(true)
     setError("")
     try {
-      if (await onSend(continuing?"":input.trim(),mode,continuing,narrationTier,engine) !== false) {
+      if (await onSend(continuing?"":input.trim(),mode,continuing) !== false) {
         if(!continuing)setInput("")
         setSuggestOpen(false)
         inputRef.current?.focus()
@@ -207,11 +239,6 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
     })
   }
 
-  function chooseAction(text) {
-    setInput("*" + text + "*")
-    inputRef.current?.focus()
-  }
-
   return (
     <main className="story-game df-adventure">
       <header className="story-game-header df-adventure-header">
@@ -220,6 +247,7 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
           <div className="df-adventure-title"><h1>{story.title}</h1><span>{story.genre} · Playing as {character.name}</span></div>
         </div>
         <div className="df-adventure-controls">
+          <NarrationModePicker mode={mode} disabled={busy||ended} onChange={value=>{setMode(value);setSuggestOpen(false);setError("")}}/>
           <span className="df-game-coins" title={coinCost+" coins per response"} aria-label={`${coins} coins remaining`}><span className="df-currency-icon" aria-hidden="true"><ForgeIcon name="forge"/></span>{coins}</span>
           <button className="df-exit-button" disabled={busy} onClick={onExit}>Exit <span aria-hidden="true">↗</span></button>
         </div>
@@ -257,30 +285,27 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
             </div>
           </div>
           <div className="df-composer">
-            <div className="df-engine-row">
-              <label>Story engine <select aria-label="Story engine" value={mode==="local"?"local":engine} disabled={busy} onChange={e=>{const value=e.target.value;setMode(value==="local"?"local":"ai");if(value!=="local")setEngine(value);setSuggestOpen(false);setError("")}}><option value="openai">OpenAI narrator</option><option value="claude">Claude narrator</option><option value="local">Offline test mode</option></select></label>
-
-              {mode==="ai"&&<div className="df-narration-tier"><label>Response length <select aria-label="Response length" value={narrationTier} disabled={busy||ended} onChange={e=>{setNarrationTier(e.target.value);setError("")}}>{Object.values(NARRATION_TIERS).map(option=><option key={option.id} value={option.id}>{option.label} · {option.coins} {option.coins===1?"coin":"coins"} ({option.min.toLocaleString("en-US")}–{option.max.toLocaleString("en-US")} chars)</option>)}</select></label></div>}
-              <button type="button" className="df-continue" disabled={busy||ended||!affordable||editing!==null||mode!=="ai"} onClick={()=>sendMessage(true)}>Continue generating</button>
+            <div className="df-composer-actions">
+              <button type="button" className="df-continue" disabled={busy||ended||!affordable||editing!==null} onClick={()=>sendMessage(true)}><ForgeIcon name="progression"/> Continue generating</button>
             </div>
             {busy&&<div className="df-narrator-progress" role="status">✦ Dreamforge is weaving the next scene…</div>}
             {error&&<div className="df-turn-error" role="alert">{error}</div>}
             {ended&&<div className="df-turn-error" role="status">This adventure has ended.</div>}
             <div className="df-action-shortcuts df-tech-tools" aria-label="Chat tools">
               <button type="button" title="Format action" aria-label="Format action" disabled={busy||ended} onMouseDown={e=>e.preventDefault()} onClick={markAction}>✱</button>
-              <button type="button" title="AI suggestions" aria-label="AI suggestions" aria-pressed={suggestOpen} disabled={busy||ended||mode!=="ai"} aria-controls={suggestOpen?"df-suggestions-panel":undefined} onClick={e=>{panelTrigger.current=e.currentTarget;setGamePanel(null);setSuggestOpen(v=>!v)}}>✦</button>
+              <button type="button" title="AI suggestions" aria-label="AI suggestions" aria-pressed={suggestOpen} disabled={busy||ended} aria-controls={suggestOpen?"df-suggestions-panel":undefined} onClick={e=>{panelTrigger.current=e.currentTarget;setGamePanel(null);setSuggestOpen(v=>!v)}}>✦</button>
               {["inventory","equipment","economy","stats","skills","simulation","worldEvents","quests","relationships","memory","mana","progression","combat","conditions","npcs","media","commands","endings","multiplayer","profile"].filter(k=>k==="profile"||systems[k]).map(k=><button key={k} type="button" title={panelNames[k]} aria-label={panelNames[k]} aria-pressed={gamePanel===k} aria-controls={gamePanel===k?"df-game-panel":undefined} onClick={e=>{panelTrigger.current=e.currentTarget;setSuggestOpen(false);setGamePanel(v=>v===k?null:k)}}><ForgeIcon name={k}/></button>)}
             </div>
-            {gamePanel&&<GamePanel kind={gamePanel} state={state} config={config} character={character} story={story} busy={busy||ended||!affordable||mode!=="ai"} onAction={text=>{setInput(text);setGamePanel(null);inputRef.current?.focus()}} onClose={closePanel}/>}
+            {gamePanel&&<GamePanel kind={gamePanel} state={state} config={config} character={character} story={story} busy={busy||ended||!affordable} onAction={text=>{setInput(text);setGamePanel(null);inputRef.current?.focus()}} onClose={closePanel}/>}
             <div className="story-input-area">
               <textarea ref={inputRef} onInput={e=>{e.currentTarget.style.height="auto";e.currentTarget.style.height=Math.min(e.currentTarget.scrollHeight,180)+"px"}} aria-label="Your action" maxLength={6000} disabled={busy||ended} value={input} onChange={event => setInput(event.target.value)} onKeyDown={handleKeyDown} placeholder="What do you do?" rows={1} />
               <button aria-label="Send action" title={"Send · "+coinCost+(coinCost===1?" coin":" coins")} onClick={()=>sendMessage()} disabled={!canSend||editing!==null}><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button>
             </div>
-            {suggestOpen&&mode==="ai"&&!ended&&<PanelFrame kind="advanced" title="Possible responses" id="df-suggestions-panel" onClose={closePanel}>
+            {suggestOpen&&!ended&&<PanelFrame kind="advanced" title="Possible responses" id="df-suggestions-panel" onClose={closePanel}>
               {suggestStatus&&<p className="df-panel-note" role="status">{suggestStatus}</p>}
               <div className="df-suggestion-options">{suggestions.map((option,i)=><button key={i} type="button" disabled={busy} onClick={()=>{setInput(option);setSuggestOpen(false);inputRef.current?.focus()}}><ForgeIcon name="advanced"/><span>{option}</span><span aria-hidden="true">↗</span></button>)}</div>
             </PanelFrame>}
-            {!affordable&&!ended&&<div className="df-turn-error" role="status">You need {coinCost} {coinCost===1?"coin":"coins"} for this response. Balance: {coins}. {mode==="ai"&&narrationTier!=="basic"&&"Choose a lower response tier to continue."}</div>}
+            {!affordable&&!ended&&<div className="df-turn-error" role="status">You need {coinCost} {coinCost===1?"coin":"coins"} for this response. Balance: {coins}. {mode==="pro"&&"Switch to Basic to continue."}</div>}
           </div>
         </div>
 

@@ -154,9 +154,6 @@
 @media (max-width: 365px) { .df-adventure .df-adventure-emblem { display: none; } .df-adventure .df-adventure-header { padding-inline: 8px; } .df-storage-note { font-size: 10px; } }
 
 /* Narrator connection and validated gameplay receipts */
-.df-engine-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#a6a1b9;font-size:11px;padding-bottom:8px}
-.df-engine-row label{display:flex;align-items:center;gap:8px;color:#c9b9fc;font-weight:600}
-.df-engine-row select{background:#171226;color:#e4d8ff;border:1px solid #7154ad;border-radius:7px;padding:6px 9px;font:inherit}
 .df-turn-error,.df-narrator-progress{padding:9px 12px;margin-bottom:8px;border-radius:8px;font-size:13px;background:#291d38;border:1px solid #7453a5;color:#e9d9ff}
 .df-turn-error{background:#351d2c;border-color:#a74a6b;color:#ffc3d2}
 .df-turn-receipts{display:flex;flex-wrap:wrap;list-style:none;padding:0;gap:6px;margin:14px 0 0}
@@ -196,7 +193,6 @@
 .df-adventure .df-tech-tools button.df-continue {width:auto;padding:0 12px;font-size:12px;}
 .df-adventure .story-input-area > button {min-width:46px;width:46px;padding:0;}
 
-.df-adventure .df-engine-row .df-continue {margin-left:auto;color:#d6baff;background:#241a3c66;border:1px solid #a78bfa55;border-radius:8px;padding:7px 11px;font-size:12px;cursor:pointer;}
 .df-adventure .story-input-area > button {background:transparent!important;border:0!important;box-shadow:none!important;color:#cbb0ff;align-self:flex-end;min-height:42px;}
 .df-adventure .story-input-area > button:hover:not(:disabled) {color:white;filter:drop-shadow(0 0 6px #b48aff);}
 .df-adventure .story-input-area textarea {resize:none!important;max-height:180px;overflow-y:auto;box-sizing:border-box;}
@@ -293,7 +289,72 @@
 .df-panel-action:hover:not(:disabled){background:#523183}
 
 /* Response-length controls share the purple composer treatment. */
-.df-narration-tier {display:flex;flex-direction:column;gap:3px;min-width:0}
-.df-adventure .df-narration-tier select {max-width:100%;min-width:0;color:#f1e4ff;background:linear-gradient(135deg,#392451,#1b132c);border:1px solid #a77be7a0;box-shadow:inset 0 0 10px #a78bfa15;font-size:11px;padding:7px 9px;border-radius:8px 3px 8px 3px}
-.df-adventure .df-narration-tier option {background:#1c142b;color:#f1e4ff}
-@media(max-width:600px){.df-narration-tier{width:100%}.df-narration-tier label{justify-content:space-between}.df-narration-tier select{flex:1}}
+
+/* Unified narration mode switch — a compact, luminous header control. */
+.df-adventure .df-adventure-header {z-index:45;overflow:visible;}
+.df-adventure .df-adventure-controls {flex-shrink:0;min-width:0;}
+.df-adventure .df-mode-picker {position:relative;display:block;flex:none;min-width:0;}
+.df-adventure .df-adventure-header .df-mode-trigger {
+  display:flex;align-items:center;gap:9px;min-width:150px;padding:6px 10px 6px 7px;text-align:left;
+  border:1px solid #68578b;border-radius:12px;color:#f1eaff;white-space:nowrap;
+  background:linear-gradient(135deg,#2b2141,#171326);box-shadow:inset 0 1px 0 #e4d5ff13,0 4px 16px #0004;
+}
+.df-adventure .df-adventure-header .df-mode-trigger.df-mode-pro {
+  background:linear-gradient(125deg,#4e2c80,#241530 74%);border-color:#b286ff;
+  box-shadow:inset 0 0 14px #b58bff18,0 0 19px #a16bff27;
+}
+.df-adventure .df-adventure-header .df-mode-trigger:hover:not(:disabled),
+.df-adventure .df-adventure-header .df-mode-trigger[aria-expanded="true"] {border-color:#cfb1ff;box-shadow:0 0 19px #a16bff35;}
+.df-adventure .df-mode-symbol {width:32px;height:32px;flex:0 0 32px;display:grid;place-items:center;border:1px solid #a78bfa70;border-radius:9px;background:linear-gradient(145deg,#8252bf55,#3d235e33);color:#e5cfff;}
+.df-adventure .df-mode-symbol .forge-glyph {width:19px;height:19px;filter:drop-shadow(0 0 4px #bf91ff88);}
+.df-adventure .df-mode-pro .df-mode-symbol {border-color:#d0acffb0;background:radial-gradient(ellipse at 50% 15%,#bb85ff75,#6335aa40);box-shadow:0 0 12px #ae79ff29;}
+.df-adventure .df-mode-trigger-text {display:grid;gap:2px;flex:1;line-height:1.15;}
+.df-adventure .df-mode-trigger-text strong {font-size:13px;color:#f4eaff;}
+.df-adventure .df-mode-trigger-text small {display:flex;align-items:center;gap:3px;color:#c0addf;font-size:10px;font-weight:500;}
+.df-adventure .df-mode-trigger-text small .forge-glyph,.df-adventure .df-mode-option-price .forge-glyph {width:11px;height:11px;color:#dbbaff;}
+.df-adventure .df-mode-chevron {width:15px;height:15px;margin-left:3px;color:#c7a8f8;transition:transform .18s ease;}
+.df-adventure .df-mode-trigger[aria-expanded="true"] .df-mode-chevron {transform:rotate(180deg);}
+.df-adventure .df-mode-popover {
+  position:absolute;top:calc(100% + 10px);right:0;z-index:60;display:grid;gap:7px;
+  width:min(340px,calc(100vw - 24px));padding:8px;border:1px solid #a78bfa80;border-radius:15px;
+  background:radial-gradient(ellipse at 100% 0%,#40265a 0%,transparent 65%),#171222;
+  box-shadow:0 17px 45px #050308c9,0 0 25px #a16bff25;white-space:normal;
+}
+.df-adventure .df-mode-popover[hidden] {display:none;}
+.df-adventure .df-adventure-header .df-mode-option {
+  width:100%;display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:10px;
+  text-align:left;padding:12px 10px;background:#211a32;border:1px solid #ffffff15;border-radius:10px;white-space:normal;color:#e9ddff;
+}
+.df-adventure .df-adventure-header .df-mode-option[aria-pressed="true"] {background:linear-gradient(135deg,#51347b80,#2e2045);border-color:#b38cf6;box-shadow:inset 0 0 16px #bb91ff11;}
+.df-adventure .df-adventure-header .df-mode-option:hover {background:#382653;border-color:#b78bf1a0;}
+.df-adventure .df-mode-option-copy {display:grid;gap:4px;min-width:0;}
+.df-adventure .df-mode-option-copy strong {font-size:14px;color:#f6efff;}
+.df-adventure .df-mode-option-copy>span {font-size:11px;font-weight:500;color:#c6b7df;line-height:1.4;}
+.df-adventure .df-mode-option-copy small {font-size:10px;font-weight:600;color:#a99aba;}
+.df-adventure .df-mode-option-price {display:flex;flex-direction:column;align-items:flex-end;gap:7px;min-width:28px;}
+.df-adventure .df-mode-option-price>span:first-child {display:flex;align-items:center;gap:4px;font-size:12px;color:#e3c7ff;}
+.df-adventure .df-mode-check {font-size:13px;line-height:1;color:#e3c7ff;}
+.df-adventure .df-mode-trigger:focus-visible,.df-adventure .df-mode-option:focus-visible {outline:2px solid #e0c5ff;outline-offset:3px;}
+.df-adventure .df-composer-actions {display:flex;justify-content:flex-end;padding-bottom:7px;}
+.df-adventure .df-composer-actions .df-continue {
+  display:flex;align-items:center;gap:6px;color:#d6baff;background:#241a3c66;border:1px solid #a78bfa55;
+  border-radius:8px;padding:6px 11px;font-size:12px;cursor:pointer;
+}
+.df-adventure .df-composer-actions .df-continue .forge-glyph {width:13px;height:13px;}
+.df-adventure .df-composer-actions .df-continue:hover:not(:disabled) {background:#382653;border-color:#b38cf6;}
+.df-adventure .df-composer-actions .df-continue:disabled,.df-adventure .df-mode-trigger:disabled {opacity:.5;cursor:not-allowed;}
+@media (max-width:760px){
+  .df-adventure .df-adventure-header .df-mode-trigger {min-width:0;padding:5px 7px;gap:6px;}
+  .df-adventure .df-mode-trigger-text strong {font-size:11px;}
+  .df-adventure .df-mode-trigger-text small {font-size:9px;}
+  .df-adventure .df-mode-trigger .df-mode-symbol {width:26px;height:26px;flex-basis:26px;}
+  .df-adventure .df-mode-trigger .df-mode-symbol .forge-glyph {width:15px;height:15px;}
+  .df-adventure .df-mode-chevron {width:13px;height:13px;margin-left:0;}
+}
+@media (max-width:520px){
+  .df-adventure .df-adventure-header {flex-wrap:wrap;gap:8px;}
+  .df-adventure .df-adventure-brand {width:100%;flex:1 1 100%;}
+  .df-adventure .df-adventure-controls {margin-left:auto;max-width:100%;}
+  .df-adventure .df-mode-picker {position:static;}
+  .df-adventure .df-mode-popover {position:absolute;top:calc(100% + 8px);right:12px;left:auto;width:min(320px,calc(100vw - 24px));}
+}

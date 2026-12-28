@@ -8,12 +8,11 @@ import StoryCard from "./components/StoryCard"
 import { PrologueScreen, StoryGame } from "./components/Adventure"
 import StoryCreator from "./components/CreatorStudio"
 import MultiplayerPage from "./components/MultiplayerPage"
-import { initialWorldState, readWorldConfig, boundNumber } from "./game/worldConfig"
+import { initialWorldState, readWorldConfig } from "./game/worldConfig"
 import { readTurnState } from "./game/storyTurn"
 import { recallAdventure } from "./game/recall"
 import { checkStoryServer } from "./game/storyApi"
-import { AI_TURN_TIMEOUT_MS, CLAUDE_TURN_TIMEOUT_MS, STORY_API_PROTOCOL, prepareRecentHistory, turnCoinCost, canAffordTurn } from "./game/storyLimits"
-import { finishAdvancedTurn } from "./game/advancedSystems"
+import { AI_TURN_TIMEOUT_MS, CLAUDE_TURN_TIMEOUT_MS, STORY_API_PROTOCOL, prepareRecentHistory, getStoryMode, canAffordTurn } from "./game/storyLimits"
 import "./obsidian.css"
 import "./holographic.css"
 
@@ -852,268 +851,12 @@ function App() {
     try {localStorage.setItem(`dreamforge_state_${playingStory.id}_${playerCharacter.id}`,JSON.stringify(state))} catch { /* snapshot already saved */ }
   }
 
-function generateLocalStoryResponse(text, state) {
-  const story = playingStory
-  const character = playerCharacter
-  const action = text.toLowerCase().trim()
-
-  const {systems, fields} = readWorldConfig(story)
-
-  state.turn += 1
-
-  let response
-
-  // --------------------------------------------------
-  // LOOK / OBSERVE
-  // --------------------------------------------------
-
-  if (
-    action.includes("look") ||
-    action.includes("observe") ||
-    action.includes("search") ||
-    action.includes("examine")
-  ) {
-    response =
-      `${character.name} carefully examines the surroundings.\n\n`
-
-    if (story.world) {
-      response += `${story.world}\n\n`
-    }
-
-    if (story.tone) {
-      response +=
-        `The atmosphere carries a ${story.tone.toLowerCase()} feeling. `
-    }
-
-    response +=
-      `As ${character.name} looks closer, small details begin to stand out. ` +
-      `There may be more here than initially appeared.`
-
-    state.discovered.push(`turn_${state.turn}`)
-  }
-
-  // --------------------------------------------------
-  // TALK / SPEAK
-  // --------------------------------------------------
-
-  else if (
-    action.includes("talk") ||
-    action.includes("speak") ||
-    action.includes("ask") ||
-    action.includes("conversation")
-  ) {
-    response =
-      `Someone nearby notices ${character.name}.\n\n`
-
-    if (story.characterBehavior) {
-      response +=
-        `The person watches ${character.name} carefully before responding. ` +
-        `Their behavior suggests they are cautious about revealing too much.`
-    } else {
-      response +=
-        `The conversation begins cautiously. The stranger seems willing ` +
-        `to listen, but their intentions aren't immediately clear.`
-    }
-  }
-
-  // --------------------------------------------------
-  // ATTACK / FIGHT
-  // --------------------------------------------------
-
-  else if (
-    action.includes("attack") ||
-    action.includes("fight") ||
-    action.includes("hit") ||
-    action.includes("punch") ||
-    action.includes("kick")
-  ) {
-    response =
-      `${character.name} moves into action.\n\n`
-
-    if (character.abilities) {
-      response +=
-        `Drawing on their abilities, ${character.name} prepares to fight. `
-    } else {
-      response +=
-        `${character.name} prepares to defend themselves. `
-    }
-
-    if (systems.combat && systems.health) {
-      const damageTaken = story.worldConfig ? boundNumber(fields.combatDamage,10,1,1000000) : Math.floor(Math.random() * 10) + 1
-      state.health = Math.max(0, state.health - damageTaken)
-      response += `The confrontation is dangerous, and ${character.name} takes ${damageTaken} damage.\n\nHealth: ${state.health}/${state.maxHealth}`
-      if (state.health <= 0) response += `\n\n${character.name} collapses.`
-    } else {
-      response += `The confrontation unfolds without a numerical combat system.`
-    }
-
-  }
-
-  // --------------------------------------------------
-  // RUN / ESCAPE
-  // --------------------------------------------------
-
-  else if (
-    action.includes("run") ||
-    action.includes("escape") ||
-    action.includes("leave") ||
-    action.includes("flee")
-  ) {
-    response =
-      `${character.name} decides that staying would be too dangerous ` +
-      `and quickly moves away.\n\n`
-
-    if (systems.simulation) state.location = "Unknown Area"
-
-    response +=
-      `After putting some distance between themselves and the danger, ` +
-      `${character.name} finds themselves somewhere unfamiliar.`
-  }
-
-  // --------------------------------------------------
-  // REST / SLEEP
-  // --------------------------------------------------
-
-  else if (
-    action.includes("rest") ||
-    action.includes("sleep") ||
-    action.includes("heal")
-  ) {
-    if (systems.health) {
-      const recovery = story.worldConfig ? boundNumber(fields.healthRecovery,15,0,1000000) : Math.floor(Math.random() * 15) + 5
-      const healed = Math.min(recovery, Math.max(0,state.maxHealth-state.health))
-      state.health += healed
-      response = `${character.name} rests and recovers ${healed} health.\n\nHealth: ${state.health}/${state.maxHealth}`
-    } else {
-      response = `${character.name} takes a moment to rest.`
-    }
-
-  }
-
-  // --------------------------------------------------
-  // INVENTORY
-  // --------------------------------------------------
-
-  else if (
-    action.includes("inventory") ||
-    action.includes("items") ||
-    action.includes("bag")
-  ) {
-    if (!systems.inventory) {
-      response = "This world does not use a tracked inventory."
-    } else if (state.inventory.length === 0) {
-      response =
-        `${character.name} checks their belongings, but their inventory is empty.`
-    } else {
-      response =
-        `${character.name} checks their inventory.\n\n` +
-        state.inventory.map(item => `• ${item}`).join("\n")
-    }
-  }
-
-  // --------------------------------------------------
-  // STATUS / STATS
-  // --------------------------------------------------
-
-  else if (
-    action.includes("status") ||
-    action.includes("stats") ||
-    action.includes("health")
-  ) {
-    response =
-      `${character.name}'s current status:\n\n` +
-      (systems.health ? `❤️ Health: ${state.health}/${state.maxHealth}\n` : "") +
-      `📍 Location: ${state.location}\n` +
-      `🔄 Turn: ${state.turn}`
-
-    if (character.abilities) {
-      response +=
-        `\n\n⚔️ Abilities:\n${character.abilities}`
-    }
-  }
-
-  // --------------------------------------------------
-  // LOCATION
-  // --------------------------------------------------
-
-  else if (
-    action.includes("where am i") ||
-    action.includes("location") ||
-    action.includes("where")
-  ) {
-    response =
-      `${character.name} looks around and tries to determine where they are.\n\n` +
-      `Current location: ${state.location}`
-  }
-
-  // --------------------------------------------------
-  // GENERIC ACTION
-  // --------------------------------------------------
-
-  else {
-    response =
-      `The moment hangs in the balance.\n\n`
-
-    response +=
-      `The world reacts to the decision. ` +
-      `Events continue to unfold around ${character.name}, ` +
-      `and the consequences of this choice may become clearer later.`
-
-    // Occasionally create something interesting
-    const randomEvent = Math.random()
-
-    if (randomEvent < 0.25) {
-      response +=
-        `\n\nSomething unexpected happens nearby. ` +
-        `A sound draws ${character.name}'s attention.`
-    }
-
-    if (randomEvent > 0.75) {
-      response +=
-        `\n\n${character.name} notices something unusual ` +
-        `that could become important later.`
-    }
-  }
-
-  // --------------------------------------------------
-  // STORY CONTEXT INFLUENCES THE ENGINE
-  // --------------------------------------------------
-
-  /*
-    These are intentionally NOT printed to the player.
-
-    They are used internally so the story's creator-defined
-    information can influence future engine behavior.
-  */
-
-  if (story.lore) {
-    state.flags.hasLore = true
-  }
-
-  if (story.rules) {
-    state.flags.hasRules = true
-  }
-
-  if (story.aiInstructions) {
-    state.flags.hasStoryPrompt = true
-  }
-
-  if (story.characterBehavior) {
-    state.flags.hasCharacterBehavior = true
-  }
-
-  // --------------------------------------------------
-  // Return a proposed local test turn. It is saved only together with the transcript.
-  // --------------------------------------------------
-  const receipts=[]
-  finishAdvancedTurn(state,readWorldConfig(story),receipts)
-  return {narration:response,state,receipts}
-}
-
-  async function sendStoryAction(text, mode, continuing=false, narrationTier="basic", engine="openai") {
+  async function sendStoryAction(text, mode="basic", continuing=false) {
     if (!playingStory || !playerCharacter || turnLock.current) return false
-    const coinCost=turnCoinCost(mode,narrationTier)
-    if(!canAffordTurn(coins,mode,narrationTier))throw new Error("You need "+coinCost+" coins for this response.")
+    const selected=getStoryMode(mode)
+    const coinCost=selected.coins
+    const engine=selected.engine
+    if(!canAffordTurn(coins,mode))throw new Error("You need "+coinCost+" coins for this response.")
     turnLock.current = true
     try {
       const saved=loadTurnProgress()
@@ -1122,34 +865,29 @@ function generateLocalStoryResponse(text, state) {
       if(systems.health&&fields.deathRule==="permadeath"&&saved.state.health===0) throw new Error("This character's adventure has ended.")
       const beforeState=JSON.parse(JSON.stringify(saved.state))
       let result
-      if(mode==="local") {
-        result=generateLocalStoryResponse(text,saved.state)
-        result.memory=saved.memory||""
-      } else {
-        // Exclude base64 media and avatars; send only story/character text and recent turns.
-        const story=Object.fromEntries(Object.entries(playingStory).filter(([key])=>!["cover","media"].includes(key)))
-        const character=Object.fromEntries(Object.entries(playerCharacter).filter(([key])=>key!=="avatar"))
-        const controller=new AbortController()
-        const timeout=setTimeout(()=>controller.abort(),engine==="claude"?CLAUDE_TURN_TIMEOUT_MS:AI_TURN_TIMEOUT_MS)
-        try {
-          await checkStoryServer({tier:narrationTier,engine,signal:controller.signal})
-          const response=await fetch("/api/story/turn",{
-            method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,
-            body:JSON.stringify({story,character,state:saved.state,memory:saved.memory||"",messages:prepareRecentHistory(saved.messages),recall:systems.memory?recallAdventure(saved.messages,text,saved.state.location):[],action:continuing?"Continue the scene without any new player action.":text,continuing,narrationTier,engine})
-          })
-          const data=await response.json().catch(()=>null)
-          if(!response.ok||!data?.state||typeof data.narration!=="string") throw new Error(data?.error||"AI server unavailable. Start npm run ai in a second terminal.")
-          if(data.protocol!==STORY_API_PROTOCOL||data.engine!==engine||data.narrationTier!==narrationTier||data.coinCost!==coinCost)throw new Error("The AI server changed while generating. Stop both terminals, then restart npm run ai and npm run dev from the same Dreamforge folder. Your adventure and coins are unchanged.")
-          result=data
-        } catch(error) {
-          if(error.name==="AbortError") throw new Error("The narrator timed out. Your action was not saved.",{cause:error})
-          if(error instanceof TypeError) throw new Error("AI server unavailable. Start npm run ai in a second terminal.",{cause:error})
-          throw error
-        } finally {clearTimeout(timeout)}
-      }
+      // Exclude base64 media and avatars; send only story/character text and recent turns.
+      const story=Object.fromEntries(Object.entries(playingStory).filter(([key])=>!["cover","media"].includes(key)))
+      const character=Object.fromEntries(Object.entries(playerCharacter).filter(([key])=>key!=="avatar"))
+      const controller=new AbortController()
+      const timeout=setTimeout(()=>controller.abort(),engine==="claude"?CLAUDE_TURN_TIMEOUT_MS:AI_TURN_TIMEOUT_MS)
+      try {
+        await checkStoryServer({mode,signal:controller.signal})
+        const response=await fetch("/api/story/turn",{
+          method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,
+          body:JSON.stringify({story,character,state:saved.state,memory:saved.memory||"",messages:prepareRecentHistory(saved.messages),recall:systems.memory?recallAdventure(saved.messages,text,saved.state.location):[],action:continuing?"Continue the scene without any new player action.":text,continuing,mode})
+        })
+        const data=await response.json().catch(()=>null)
+        if(!response.ok||!data?.state||typeof data.narration!=="string") throw new Error(data?.error||"AI server unavailable. Start npm run ai in a second terminal.")
+        if(data.protocol!==STORY_API_PROTOCOL||data.engine!==engine||data.mode!==mode||data.coinCost!==coinCost||data.narration.length>selected.max||Array.from(data.narration.trim()).length<selected.min)throw new Error("The AI server changed while generating. Stop both terminals, then restart npm run ai and npm run dev from the same Dreamforge folder. Your adventure and coins are unchanged.")
+        result=data
+      } catch(error) {
+        if(error.name==="AbortError") throw new Error("The narrator timed out. Your action was not saved.",{cause:error})
+        if(error instanceof TypeError) throw new Error("AI server unavailable. Start npm run ai in a second terminal.",{cause:error})
+        throw error
+      } finally {clearTimeout(timeout)}
       // If another tab advanced the story while we waited, don't overwrite its save.
       if(loadTurnProgress().updatedAt!==saved.updatedAt) throw new Error("This adventure changed in another tab. Exit and reopen it before continuing.")
-      const updatedMessages=[...saved.messages,...(continuing?[]:[{id:crypto.randomUUID(),type:"player",text,beforeState}]),{id:crypto.randomUUID(),type:"ai",text:result.narration,receipts:result.receipts,engine:mode,coinCost,...(mode==="ai"?{narrationTier,provider:engine}:{}),...(continuing?{beforeState}:{})}]
+      const updatedMessages=[...saved.messages,...(continuing?[]:[{id:crypto.randomUUID(),type:"player",text,beforeState}]),{id:crypto.randomUUID(),type:"ai",text:result.narration,receipts:result.receipts,engine:"ai",coinCost,storyMode:mode,provider:engine,...(continuing?{beforeState}:{})}]
       saveTurnProgress(updatedMessages,result.state,result.memory||"")
       setStoryMessages(updatedMessages)
       setCoins(current=>Math.max(0,current-coinCost))

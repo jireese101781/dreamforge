@@ -6,8 +6,9 @@ import { STORY_API_PROTOCOL } from "../src/game/storyLimits.js"
 import { initialWorldState } from "../src/game/worldConfig.js"
 
 const story={title:"Moon Gate",worldConfig:{systems:{}}}
-const input={story,character:{name:"Hero"},action:"Look around.",state:initialWorldState(story)}
+const input={mode:"pro",story,character:{name:"Hero"},action:"Look around.",state:initialWorldState(story)}
 const response={narration:"The gate opens.",memory:"The gate is open.",events:[]}
+const proResponse={...response,narration:"The gate opens. ".repeat(350)}
 const apiResponse=(output,reason="end_turn")=>new Response(JSON.stringify({stop_reason:reason,content:[{type:"thinking",thinking:"not narration"},{type:"text",text:JSON.stringify(output)}]}),{status:200})
 const request={model:DEFAULT_CLAUDE_MODEL,max_output_tokens:1000,instructions:"Test instructions",input:"Test context",text:{format:{schema:{type:"object",additionalProperties:false,required:[],properties:{}}}}}
 
@@ -42,7 +43,7 @@ test("Claude refusals and truncated outputs cannot be marked completed",async()=
 test("Claude runs the same referee and narration validation pipeline",async()=>{
   const requests=[]
   const ruling={canon:"A gate stands nearby.",resolution:"The player observes the gate.",beats:[{source:"Look around.",kind:"action",verdict:"allowed",resolution:"The gate is visible."}]}
-  const output={blocks:[{kind:"action",speaker:"",text:("The gate stands beyond the trees. ".repeat(80)).trim()}],coverage:[{beat:1,blocks:[1]}],memory:"Hero has seen the gate.",events:[]}
+  const output={blocks:[{kind:"action",speaker:"",text:("The gate stands beyond the trees. ".repeat(160)).trim()}],coverage:[{beat:1,blocks:[1]}],memory:"Hero has seen the gate.",events:[]}
   const client=createClaudeClient("test-placeholder",{fetchImpl:async(_url,options)=>{
     requests.push(JSON.parse(options.body))
     return apiResponse(requests.length===1?ruling:output)
@@ -59,7 +60,7 @@ test("HTTP routes turns and suggestions to selected provider only, with no silen
   const calls=[]
   const server=createApp({
     provider:async()=>{calls.push("openai");return response},
-    claudeProvider:async()=>{calls.push("claude");return response},
+    claudeProvider:async()=>{calls.push("claude");return proResponse},
     suggest:async()=>{calls.push("openai suggestions");return ["One","Two","Three"]},
     claudeSuggest:async()=>{calls.push("claude suggestions");return ["A","B","C"]}
   }).listen(0,"127.0.0.1")
@@ -68,20 +69,20 @@ test("HTTP routes turns and suggestions to selected provider only, with no silen
   const post=async(path,body)=>fetch(base+path,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)})
   try{
     const health=await (await fetch(base+"/api/health")).json()
-    assert.ok(health.engines.every(engine=>engine.configured))
+    assert.ok(health.modes.every(mode=>mode.configured))
     assert.deepEqual(calls,[])
-    const turn=await post("/api/story/turn",{...input,engine:"claude",narrationTier:"epic"})
+    const turn=await post("/api/story/turn",{...input,mode:"pro"})
     assert.equal(turn.status,200)
     const data=await turn.json()
     assert.equal(data.engine,"claude")
     assert.equal(data.protocol,STORY_API_PROTOCOL)
-    assert.equal(data.coinCost,10)
+    assert.equal(data.coinCost,5)
     assert.equal(data.memory,response.memory)
-    assert.equal((await post("/api/story/turn",input)).status,200)
-    const suggestions=await (await post("/api/story/suggestions",{...input,engine:"claude"})).json()
+    assert.equal((await post("/api/story/turn",{...input,mode:"basic"})).status,200)
+    const suggestions=await (await post("/api/story/suggestions",{...input,mode:"pro"})).json()
     assert.equal(suggestions.engine,"claude")
     assert.deepEqual(suggestions.options,["A","B","C"])
-    const invalid=await post("/api/story/turn",{...input,engine:"__proto__"})
+    const invalid=await post("/api/story/turn",{...input,mode:"__proto__"})
     assert.equal(invalid.status,400)
     assert.deepEqual(calls,["claude","openai","claude suggestions"])
   }finally{server.close()}
@@ -92,7 +93,7 @@ test("a missing Claude key returns 503 even when OpenAI is configured",async()=>
   const server=createApp({provider:async()=>{called=true;return response}}).listen(0,"127.0.0.1")
   await new Promise(resolve=>server.once("listening",resolve))
   try{
-    const result=await fetch("http://127.0.0.1:"+server.address().port+"/api/story/turn",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({...input,engine:"claude"})})
+    const result=await fetch("http://127.0.0.1:"+server.address().port+"/api/story/turn",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({...input,mode:"pro"})})
     assert.equal(result.status,503)
     assert.match((await result.json()).error,/ANTHROPIC_API_KEY/)
     assert.equal(called,false)

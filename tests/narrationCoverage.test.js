@@ -2,10 +2,10 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { createNarratorProvider, createApp } from "../server/server.js"
 import { initialWorldState } from "../src/game/worldConfig.js"
-import { MIN_NARRATION_CHARS, NARRATION_TIERS, getNarrationTier, turnCoinCost, canAffordTurn } from "../src/game/storyLimits.js"
+import { STORY_MODES, getStoryMode, turnCoinCost, canAffordTurn } from "../src/game/storyLimits.js"
 
 const story={title:"Ember Academy",worldConfig:{systems:{}}}
-const input={story,character:{name:"Ari"},action:"*I raise my hands and attempt a forbidden flame technique.* Where is the teacher? *I step back.*",continuing:false,state:initialWorldState(story)}
+const input={mode:"pro",story,character:{name:"Ari"},action:"*I raise my hands and attempt a forbidden flame technique.* Where is the teacher? *I step back.*",continuing:false,state:initialWorldState(story)}
 const ruling={canon:"Ari cannot manifest flames yet. A teacher is not present.",resolution:"The physical attempt and retreat are possible; no fire appears.",beats:[
   {source:"I raise my hands",kind:"action",verdict:"allowed",resolution:"Hands are raised."},
   {source:"attempt a forbidden flame technique",kind:"action",verdict:"blocked",resolution:"No fire manifests."},
@@ -19,7 +19,7 @@ const output={blocks:[
 ],coverage:[{beat:1,blocks:[1]},{beat:2,blocks:[1]},{beat:3,blocks:[2]},{beat:4,blocks:[3]}],memory:"Ren witnessed the failed attempt.",events:[]}
 
 // Synthetic text only exercises character-count boundaries; real prose quality is a live-model concern.
-const longOutput={...output,blocks:[{...output.blocks[0],text:output.blocks[0].text+" "+("The courtyard remains quiet as the observer watches. ".repeat(45)).trim()},...output.blocks.slice(1)]}
+const longOutput={...output,blocks:[{...output.blocks[0],text:output.blocks[0].text+" "+("The courtyard remains quiet as the observer watches. ".repeat(110)).trim()},...output.blocks.slice(1)]}
 
 function mock(rulingResult=ruling,narrationResult=longOutput,expansionResult=narrationResult){
   const requests=[]
@@ -35,7 +35,7 @@ test("referee and narrator receive ordered action, failed technique, speech and 
   const result=await provider(input)
   assert.equal(requests.length,2)
   assert.equal(requests[1].max_output_tokens,8500)
-  assert.match(requests[1].instructions,/Mandatory minimum 2000 visible/)
+  assert.match(requests[1].instructions,/Mandatory minimum 5000 visible/)
   assert.match(requests[1].instructions,/maximum 10000 rendered/)
   assert.equal(JSON.parse(requests[0].input).action,input.action)
   const passed=JSON.parse(requests[1].input).refereeRuling
@@ -76,7 +76,7 @@ test("continuation requires no new player beats and returns normal narration",as
 
 test("HTTP returns a clear retry message for omitted beats without returning state changes",async()=>{
   const {provider}=mock(ruling,{...output,coverage:[]})
-  const server=createApp({provider}).listen(0,"127.0.0.1")
+  const server=createApp({claudeProvider:provider}).listen(0,"127.0.0.1")
   await new Promise(resolve=>server.once("listening",resolve))
   try {
     const response=await fetch("http://127.0.0.1:"+server.address().port+"/api/story/turn",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(input)})
@@ -97,7 +97,7 @@ test("short draft expands once without changing the first turn's memory or event
   assert.equal(JSON.parse(requests[2].input).shortDraft.includes("no flame"),true)
   assert.deepEqual(result.events,draft.events)
   assert.equal(result.memory,draft.memory)
-  assert.ok(result.narration.length>=MIN_NARRATION_CHARS)
+  assert.ok(result.narration.length>=STORY_MODES.pro.min)
   assert.equal(result.coverage,undefined)
 })
 
@@ -108,8 +108,8 @@ test("speaker labels, discarded player lines and repeated whitespace do not sati
   assert.equal(requests.length,3)
 })
 
-test("exact 2000-character narration passes without additional request",async()=>{
-  const boundary={...output,blocks:[{kind:"action",speaker:"",text:"x".repeat(MIN_NARRATION_CHARS)}],coverage:ruling.beats.map((_,index)=>({beat:index+1,blocks:[1]}))}
+test("exact 5000-character narration passes without additional request",async()=>{
+  const boundary={...output,blocks:[{kind:"action",speaker:"",text:"x".repeat(STORY_MODES.pro.min)}],coverage:ruling.beats.map((_,index)=>({beat:index+1,blocks:[1]}))}
   const {provider,requests}=mock(ruling,boundary)
   await provider(input)
   assert.equal(requests.length,2)
@@ -117,13 +117,13 @@ test("exact 2000-character narration passes without additional request",async()=
 
 test("HTTP rejects a still-short expansion without returning state or advancing the turn",async()=>{
   const {provider,requests}=mock(ruling,output,output)
-  const server=createApp({provider}).listen(0,"127.0.0.1")
+  const server=createApp({claudeProvider:provider}).listen(0,"127.0.0.1")
   await new Promise(resolve=>server.once("listening",resolve))
   try {
     const response=await fetch("http://127.0.0.1:"+server.address().port+"/api/story/turn",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(input)})
     assert.equal(response.status,502)
     const body=await response.json()
-    assert.match(body.error,/2,000-character minimum/)
+    assert.match(body.error,/5,000-character minimum/)
     assert.equal(body.state,undefined)
     assert.equal(requests.length,3)
   } finally {server.close()}
@@ -131,55 +131,87 @@ test("HTTP rejects a still-short expansion without returning state or advancing 
 
 const withLength=length=>({...output,blocks:[{kind:"action",speaker:"",text:"x".repeat(length)}],coverage:ruling.beats.map((_,index)=>({beat:index+1,blocks:[1]}))})
 
-test("all three tiers expose the configured character windows and local coin prices",()=>{
-  assert.deepEqual(Object.values(NARRATION_TIERS).map(t=>[t.coins,t.min,t.max]),[[1,2000,10000],[5,10000,15000],[10,15000,20000]])
-  assert.equal(getNarrationTier().id,"basic")
-  assert.throws(()=>getNarrationTier("constructor"),/Invalid/)
-  for(const tier of Object.values(NARRATION_TIERS)){
-    assert.equal(turnCoinCost("ai",tier.id),tier.coins)
-    assert.equal(canAffordTurn(tier.coins-1,"ai",tier.id),false)
-    assert.equal(canAffordTurn(tier.coins,"ai",tier.id),true)
-    assert.equal(turnCoinCost("local",tier.id),1)
+test("two fixed modes expose their provider, range and coin price",()=>{
+  assert.deepEqual(Object.values(STORY_MODES).map(m=>[m.engine,m.coins,m.min,m.max]),[["openai",1,1,500],["claude",5,5000,10000]])
+  assert.equal(getStoryMode().id,"basic")
+  for(const retired of ["constructor","local","extended","epic","openai","claude"])assert.throws(()=>getStoryMode(retired),/Invalid/)
+  for(const mode of Object.values(STORY_MODES)){
+    assert.equal(turnCoinCost(mode.id),mode.coins)
+    assert.equal(canAffordTurn(mode.coins-1,mode.id),false)
+    assert.equal(canAffordTurn(mode.coins,mode.id),true)
   }
 })
 
-test("server enforces each selected range including the 20k Epic ceiling",async()=>{
-  for(const tier of Object.values(NARRATION_TIERS)){
-    const selected={...input,narrationTier:tier.id}
-    const {provider,requests}=mock(ruling,withLength(tier.min))
+test("server enforces Basic's 500-character cap and Pro Realism's 5k–10k range",async()=>{
+  for(const mode of Object.values(STORY_MODES)){
+    const selected={...input,mode:mode.id}
+    const {provider,requests}=mock(ruling,withLength(mode.min))
     const result=await provider(selected)
     assert.equal(requests.length,2)
-    assert.equal(result.narration.length,tier.min+2)
-    assert.match(requests[1].instructions,new RegExp("Mandatory minimum "+tier.min))
-    assert.match(requests[1].instructions,new RegExp("maximum "+tier.max))
-    assert.equal(requests[1].max_output_tokens,tier.outputTokens)
-    const short=mock(ruling,withLength(tier.min-1),withLength(tier.min))
-    await short.provider(selected)
-    assert.equal(short.requests.length,3)
-    const tooLong=mock(ruling,withLength(tier.max),withLength(tier.max))
+    assert.equal(result.narration.length,mode.min+2)
+    assert.match(requests[1].instructions,new RegExp("Mandatory minimum "+mode.min))
+    assert.match(requests[1].instructions,new RegExp("maximum "+mode.max))
+    assert.equal(requests[1].max_output_tokens,mode.outputTokens)
+    if(mode.id==="pro"){
+      const short=mock(ruling,withLength(mode.min-1),withLength(mode.min))
+      await short.provider(selected)
+      assert.equal(short.requests.length,3)
+    }
+    const tooLong=mock(ruling,withLength(mode.max),withLength(mode.max))
     await assert.rejects(tooLong.provider(selected),{code:"NARRATION_TOO_LONG"})
     assert.equal(tooLong.requests.length,3)
-    const fixed=mock(ruling,withLength(tier.max),withLength(tier.max-2))
-    assert.equal((await fixed.provider(selected)).narration.length,tier.max)
+    const fixed=mock(ruling,withLength(mode.max),withLength(mode.max-2))
+    assert.equal((await fixed.provider(selected)).narration.length,mode.max)
+    assert.equal(fixed.requests.length,3)
+    const boundary=mock(ruling,withLength(mode.max-2))
+    assert.equal((await boundary.provider(selected)).narration.length,mode.max)
+    assert.equal(boundary.requests.length,2)
   }
 })
 
-test("HTTP passes tier selection and returns the matching coin cost, rejecting unknown tiers",async()=>{
-  let called=0,received
-  const server=createApp({provider:async data=>{called++;received=data;return {narration:"x".repeat(getNarrationTier(data.narrationTier).min),memory:"",events:[]}}}).listen(0,"127.0.0.1")
+test("Basic retains all covered beats while limiting the visible response",async()=>{
+  const {provider,requests}=mock(ruling,output)
+  const result=await provider({...input,mode:"basic"})
+  assert.equal(requests.length,2)
+  assert.match(requests[1].instructions,/STRICT BASIC CAP/)
+  assert.ok(result.narration.length<=500)
+  assert.match(result.narration,/no flame/)
+  assert.match(result.narration,/teacher is in the courtyard/)
+  assert.match(result.narration,/step back/)
+})
+
+test("HTTP binds modes to provider and coin cost and rejects retired/overridden options",async()=>{
+  const calls=[]
+  let received
+  const makeProvider=id=>async data=>{calls.push(id);received=data;return {narration:"x".repeat(getStoryMode(data.mode).min),memory:"",events:[]}}
+  const server=createApp({provider:makeProvider("openai"),claudeProvider:makeProvider("claude")}).listen(0,"127.0.0.1")
   await new Promise(resolve=>server.once("listening",resolve))
   try {
-    const call=narrationTier=>fetch("http://127.0.0.1:"+server.address().port+"/api/story/turn",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({...input,narrationTier})})
-    for(const tier of Object.values(NARRATION_TIERS)){
-      const response=await call(tier.id)
+    const call=options=>fetch("http://127.0.0.1:"+server.address().port+"/api/story/turn",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({...input,...options})})
+    for(const mode of Object.values(STORY_MODES)){
+      const response=await call({mode:mode.id})
       assert.equal(response.status,200)
       const body=await response.json()
-      assert.equal(received.narrationTier,tier.id)
-      assert.equal(body.narrationTier,tier.id)
-      assert.equal(body.coinCost,tier.coins)
+      assert.equal(received.mode,mode.id)
+      assert.equal(body.mode,mode.id)
+      assert.equal(body.engine,mode.engine)
+      assert.equal(body.coinCost,mode.coins)
     }
-    const invalid=await call("free_epic")
-    assert.equal(invalid.status,400)
-    assert.equal(called,3)
+    for(const options of [{mode:"local"},{mode:"extended"},{mode:"epic"},{mode:"pro",engine:"openai"},{mode:"basic",narrationTier:"epic"}])assert.equal((await call(options)).status,400)
+    assert.deepEqual(calls,["openai","claude"])
+  }finally{server.close()}
+})
+
+test("HTTP does not accept out-of-range provider replies even at the final boundary",async()=>{
+  const server=createApp({provider:async()=>({narration:"x".repeat(501),memory:"",events:[]}),claudeProvider:async()=>({narration:"too short",memory:"",events:[]})}).listen(0,"127.0.0.1")
+  await new Promise(resolve=>server.once("listening",resolve))
+  try {
+    for(const mode of ["basic","pro"]){
+      const r=await fetch("http://127.0.0.1:"+server.address().port+"/api/story/turn",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({...input,mode})})
+      assert.equal(r.status,502)
+      const body=await r.json()
+      assert.equal(body.state,undefined)
+      assert.match(body.error,mode==="basic"?/500-character limit/:/5,000-character minimum/)
+    }
   }finally{server.close()}
 })
