@@ -53,6 +53,8 @@ test("every adventure panel renders with empty and populated data", async () => 
     assert.match(enabled,/Detailed combat/)
     assert.match(enabled,/Adaptive length/)
     assert.match(enabled,/aria-label="3 stars"/)
+    assert.match(enabled,/aria-label="10 stars"/)
+    assert.match(disabled,/aria-label="Story notes"/)
     assert.match(enabled,/aria-label="50 stars remaining"/)
     assert.doesNotMatch(enabled,/Response length|Offline test mode|Story engine|OpenAI narrator|Claude narrator/)
     const resumed=renderToStaticMarkup(React.createElement(StoryGame,{story,character,messages:[{id:1,type:"ai",text:"An older long reply",provider:"claude"}],coins:50,onSend(){},onExit(){}}))

@@ -166,3 +166,20 @@
 }
 @media(max-height:520px){.df-adventure .df-forge-panel{max-height:min(48dvh,var(--panel-available,510px))}.df-panel-head{padding:8px 12px}.df-panel-head-emblem{width:35px;height:35px}.df-panel-head-emblem svg{width:22px;height:22px}}
 @media(prefers-reduced-motion:reduce){.df-adventure .df-forge-panel{animation:none}.df-panel-meter-track span{transition:none}}
+
+/* Pinned notes share the same world-independent toolbar and panel styling. */
+.df-adventure .df-notes-trigger{position:relative}
+.df-notes-trigger i{position:absolute;width:7px;height:7px;top:4px;right:4px;background:var(--accent-light);border-radius:50%;box-shadow:0 0 8px var(--accent-light)}
+.df-adventure .panel-notes{width:min(460px,calc(100% - 24px))}
+.df-notes-intro{display:flex;align-items:flex-start;gap:10px;border:1px solid var(--display-line);border-radius:var(--df-control-radius,7px 15px);background:var(--display-glass);padding:12px;margin-bottom:12px}
+.df-notes-intro>span{display:grid;place-items:center;flex:none;width:34px;height:34px;border:1px solid var(--display-line);border-radius:8px;color:var(--accent-light)}
+.df-notes-intro svg,.df-notes-footer svg{width:18px;height:18px}.df-notes-intro strong{font-size:13px}.df-notes-intro p{margin:5px 0 0;line-height:1.5}
+.df-notes-form{display:grid;gap:9px}
+.df-notes-form label{font-size:12px;color:var(--accent-light);font-weight:700}
+.df-notes-form textarea{width:100%;min-height:140px;padding:12px;resize:vertical;color:var(--text);font:inherit;line-height:1.55;background:var(--display-deep);border:1px solid var(--display-line);border-radius:var(--df-control-radius,8px 14px)}
+.df-notes-form textarea:focus{outline:2px solid var(--accent-light);outline-offset:1px}
+.df-notes-footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.df-notes-footer small{font-size:11px;color:var(--muted)}
+.df-notes-footer button{display:flex;align-items:center;gap:6px;font:inherit;font-size:13px;font-weight:700;background:var(--accent);color:white;border:1px solid var(--accent-light);border-radius:var(--df-control-radius,6px 12px);padding:9px 12px;cursor:pointer}
+.df-notes-status{color:var(--accent-light)!important;margin:0;font-size:12px}
+.df-notes-form .df-panel-note{margin:0}

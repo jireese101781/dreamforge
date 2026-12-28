@@ -1,0 +1,50 @@
+/* Character selection: a full world briefing and roster, in the existing palette. */
+.df-character-select.play-page{position:relative;isolation:isolate;max-width:1260px;min-height:100dvh;padding:24px clamp(16px,3vw,40px) 56px;margin:auto}
+.df-character-select .df-adventure-particles{z-index:-1}
+.df-select-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.df-select-brand{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:750;color:var(--accent-light)}
+.df-select-brand svg{width:26px;height:26px;filter:drop-shadow(0 0 8px var(--accent))}
+.df-select-hero{display:grid;grid-template-columns:112px minmax(0,1fr);align-items:center;gap:24px;position:relative;isolation:isolate;overflow:hidden;padding:25px 32px;border:1px solid var(--display-line);border-radius:var(--df-design-radius,10px 30px);background:radial-gradient(ellipse at 94% 0%,var(--display-line),transparent 68%),var(--display-surface);box-shadow:0 16px 40px #0004}
+.df-select-hero::after{content:"";position:absolute;inset:6px;border:1px solid var(--display-line);border-radius:inherit;pointer-events:none;z-index:-1}
+.df-select-background{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.25;filter:blur(20px) brightness(.6);z-index:-2}
+.df-select-world-art{display:grid;place-items:center;aspect-ratio:1024/1535;width:100%;border:1px solid var(--accent-light);border-radius:var(--df-control-radius,6px 16px);overflow:hidden;background:var(--display-deep);box-shadow:0 0 24px var(--display-line)}
+.df-select-world-art img{width:100%;height:100%;object-fit:cover}.df-select-world-art svg{width:60%;height:60%;color:var(--accent-light)}
+.df-select-world-title{display:flex;align-items:center;flex-wrap:wrap;gap:8px;color:var(--accent-light);font-size:14px;font-weight:650;margin:0}
+.df-select-world-title svg{width:20px;height:20px;flex:none}.df-select-world-title span{font-size:11px;color:var(--text);background:var(--display-glass);border:1px solid var(--display-line);padding:4px 9px;border-radius:20px}
+.df-select-hero h1{font-size:clamp(25px,4vw,46px);line-height:1.1;letter-spacing:-1.5px;margin:12px 0}
+.df-select-hero-copy>p:last-child{color:var(--muted);max-width:620px;line-height:1.65;margin:0}
+.df-select-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,320px);gap:22px;margin-top:25px;align-items:start}
+.df-select-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 15px;flex-wrap:wrap}
+.df-select-section-head h2{font-size:21px;margin:0;display:flex;align-items:center;gap:9px}
+.df-select-section-head h2 span{font-size:12px;font-weight:650;color:var(--accent-light);background:var(--display-glass);border:1px solid var(--display-line);border-radius:20px;padding:5px 9px}
+.df-select-primary,.df-select-secondary{display:flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-weight:700;color:var(--text);border:1px solid var(--display-line);border-radius:var(--df-control-radius,6px 16px);padding:12px 16px;cursor:pointer;background:var(--display-surface)}
+.df-select-primary{background:linear-gradient(120deg,var(--accent),rgb(var(--df-ink-6737d6,103 55 214)));color:white;border-color:var(--accent-light);box-shadow:0 8px 30px var(--display-line);width:100%}
+.df-select-primary svg{width:20px;height:20px;flex:none}
+.df-select-primary:disabled{opacity:.4;box-shadow:none;cursor:not-allowed}
+.df-select-secondary:hover,.df-select-primary:not(:disabled):hover{border-color:var(--accent-light);transform:translateY(-2px)}
+.df-character-select .df-select-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(172px,100%),1fr));gap:12px;margin:0}
+.df-character-select .df-select-card{padding:0;text-align:left;display:flex;flex-direction:column;gap:0;min-width:0;border:1px solid var(--display-line);border-radius:var(--df-design-radius,9px 21px);background:var(--display-surface);overflow:hidden}
+.df-character-select .df-select-card.selected{border-color:var(--accent-light);box-shadow:0 0 0 2px var(--display-line),0 0 26px var(--display-line);background:linear-gradient(140deg,var(--display-line),var(--display-surface))}
+.df-select-card-art{position:relative;width:100%;aspect-ratio:1/1;overflow:hidden;background:radial-gradient(circle at 50% 35%,var(--display-line),transparent 62%),var(--display-deep)}
+.df-character-select .df-select-card-art img,.df-select-preview-art img{width:100%;height:100%;object-fit:cover;margin:0;border-radius:0;display:block}
+.df-select-avatar-fallback{width:100%;height:100%;display:grid;place-items:center;color:var(--accent-light)}
+.df-select-avatar-fallback svg{width:45%;height:45%;max-width:100px;filter:drop-shadow(0 0 20px var(--accent))}
+.df-character-select .df-select-card .df-select-check{position:absolute;top:10px;right:10px;display:grid;place-items:center;width:28px;height:28px;margin:0;color:var(--display-deep);background:var(--accent-light);border-radius:50%;box-shadow:0 0 16px var(--display-line)}
+.df-select-card-copy{padding:13px;min-width:0;width:100%}
+.df-character-select .df-select-card-copy h2{font-size:16px;margin:0 0 5px;overflow-wrap:anywhere}
+.df-select-card-copy p{margin:0;color:var(--muted);font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.df-select-preview,.df-select-empty{border:1px solid var(--display-line);border-radius:var(--df-design-radius,8px 26px);padding:20px;background:radial-gradient(ellipse at 50% 0%,var(--display-line),transparent 60%),var(--display-surface);box-shadow:0 15px 45px #0005;min-width:0;text-align:center}
+.df-select-preview-art{aspect-ratio:1;max-width:150px;margin:0 auto 16px;border:1px solid var(--accent-light);padding:4px;border-radius:var(--df-design-radius,15% 40%);background:var(--display-deep);overflow:hidden;box-shadow:0 0 24px var(--display-line)}
+.df-select-preview-art img{border-radius:inherit}
+.df-select-preview h2{margin:0 0 8px;overflow-wrap:anywhere;font-size:24px}
+.df-select-preview p,.df-select-empty p{color:var(--muted);font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.df-select-tags{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}.df-select-tags span{padding:5px 8px;border-radius:20px;border:1px solid var(--display-line);font-size:11px;background:var(--display-glass)}
+.df-select-profile-detail{max-height:160px;overflow:auto;white-space:pre-wrap;text-align:left;padding:10px;border:1px solid var(--display-line);border-radius:10px}
+.df-select-lock{display:flex;gap:8px;align-items:center;justify-content:center;text-align:left}.df-select-lock svg{width:19px;height:19px;color:var(--accent-light);flex:none}
+.df-select-empty{display:grid;place-items:center;margin-top:24px;padding:50px 20px}.df-select-empty h2{margin:15px 0 0}.df-select-empty .df-select-primary{width:auto}
+.df-select-empty-emblem{display:grid;place-items:center;border:1px solid var(--display-line);background:var(--display-glass);border-radius:12px 30px;width:85px;height:85px;color:var(--accent-light)}.df-select-empty-emblem svg{width:48px;height:48px}
+.df-shell .character-equip-button{padding:10px 14px;width:100%;margin-top:12px;font-weight:700;cursor:pointer}
+.df-shell .character-equip-button.equipped{box-shadow:0 0 18px var(--display-line)}
+@media(max-width:680px){.df-character-select.play-page{padding:15px 12px 42px}.df-select-hero{grid-template-columns:70px minmax(0,1fr);padding:18px 14px;gap:12px}.df-select-hero h1{font-size:25px;letter-spacing:-.5px}.df-select-hero-copy>p:last-child{font-size:12px}.df-select-layout{grid-template-columns:1fr;gap:15px}.df-character-select .df-select-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.df-select-preview{padding:16px}.df-select-preview-art{max-width:100px}.df-select-top{margin-bottom:10px}.df-select-brand{font-size:13px}}
+.df-character-select .df-select-card-art .df-select-avatar-fallback{display:grid;place-items:center;width:100%;height:100%;margin:0;color:var(--accent-light)}
+.df-character-select .df-select-card-art img{border:0}

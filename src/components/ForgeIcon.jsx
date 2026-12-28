@@ -29,6 +29,7 @@ const glyphs = {
   fantasy: <><path d="m12 2 3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path d="m12 8 4 4-4 4-4-4z"/></>,
   shared: <><path d="m5 3 5 3v6l-5 3-4-3V6zm14 0 4 3v6l-4 3-5-3V6zM12 13l5 3v5l-5 2-5-2v-5z"/><path d="M10 9h4m-8 5 3 2m9-2-3 2"/></>,
   lock: <><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4m-4 4v3"/></>,
+  notes: <><path d="M5 3h12l3 3v15H5zM17 3v4h3M8 10h8m-8 4h5m-5 4h4"/><path d="m14 17 5-5 2 2-5 5-3 1z"/></>,
   memory: <><path d="M4 4h13l3 3v14H4zM8 4v17M11 10h6m-6 4h6m-6 4h3"/><path d="m15 2 2 2-2 2-2-2z"/></>,
   skills: <><path d="M12 3v6M12 9 5 15m7-6 7 6M5 15v4m14-4v4"/><path d="m12 2 3 3-3 3-3-3zM3 16h4v5H3zm14 0h4v5h-4z"/></>,
   equipment: <><path d="m8 3 4 3 4-3 5 5-4 3v10H7V11L3 8zM9 4l3 5 3-5M7 16h10"/></>,

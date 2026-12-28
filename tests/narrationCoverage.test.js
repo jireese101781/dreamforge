@@ -132,7 +132,7 @@ test("HTTP rejects a still-short expansion without returning state or advancing 
 const withLength=length=>({...output,blocks:[{kind:"action",speaker:"",text:"x".repeat(length)}],coverage:ruling.beats.map((_,index)=>({beat:index+1,blocks:[1]}))})
 
 test("three modes expose their provider, range and star price",()=>{
-  assert.deepEqual(Object.values(STORY_MODES).map(m=>[m.engine,m.coins,m.min,m.max]),[["openai",1,1000,1500],["claude",3,1,6000],["claude",5,5000,10000]])
+  assert.deepEqual(Object.values(STORY_MODES).map(m=>[m.engine,m.coins,m.min,m.max]),[["openai",1,1000,1500],["claude",3,1,6000],["claude",10,5000,10000]])
   assert.equal(getStoryMode().id,"basic")
   for(const retired of ["constructor","local","extended","epic","openai","claude"])assert.throws(()=>getStoryMode(retired),/Invalid/)
   for(const mode of Object.values(STORY_MODES)){
@@ -255,4 +255,19 @@ test("Basic rejects a still-short reply, including at the HTTP boundary",async()
     assert.match(body.error,/1,000-character minimum/)
     assert.equal(body.state,undefined)
   } finally {server.close()}
+})
+
+
+test("pinned memory reaches the actual referee and narrator prompt without additional model calls",async()=>{
+  const {provider,requests}=mock()
+  const pinned={notes:"Ren promised not to reveal Aria's name.",memory:"The original promise.",recall:[{message:4,offset:9000,speaker:"narrator",text:"Ren swore secrecy."}],memoryRecall:[{message:15,offset:0,text:"Earlier promise."}]}
+  await provider({...input,...pinned})
+  assert.equal(requests.length,2)
+  for(const request of requests){
+    const data=JSON.parse(request.input)
+    for(const key of Object.keys(pinned))assert.deepEqual(data[key],pinned[key])
+    assert.match(request.instructions,/player-authored pinned reminders/)
+    assert.match(request.instructions,/not new player actions/)
+    assert.match(request.instructions,/prefer current state/)
+  }
 })

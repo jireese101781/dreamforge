@@ -15,7 +15,9 @@ import StoryCreator from "./components/CreatorStudio"
 import MultiplayerPage from "./components/MultiplayerPage"
 import { initialWorldState, readWorldConfig } from "./game/worldConfig"
 import { readTurnState } from "./game/storyTurn"
-import { recallAdventure } from "./game/recall"
+import { buildMemoryContext, checkpointMemory, rewindMemory, withAdventureNotes } from "./game/recall"
+import {resolveEquippedCharacter,equipCharacter} from "./game/characterSelection"
+import CharacterSelector from "./components/CharacterSelector"
 import { checkStoryServer } from "./game/storyApi"
 import { AI_TURN_TIMEOUT_MS, CLAUDE_TURN_TIMEOUT_MS, STORY_API_PROTOCOL, prepareRecentHistory, getStoryMode, canAffordTurn } from "./game/storyLimits"
 import "./obsidian.css"
@@ -148,7 +150,7 @@ function CategoriesPage({ onNavigate }) {
 function CharacterCard({
   character,
   onEdit,
-  onDelete
+  onDelete, equipped, onEquip
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
 
@@ -186,6 +188,8 @@ function CharacterCard({
           ⚙️ Advanced
         </div>
       )}
+
+      <button type="button" className={"character-equip-button"+(equipped?" equipped":"")} aria-pressed={!!equipped} onClick={()=>onEquip(character)}>{equipped?"✓ Equipped":"Equip"}</button>
 
       <button
         className="character-menu-button"
@@ -234,6 +238,7 @@ function CharactersPage({
   onCreate,
   onDelete
 }) {
+  const [equippedId,setEquippedId]=useState(()=>resolveEquippedCharacter(characters)?.id)
   const [creating, setCreating] = useState(false)
   const [editingCharacter, setEditingCharacter] =
     useState(null)
@@ -303,6 +308,8 @@ function CharactersPage({
               character={character}
               onEdit={startEditing}
               onDelete={onDelete}
+              equipped={equippedId===character.id}
+              onEquip={c=>{try{setEquippedId(equipCharacter(c))}catch{alert("Could not save equipped character.")}}}
             />
           ))}
 
@@ -316,124 +323,6 @@ function CharactersPage({
 /* =========================
    PLAY STORY
 ========================= */
-
-function CharacterSelector({
-  characters,
-  onSelect,
-  onCreate,
-  onBack
-}) {
-  const [selectedId, setSelectedId] = useState(null)
-
-  function continueWithCharacter() {
-    if (!selectedId) {
-      alert("Please choose a character.")
-      return
-    }
-
-    const character = characters.find(
-      (item) => item.id === selectedId
-    )
-
-    if (character) {
-      onSelect(character)
-    }
-  }
-
-  return (
-    <main className="play-page">
-
-      <button onClick={onBack}>
-        ← Back to Library
-      </button>
-
-      <div className="play-header">
-        <h1>👤 Choose Your Character</h1>
-
-        <p>
-          Who will you become in this adventure?
-        </p>
-      </div>
-
-      {characters.length === 0 ? (
-        <div className="empty-state">
-
-          <h2>You Don't Have Any Characters Yet</h2>
-
-          <p>
-            Create a character to begin your adventure.
-          </p>
-
-          <button onClick={onCreate}>
-            ✨ Create Character
-          </button>
-
-        </div>
-      ) : (
-        <>
-          <div className="player-character-grid">
-
-            {characters.map((character) => (
-              <button
-                key={character.id}
-                className={
-                  selectedId === character.id
-                    ? "player-character-card selected"
-                    : "player-character-card"
-                }
-                onClick={() =>
-                  setSelectedId(character.id)
-                }
-              >
-
-                {character.avatar ? (
-                  <img
-                    src={character.avatar}
-                    alt={character.name}
-                  />
-                ) : (
-                  <div className="player-character-avatar">
-                    👤
-                  </div>
-                )}
-
-                <h2>{character.name}</h2>
-
-                {character.age && (
-                  <span>
-                    Age {character.age}
-                  </span>
-                )}
-
-                {selectedId === character.id && (
-                  <strong>✓ Selected</strong>
-                )}
-
-              </button>
-            ))}
-
-          </div>
-
-          <div className="play-character-actions">
-
-            <button
-              className="create-button"
-              onClick={continueWithCharacter}
-            >
-              ▶ Continue
-            </button>
-
-            <button onClick={onCreate}>
-              ＋ Create New Character
-            </button>
-
-          </div>
-        </>
-      )}
-
-    </main>
-  )
-}
 
 /* =========================
    LIBRARY
@@ -813,10 +702,11 @@ function App() {
       return
     }
 
+    const equipped=resolveEquippedCharacter(characters)
     setPlayingStory(story)
-    setPlayerCharacter(null)
+    setPlayerCharacter(equipped)
     setStoryMessages([])
-    setPlayStage("character")
+    setPlayStage(equipped?"prologue":"character")
     setPage("play")
   }
 
@@ -845,12 +735,21 @@ function App() {
     return {...saved,state:readTurnState(playingStory,state)}
   }
 
-  function saveTurnProgress(messages,state,memory) {
+  function saveTurnProgress(messages,state,memory,rewoundCheckpoints) {
     const previous=JSON.parse(localStorage.getItem(`dreamforge_progress_${playingStory.id}`)||"null")
-    const progress={label:previous?.label,pinned:previous?.pinned,story:playingStory,storyId:playingStory.id,characterId:playerCharacter.id,messages,state,memory,updatedAt:Date.now()}
+    const progress={...previous,story:playingStory,storyId:playingStory.id,characterId:playerCharacter.id,messages,state,memory,memoryCheckpoints:rewoundCheckpoints??checkpointMemory(previous,memory,messages.length),updatedAt:Math.max(Date.now(),Number(previous?.updatedAt||0)+1)}
     // The complete progress record is the source of truth; the old key is a compatibility mirror.
     localStorage.setItem(`dreamforge_progress_${playingStory.id}`,JSON.stringify(progress))
     try {localStorage.setItem(`dreamforge_state_${playingStory.id}_${playerCharacter.id}`,JSON.stringify(state))} catch { /* snapshot already saved */ }
+  }
+
+  function saveAdventureNotes(notes){
+    if(turnLock.current)throw new Error("Wait for the current turn to finish.")
+    const saved=JSON.parse(localStorage.getItem(`dreamforge_progress_${playingStory.id}`)||"null")
+    if(!saved||String(saved.characterId)!==String(playerCharacter.id))throw new Error("The saved character assignment could not be verified.")
+    const next=withAdventureNotes(saved,notes)
+    try{localStorage.setItem(`dreamforge_progress_${playingStory.id}`,JSON.stringify(next))}catch{throw new Error("Could not save notes. Browser storage may be full.")}
+    return next.notes
   }
 
   async function sendStoryAction(text, mode="basic", continuing=false) {
@@ -876,7 +775,7 @@ function App() {
         await checkStoryServer({mode,signal:controller.signal})
         const response=await fetch("/api/story/turn",{
           method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,
-          body:JSON.stringify({story,character,state:saved.state,memory:saved.memory||"",messages:prepareRecentHistory(saved.messages),recall:systems.memory?recallAdventure(saved.messages,text,saved.state.location):[],action:continuing?"Continue the scene without any new player action.":text,continuing,mode})
+          body:JSON.stringify({story,character,state:saved.state,...buildMemoryContext(saved,text,saved.state.location),messages:prepareRecentHistory(saved.messages),action:continuing?"Continue the scene without any new player action.":text,continuing,mode})
         })
         const data=await response.json().catch(()=>null)
         if(!response.ok||!data?.state||typeof data.narration!=="string") throw new Error(data?.error||"AI server unavailable. Start npm run ai in a second terminal.")
@@ -890,7 +789,7 @@ function App() {
       // If another tab advanced the story while we waited, don't overwrite its save.
       if(loadTurnProgress().updatedAt!==saved.updatedAt) throw new Error("This adventure changed in another tab. Exit and reopen it before continuing.")
       const updatedMessages=[...saved.messages,...(continuing?[]:[{id:crypto.randomUUID(),type:"player",text,beforeState}]),{id:crypto.randomUUID(),type:"ai",text:result.narration,receipts:result.receipts,engine:"ai",coinCost,storyMode:mode,provider:engine,...(continuing?{beforeState}:{})}]
-      saveTurnProgress(updatedMessages,result.state,result.memory||"")
+      saveTurnProgress(updatedMessages,result.state,result.memory?.trim()?result.memory:saved.memory||"")
       setStoryMessages(updatedMessages)
       setCoins(current=>Math.max(0,current-coinCost))
       return true
@@ -906,11 +805,12 @@ function App() {
     const turnStart=target.type==="player"?target:previous[previous.length-1]
     const checkpoint=target.beforeState||turnStart?.beforeState
     const state=checkpoint||initialWorldState(playingStory)
-    const warning="This rewrites the story from this message onward, removes later messages and clears AI memory. "+(checkpoint?"Gameplay state returns to before this turn.":"No older checkpoint exists; gameplay stats reset to initial values.")+" Continue?"
+    const warning="This rewrites the story from this message onward, removes later messages and rewinds AI memory. Your pinned notes are kept; review them if the story changes. "+(checkpoint?"Gameplay state returns to before this turn.":"No older checkpoint exists; gameplay stats reset to initial values.")+" Continue?"
     if(!window.confirm(warning)) return false
     const next=replacement===null?previous:[...previous,{...target,text:replacement,receipts:[],edited:true}]
     if(!next.length) throw new Error("Keep at least one message in the adventure.")
-    saveTurnProgress(next,state,"")
+    const restored=rewindMemory(saved,previous.length)
+    saveTurnProgress(next,state,restored.memory,restored.memoryCheckpoints)
     setStoryMessages(next)
     return true
   }
@@ -983,6 +883,7 @@ function App() {
       return (
         <CharacterSelector
           characters={characters}
+          story={playingStory}
           onSelect={choosePlayerCharacter}
           onCreate={() => {
             setPage("play-create-character")
@@ -1027,6 +928,7 @@ function App() {
           coins={coins}
           onSend={sendStoryAction}
           onRevise={reviseStoryMessage}
+          onSaveNotes={saveAdventureNotes}
           onExit={exitStory}
         />
       )

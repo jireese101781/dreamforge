@@ -8,6 +8,11 @@ import { readTurnState } from "../game/storyTurn"
 import { readWorldConfig } from "../game/worldConfig"
 import { MAX_NARRATION_CHARS, STORY_API_PROTOCOL, prepareRecentHistory, STORY_MODES, getStoryMode, canAffordTurn } from "../game/storyLimits"
 import { checkStoryServer } from "../game/storyApi"
+import { buildMemoryContext,MEMORY_LIMITS } from "../game/recall"
+
+function readAdventureProgress(storyId,characterId){
+  try{const saved=JSON.parse(localStorage.getItem(`dreamforge_progress_${storyId}`)||"null");return saved&&String(saved.characterId)===String(characterId)?saved:null}catch{return null}
+}
 
 function readAdventureState(storyId, characterId) {
   try {
@@ -116,8 +121,26 @@ function NarrationModePicker({mode,onChange,disabled}) {
   </div>
 }
 
-export function StoryGame({ story, character, messages, coins, onSend, onRevise, onExit }) {
+export function NotesPanel({notes,onSave,onClose,busy=false}){
+  const [draft,setDraft]=useState(notes||"")
+  const [status,setStatus]=useState("")
+  function save(e){e.preventDefault();try{onSave(draft);setStatus("Saved · included in the next narration request.")}catch(err){setStatus(err.message||"Could not save notes.")}}
+  return <PanelFrame kind="notes" title="Story notes" id="df-notes-panel" onClose={onClose}>
+    <div className="df-notes-intro"><span><ForgeIcon name="lock"/></span><div><strong>Pinned memory</strong><p>Names, promises, secrets, and details you never want the narrator to lose. Private reminders are not NPC knowledge.</p></div></div>
+    <form className="df-notes-form" onSubmit={save}>
+      <label htmlFor="df-story-notes">Notes for this adventure</label>
+      <textarea id="df-story-notes" maxLength={MEMORY_LIMITS.notes} value={draft} onChange={e=>{setDraft(e.target.value);setStatus("")}} placeholder={"• Aria promised to return at sunset.\n• The silver ring belonged to my mother.\n• Only Ren knows the secret passage."} rows={7}/>
+      <div className="df-notes-footer"><small>{draft.length.toLocaleString("en-US")} / {MEMORY_LIMITS.notes.toLocaleString("en-US")}</small><button type="submit" disabled={busy||draft===notes}><ForgeIcon name="notes"/> Save notes</button></div>
+      {status&&<p role="status" className="df-notes-status">{status}</p>}
+      {draft!==notes&&!status&&<p className="df-notes-status">Unsaved changes · save before closing.</p>}
+      <p className="df-panel-note">Saved on this device and sent to your chosen AI when you generate. Editing notes is free.</p>
+    </form>
+  </PanelFrame>
+}
+
+export function StoryGame({ story, character, messages, coins, onSend, onRevise, onExit, onSaveNotes }) {
   const [input, setInput] = useState("")
+  const [notes,setNotes]=useState(()=>{const saved=readAdventureProgress(story.id,character.id)?.notes;return typeof saved==="string"?saved.slice(0,MEMORY_LIMITS.notes):""})
   const [menu,setMenu]=useState(null)
   const [editing,setEditing]=useState(null)
   const [draft,setDraft]=useState("")
@@ -176,12 +199,12 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
     const controller=new AbortController()
     setSuggestions([])
     setSuggestStatus("Generating possibilities…")
-    checkStoryServer({mode,signal:controller.signal}).then(()=>fetch("/api/story/suggestions",{method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,body:JSON.stringify({story:Object.fromEntries(Object.entries(story).filter(([k])=>!["cover","media"].includes(k))),character:Object.fromEntries(Object.entries(character).filter(([k])=>k!=="avatar")),state,messages:prepareRecentHistory(messages,8),mode})}))
+    checkStoryServer({mode,signal:controller.signal}).then(()=>fetch("/api/story/suggestions",{method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,body:JSON.stringify({...buildMemoryContext({...readAdventureProgress(story.id,character.id),messages,notes},"",state.location,8),story:Object.fromEntries(Object.entries(story).filter(([k])=>!["cover","media"].includes(k))),character:Object.fromEntries(Object.entries(character).filter(([k])=>k!=="avatar")),state,messages:prepareRecentHistory(messages,8),mode})}))
       .then(async res=>{const data=await res.json().catch(()=>null);if(!res.ok) throw new Error(data?.error||"Restart npm run ai and retry.");if(data?.mode!==mode||data?.engine!==selected.engine||data?.protocol!==STORY_API_PROTOCOL)throw new Error("AI server changed. Restart both Dreamforge terminals.");return data})
       .then(data=>{if(!controller.signal.aborted){setSuggestions(data.options);setSuggestStatus("")}})
       .catch(e=>{if(!controller.signal.aborted)setSuggestStatus(e.message+" Toggle the star to retry.")})
     return ()=>controller.abort()
-  },[suggestOpen,busy,ended,mode,messages])
+  },[suggestOpen,busy,ended,mode,messages,notes])
 
   useEffect(()=>{const field=inputRef.current;if(field){field.style.height="auto";field.style.height=Math.min(field.scrollHeight,180)+"px"}},[input])
 
@@ -292,10 +315,11 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
             <div className="df-action-shortcuts df-tech-tools" aria-label="Chat tools">
               <button type="button" title="Format action" aria-label="Format action" disabled={busy||ended} onMouseDown={e=>e.preventDefault()} onClick={markAction}>✱</button>
               <button type="button" title="AI suggestions" aria-label="AI suggestions" aria-pressed={suggestOpen} disabled={busy||ended} aria-controls={suggestOpen?"df-suggestions-panel":undefined} onClick={e=>{panelTrigger.current=e.currentTarget;setGamePanel(null);setSuggestOpen(v=>!v)}}>✦</button>
+              <button type="button" className="df-notes-trigger" title="Story notes" aria-label="Story notes" aria-pressed={gamePanel==="notes"} aria-controls={gamePanel==="notes"?"df-notes-panel":undefined} onClick={e=>{panelTrigger.current=e.currentTarget;setSuggestOpen(false);setGamePanel(v=>v==="notes"?null:"notes")}}><ForgeIcon name="notes"/>{notes.trim()&&<i/>}</button>
               {["inventory","equipment","economy","stats","skills","simulation","worldEvents","quests","relationships","memory","mana","progression","combat","conditions","npcs","media","commands","endings","multiplayer","profile"].filter(k=>k==="profile"||systems[k]).map(k=><button key={k} type="button" title={panelNames[k]} aria-label={panelNames[k]} aria-pressed={gamePanel===k} aria-controls={gamePanel===k?"df-game-panel":undefined} onClick={e=>{panelTrigger.current=e.currentTarget;setSuggestOpen(false);setGamePanel(v=>v===k?null:k)}}><ForgeIcon name={k}/></button>)}
               <button type="button" className="df-continue" title="Continue generating" aria-label="Continue generating" disabled={busy||ended||!affordable||editing!==null} onClick={()=>sendMessage(true)}><ForgeIcon name="progression"/><span>Continue</span></button>
             </div>
-            {gamePanel&&<GamePanel kind={gamePanel} state={state} config={config} character={character} story={story} busy={busy||ended||!affordable} onAction={text=>{setInput(text);setGamePanel(null);inputRef.current?.focus()}} onClose={closePanel}/>}
+            {gamePanel==="notes"?<NotesPanel notes={notes} busy={busy} onSave={value=>setNotes(onSaveNotes(value))} onClose={closePanel}/>:gamePanel&&<GamePanel kind={gamePanel} state={state} config={config} character={character} story={story} busy={busy||ended||!affordable} onAction={text=>{setInput(text);setGamePanel(null);inputRef.current?.focus()}} onClose={closePanel}/>}
             <div className="story-input-area">
               <textarea ref={inputRef} onInput={e=>{e.currentTarget.style.height="auto";e.currentTarget.style.height=Math.min(e.currentTarget.scrollHeight,180)+"px"}} aria-label="Your action" maxLength={6000} disabled={busy||ended} value={input} onChange={event => setInput(event.target.value)} onKeyDown={handleKeyDown} placeholder="What do you do?" rows={1} />
               <button aria-label="Send action" title={"Send · "+coinCost+(coinCost===1?" star":" stars")} onClick={()=>sendMessage()} disabled={!canSend||editing!==null}><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button>

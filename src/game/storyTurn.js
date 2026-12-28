@@ -1,4 +1,5 @@
 import { initialWorldState, readWorldConfig, boundNumber } from "./worldConfig.js"
+import { MEMORY_LIMITS } from "./recall.js"
 import { MAX_NARRATION_CHARS } from "./storyLimits.js"
 
 import { EXTRA_EVENT_TYPES, normalizeAdvanced, advancedEventKey, applyAdvancedEvent, finishAdvancedTurn } from "./advancedSystems.js"
@@ -44,7 +45,7 @@ export function applyStoryTurn(story, rawState, proposal) {
   const state = readTurnState(story, structuredClone(rawState || {}))
   const events = proposal?.events
   if(typeof proposal?.narration !== "string" || !proposal.narration.trim() || proposal.narration.length > MAX_NARRATION_CHARS ||
-    typeof proposal.memory !== "string" || proposal.memory.length > 12000 || !Array.isArray(events) || events.length > 16) fail("Invalid narration or event format.")
+    typeof proposal.memory !== "string" || proposal.memory.length > MEMORY_LIMITS.summary || !Array.isArray(events) || events.length > 16) fail("Invalid narration or event format.")
   if (systems.endings && state.ending) fail("This adventure has ended.")
   if (systems.health && (fields.deathRule === "permadeath" && state.health === 0)) fail("This character's adventure has ended.")
   const receipts = []

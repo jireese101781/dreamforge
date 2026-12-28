@@ -76,7 +76,7 @@ test("HTTP routes turns and suggestions to selected provider only, with no silen
     const data=await turn.json()
     assert.equal(data.engine,"claude")
     assert.equal(data.protocol,STORY_API_PROTOCOL)
-    assert.equal(data.coinCost,5)
+    assert.equal(data.coinCost,10)
     assert.equal(data.memory,response.memory)
     assert.equal((await post("/api/story/turn",{...input,mode:"basic"})).status,200)
     const combatTurn=await post("/api/story/turn",{...input,mode:"combat"})
