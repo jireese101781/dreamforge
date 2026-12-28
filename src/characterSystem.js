@@ -58,25 +58,25 @@ function addCharacterStyles() {
       width: 100%;
       margin-top: 12px;
       padding: 10px 14px;
-      border: 1px solid rgba(139, 92, 246, 0.45);
+      border: 1px solid rgb(var(--df-ink-8b5cf6, 139 92 246) / 0.45);
       border-radius: 10px;
-      background: rgba(139, 92, 246, 0.12);
-      color: #c4b5fd;
+      background: rgb(var(--df-ink-8b5cf6, 139 92 246) / 0.12);
+      color: rgb(var(--df-ink-c4b5fd, 196 181 253));
       font-weight: 700;
       cursor: pointer;
       transition: 0.2s ease;
     }
 
     .character-equip-button:hover {
-      background: rgba(139, 92, 246, 0.22);
+      background: rgb(var(--df-ink-8b5cf6, 139 92 246) / 0.22);
       transform: translateY(-1px);
     }
 
     .character-equip-button.equipped {
-      background: linear-gradient(135deg, #7c3aed, #4f46e5);
+      background: linear-gradient(135deg, rgb(var(--df-ink-7c3aed, 124 58 237)), rgb(var(--df-ink-4f46e5, 79 70 229)));
       border-color: transparent;
       color: white;
-      box-shadow: 0 0 20px rgba(139, 92, 246, 0.25);
+      box-shadow: 0 0 20px rgb(var(--df-ink-8b5cf6, 139 92 246) / 0.25);
     }
   `
 

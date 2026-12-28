@@ -2,6 +2,7 @@ import { useState, useRef } from "react"
 import BottomNav from "./components/BottomNav"
 import { readFavorites, ProfilePage, HistoryList } from "./components/WorldHub"
 import ForgeIcon from "./components/ForgeIcon"
+import ThemeSettings from "./components/ThemeSettings"
 import HologramCarousel from "./components/HologramCarousel"
 import CharacterCreator from "./components/CharacterStudio"
 import StoryCard from "./components/StoryCard"
@@ -618,7 +619,7 @@ function SettingsPage({ coins, characters, stories }) {
     ["profile","Profile","Display name, profile photo, biography and public profile"],
     ["lock","Account security","Email address, password, two-factor authentication and sessions"],
     ["npcs","Social and friends","Friend requests, blocked players and privacy preferences"],
-    ["settings","Preferences","Language, accessibility, theme and notification options"],
+    ["settings","Preferences","Language, accessibility and notification options"],
     ["inventory","Payments and subscriptions","Coin purchases, billing history and plan management"],
     ["library","Cloud saves and data","Sync adventures across devices and manage stored information"],
     ["quests","Help and support","Help center, feedback, report an issue and community guidelines"]
@@ -638,9 +639,10 @@ function SettingsPage({ coins, characters, stories }) {
           {[["characters","Characters",characters.length],["library","Created stories",stories.length],["forge","Coin balance",coins]].map(([icon,label,value])=><div className="df-setting-row" key={label}><span className="df-setting-label"><span className="df-setting-icon"><ForgeIcon name={icon}/></span>{label}</span><strong>{value}</strong></div>)}
         </section>
         <section className="df-settings-panel"><h2><ForgeIcon name="settings"/>Application</h2>
-          {[["forge","Appearance","Obsidian violet"],["inventory","Story and character storage","This browser"],["lock","Account services","Not connected"]].map(([icon,label,value])=><div className="df-setting-row" key={label}><span className="df-setting-label"><span className="df-setting-icon"><ForgeIcon name={icon}/></span>{label}</span><strong className={value==="Not connected"?"df-setting-inactive":""}>{value}</strong></div>)}
+          {[["inventory","Story and character storage","This browser"],["lock","Account services","Not connected"]].map(([icon,label,value])=><div className="df-setting-row" key={label}><span className="df-setting-label"><span className="df-setting-icon"><ForgeIcon name={icon}/></span>{label}</span><strong className={value==="Not connected"?"df-setting-inactive":""}>{value}</strong></div>)}
         </section>
       </div>
+      <ThemeSettings/>
       <div className="df-future-heading"><h2>Account and preferences</h2><p>Planned settings · no account services connected yet.</p></div>
       <div className="df-future-grid">{future.map(([icon,label,description])=><button key={label} className={selected===label?"df-future-card active":"df-future-card"} onClick={()=>setSelected(selected===label?null:label)} aria-expanded={selected===label}><span className="df-future-icon"><ForgeIcon name={icon}/></span><span className="df-future-copy"><strong>{label}</strong><small>{description}</small>{selected===label&&<span className="df-future-note">Coming soon · this section is a preview only.</span>}</span><span className="df-future-status"><ForgeIcon name="lock"/><small>Planned</small></span></button>)}</div>
     </main>

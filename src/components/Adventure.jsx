@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import "./Adventure.css"
 import ForgeIcon from "./ForgeIcon"
+import { AdventureParticles } from "./ThemeParticles"
 import { GamePanel, PanelFrame } from "./AdventurePanels"
 import { panelNames } from "./adventurePanelNames"
 import { readTurnState } from "../game/storyTurn"
@@ -241,9 +242,10 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
 
   return (
     <main className="story-game df-adventure">
+      <AdventureParticles/>
       <header className="story-game-header df-adventure-header">
         <div className="df-adventure-brand">
-          <span className="df-adventure-emblem" aria-hidden="true">✦</span>
+          <span className="df-adventure-emblem" aria-hidden="true"><ForgeIcon name="forge"/></span>
           <div className="df-adventure-title"><h1>{story.title}</h1><span>{story.genre} · Playing as {character.name}</span></div>
         </div>
         <div className="df-adventure-controls">
@@ -255,10 +257,6 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
       <div className="df-adventure-body df-rpg-body">
         <div className="df-adventure-reader">
           {(systems.health||systems.mana||systems.progression)&&<div className="df-rpg-hud"><div>{systems.health&&<HudMeter label="Health" icon="health" value={state.health} max={state.maxHealth} kind="hp"/>}</div><div className="df-hud-level">{systems.progression&&<><strong>LEVEL {state.stats.Level??1}</strong><div className="df-hud-track"><div style={{width:(state.stats.XP||0)+"%"}}/></div><small>{state.stats.XP||0} / 100 XP</small></>}</div><div>{systems.mana&&<HudMeter label="Mana" icon="mana" value={state.stats.Mana} max={fields.manaMax} kind="mp"/>}</div></div>}
-          <div className="df-reader-top">
-            <h2>Adventure log</h2>
-            <span className="df-storage-note">Saved on this device</span>
-          </div>
           <div ref={transcript} className="story-game-content df-adventure-log" role="log" aria-label="Adventure narration" tabIndex={0}>
             <div className="df-log-inner">
               {messages.map((message, index) => {
@@ -285,9 +283,6 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
             </div>
           </div>
           <div className="df-composer">
-            <div className="df-composer-actions">
-              <button type="button" className="df-continue" disabled={busy||ended||!affordable||editing!==null} onClick={()=>sendMessage(true)}><ForgeIcon name="progression"/> Continue generating</button>
-            </div>
             {busy&&<div className="df-narrator-progress" role="status">✦ Dreamforge is weaving the next scene…</div>}
             {error&&<div className="df-turn-error" role="alert">{error}</div>}
             {ended&&<div className="df-turn-error" role="status">This adventure has ended.</div>}
@@ -295,6 +290,7 @@ export function StoryGame({ story, character, messages, coins, onSend, onRevise,
               <button type="button" title="Format action" aria-label="Format action" disabled={busy||ended} onMouseDown={e=>e.preventDefault()} onClick={markAction}>✱</button>
               <button type="button" title="AI suggestions" aria-label="AI suggestions" aria-pressed={suggestOpen} disabled={busy||ended} aria-controls={suggestOpen?"df-suggestions-panel":undefined} onClick={e=>{panelTrigger.current=e.currentTarget;setGamePanel(null);setSuggestOpen(v=>!v)}}>✦</button>
               {["inventory","equipment","economy","stats","skills","simulation","worldEvents","quests","relationships","memory","mana","progression","combat","conditions","npcs","media","commands","endings","multiplayer","profile"].filter(k=>k==="profile"||systems[k]).map(k=><button key={k} type="button" title={panelNames[k]} aria-label={panelNames[k]} aria-pressed={gamePanel===k} aria-controls={gamePanel===k?"df-game-panel":undefined} onClick={e=>{panelTrigger.current=e.currentTarget;setSuggestOpen(false);setGamePanel(v=>v===k?null:k)}}><ForgeIcon name={k}/></button>)}
+              <button type="button" className="df-continue" title="Continue generating" aria-label="Continue generating" disabled={busy||ended||!affordable||editing!==null} onClick={()=>sendMessage(true)}><ForgeIcon name="progression"/><span>Continue</span></button>
             </div>
             {gamePanel&&<GamePanel kind={gamePanel} state={state} config={config} character={character} story={story} busy={busy||ended||!affordable} onAction={text=>{setInput(text);setGamePanel(null);inputRef.current?.focus()}} onClose={closePanel}/>}
             <div className="story-input-area">
