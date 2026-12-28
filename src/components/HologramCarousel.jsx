@@ -7,15 +7,24 @@ export default function HologramCarousel({stories,onNavigate,onOpen,detailOpen=f
   const [index,setIndex]=useState(0)
   const start=useRef(null)
   const suppressClick=useRef(false)
-  const [paused,setPaused]=useState(false),[hovered,setHovered]=useState(false),[focused,setFocused]=useState(false),[hidden,setHidden]=useState(false),[reduced,setReduced]=useState(false)
+  const stage=useRef(null)
+  const [paused,setPaused]=useState(false),[hidden,setHidden]=useState(false)
   useEffect(()=>{
-    const media=window.matchMedia("(prefers-reduced-motion: reduce)")
-    const motion=()=>setReduced(media.matches),visibility=()=>setHidden(document.hidden)
-    motion();visibility();media.addEventListener("change",motion);document.addEventListener("visibilitychange",visibility)
-    return()=>{media.removeEventListener("change",motion);document.removeEventListener("visibilitychange",visibility)}
+    const visibility=()=>setHidden(document.hidden)
+    visibility();document.addEventListener("visibilitychange",visibility)
+    return()=>document.removeEventListener("visibilitychange",visibility)
   },[])
-  const auto=!paused&&!hovered&&!focused&&!hidden&&!reduced&&!detailOpen&&stories.length>1
-  useEffect(()=>{if(!auto)return;const timer=setTimeout(()=>setIndex(i=>(i+1)%stories.length),5000);return()=>clearTimeout(timer)},[auto,index,stories.length])
+  // Reduced motion is handled by CSS; it does not disable automatic rotation.
+  const auto=!paused&&!hidden&&!detailOpen&&stories.length>1
+  useEffect(()=>{
+    if(!auto)return
+    const timer=setInterval(()=>{
+      // Keep keyboard focus on an active slide action until the user moves away.
+      if(stage.current?.contains(document.activeElement)&&document.activeElement?.matches(":focus-visible"))return
+      setIndex(i=>(i+1)%stories.length)
+    },10000)
+    return()=>clearInterval(timer)
+  },[auto,index,stories.length])
   const story=stories[index%stories.length]
   const move=delta=>setIndex(i=>(i+delta+stories.length)%stories.length)
   function pointerStart(e) {
@@ -30,9 +39,9 @@ export default function HologramCarousel({stories,onNavigate,onOpen,detailOpen=f
     if(Math.abs(dx)>45 && Math.abs(dx)>Math.abs(dy)*1.3){suppressClick.current=true;move(dx<0?1:-1)}
   }
   if(!story)return null
-  return <section className="holo-carousel" onMouseEnter={()=>setHovered(true)} onMouseLeave={()=>setHovered(false)} onFocusCapture={()=>setFocused(true)} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget))setFocused(false)}} aria-roledescription="carousel" aria-label="Featured stories">
-    <div className="holo-heading"><div><span className="holo-orbit-icon"><ForgeIcon name="forge"/></span><h2>Featured stories</h2></div><div className="df-holo-status"><button className="df-holo-pause" onClick={()=>setPaused(p=>!p)} disabled={reduced} aria-label={paused?"Resume automatic slides":"Pause automatic slides"}>{reduced?"Manual":paused?"▶ Auto":"Ⅱ Pause"}</button><span className="holo-counter">{String(index+1).padStart(2,"0")} / {String(stories.length).padStart(2,"0")}</span></div></div>
-    <div className="holo-stage" onPointerDown={pointerStart} onPointerUp={pointerEnd} onPointerCancel={()=>{start.current=null}} onClickCapture={e=>{if(suppressClick.current){e.stopPropagation();e.preventDefault();suppressClick.current=false}}} onKeyDown={e=>{if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();move(e.key==="ArrowLeft"?-1:1)}}}>
+  return <section className="holo-carousel" aria-roledescription="carousel" aria-label="Featured stories">
+    <div className="holo-heading"><div><span className="holo-orbit-icon"><ForgeIcon name="forge"/></span><h2>Featured stories</h2></div><div className="df-holo-status"><button className="df-holo-pause" onClick={()=>setPaused(p=>!p)} aria-label={paused?"Resume automatic slides":"Pause automatic slides"}>{paused?"▶ Auto":"Ⅱ Pause"}</button><span className="holo-counter">{String(index+1).padStart(2,"0")} / {String(stories.length).padStart(2,"0")}</span></div></div>
+    <div className="holo-stage" ref={stage} onPointerDown={pointerStart} onPointerUp={pointerEnd} onPointerCancel={()=>{start.current=null}} onClickCapture={e=>{if(suppressClick.current){e.stopPropagation();e.preventDefault();suppressClick.current=false}}} onKeyDown={e=>{if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();move(e.key==="ArrowLeft"?-1:1)}}}>
       <div className="holo-grid" aria-hidden="true"/>
       <div className="holo-beam" aria-hidden="true"/>
       <div className="holo-story" key={story.title}>
