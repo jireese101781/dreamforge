@@ -8,14 +8,14 @@ export default function HologramCarousel({stories,onNavigate,onOpen,detailOpen=f
   const start=useRef(null)
   const suppressClick=useRef(false)
   const stage=useRef(null)
-  const [paused,setPaused]=useState(false),[hidden,setHidden]=useState(false)
+  const [hidden,setHidden]=useState(false)
   useEffect(()=>{
     const visibility=()=>setHidden(document.hidden)
     visibility();document.addEventListener("visibilitychange",visibility)
     return()=>document.removeEventListener("visibilitychange",visibility)
   },[])
   // Reduced motion is handled by CSS; it does not disable automatic rotation.
-  const auto=!paused&&!hidden&&!detailOpen&&stories.length>1
+  const auto=!hidden&&!detailOpen&&stories.length>1
   useEffect(()=>{
     if(!auto)return
     const timer=setInterval(()=>{
@@ -40,7 +40,7 @@ export default function HologramCarousel({stories,onNavigate,onOpen,detailOpen=f
   }
   if(!story)return null
   return <section className="holo-carousel" aria-roledescription="carousel" aria-label="Featured stories">
-    <div className="holo-heading"><div><span className="holo-orbit-icon"><ForgeIcon name="forge"/></span><h2>Featured stories</h2></div><div className="df-holo-status"><button className="df-holo-pause" onClick={()=>setPaused(p=>!p)} aria-label={paused?"Resume automatic slides":"Pause automatic slides"}>{paused?"▶ Auto":"Ⅱ Pause"}</button><span className="holo-counter">{String(index+1).padStart(2,"0")} / {String(stories.length).padStart(2,"0")}</span></div></div>
+    <div className="holo-heading"><div><span className="holo-orbit-icon"><ForgeIcon name="forge"/></span><h2>Featured stories</h2></div><div className="df-holo-status"><span className="holo-counter">{String(index+1).padStart(2,"0")} / {String(stories.length).padStart(2,"0")}</span></div></div>
     <div className="holo-stage" ref={stage} onPointerDown={pointerStart} onPointerUp={pointerEnd} onPointerCancel={()=>{start.current=null}} onClickCapture={e=>{if(suppressClick.current){e.stopPropagation();e.preventDefault();suppressClick.current=false}}} onKeyDown={e=>{if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();move(e.key==="ArrowLeft"?-1:1)}}}>
       <div className="holo-grid" aria-hidden="true"/>
       <div className="holo-beam" aria-hidden="true"/>
