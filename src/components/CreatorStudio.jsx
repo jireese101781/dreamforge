@@ -17,7 +17,7 @@ const PRESET_DETAILS={
   "Romance":["romance","Characters, relationships and story"],
   "Shared RPG":["shared","All systems, including multiplayer"]
 }
-const GENRES=["Action","Romance","Fantasy","Dark Fantasy","Sci-Fi","Horror","Comedy","School","Drama","Mystery","Adventure","Other"]
+import {GENRES} from "../storyCatalog.js"
 const TAB_SYSTEMS={skills:["skills"],equipment:["equipment"],economy:["economy"],conditions:["conditions"],memory:["memory"],worldEvents:["worldEvents"],npcs:["npcs"],stats:["health","mana","stats","progression"],combat:["combat"],inventory:["inventory"],relationships:["relationships"],simulation:["simulation"],quests:["quests"],multiplayer:["multiplayer"],media:["media"],commands:["commands"],endings:["endings"]}
 const LEGACY_KEY="dreamforge_story_creator_meta_v2"
 const blankStory={title:"",genre:"",cover:"",description:"",world:"",tone:"",prologue:"",lore:"",worldHistory:"",rules:"",aiInstructions:"",characterBehavior:"",healthSystem:"",customStats:"",customMeters:"",inventory:"",events:"",media:[]}

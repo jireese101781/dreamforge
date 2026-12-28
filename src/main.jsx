@@ -6,6 +6,7 @@ import './coverDisplayFix.js'
 import './characterSystem.js'
 import App from './App.jsx'
 import './theme.css'
+import './display.css'
 import { applyTheme, readTheme } from './theme.js'
 
 applyTheme(readTheme())

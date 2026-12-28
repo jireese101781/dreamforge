@@ -5,7 +5,11 @@ import ForgeIcon from "./components/ForgeIcon"
 import ThemeSettings from "./components/ThemeSettings"
 import HologramCarousel from "./components/HologramCarousel"
 import CharacterCreator from "./components/CharacterStudio"
-import StoryCard from "./components/StoryCard"
+import StoryCard, {StoryDetails} from "./components/StoryCard"
+import {categories,matchesCategory,filterStories} from "./storyCatalog.js"
+import {HomeParticles} from "./components/ThemeParticles"
+import {ProfileBadge} from "./components/ProfileAppearance"
+import {readProfile} from "./profileData.js"
 import { PrologueScreen, StoryGame } from "./components/Adventure"
 import StoryCreator from "./components/CreatorStudio"
 import MultiplayerPage from "./components/MultiplayerPage"
@@ -98,22 +102,7 @@ const starterStories = [
   }
 ].map((story,i)=>({...story,id:"starter-"+i}))
 
-const categories = [
-  ["⚔", "Action", "Combat and high-stakes adventures"],
-  ["♡", "Romance", "Connections and slow-burn stories"],
-  ["✦", "Fantasy", "Magic, kingdoms and mythical worlds"],
-  ["◉", "Sci-Fi", "Futures, technology and distant stars"],
-  ["☾", "Horror", "Mysteries in the shadows"],
-  ["✧", "Comedy", "Lighthearted adventures"],
-  ["⌂", "School", "Friendships and everyday life"],
-  ["◈", "Drama", "Choices and consequences"]
-]
-
-function matchesCategory(story, category) {
-  return story.category === category || story.genre === category
-}
-
-function StorySection({ title, category, onSeeAll }) {
+function StorySection({ title, category, onSeeAll, onOpen }) {
   const sectionStories = category
     ? starterStories.filter(story => matchesCategory(story, category))
     : [starterStories[0], starterStories[2], starterStories[1], starterStories[4], starterStories[3]]
@@ -124,7 +113,7 @@ function StorySection({ title, category, onSeeAll }) {
         <button onClick={() => onSeeAll(category || "categories")}>See All →</button>
       </div>
       <div className="story-row">
-        {sectionStories.map(story => <StoryCard key={story.title} {...story} />)}
+        {sectionStories.map(story => <StoryCard key={story.id} story={story} onOpen={onOpen} />)}
       </div>
     </section>
   )
@@ -135,9 +124,9 @@ function CategoriesPage({ onNavigate }) {
     <main className="df-page df-category-page">
       <div className="df-page-heading df-holo-page-heading"><span className="df-page-emblem"><ForgeIcon name="categories"/></span><div><h1>Categories</h1><p>Find a world that fits your next adventure.</p></div></div>
       <div className="category-grid">
-        {categories.map(([, name, description]) => (
+        {categories.map(([icon, name, description]) => (
           <button key={name} data-genre={name} onClick={() => onNavigate(name)}>
-            <span className="df-category-icon" aria-hidden="true"><ForgeIcon name={({Action:"combat",Romance:"romance",Fantasy:"fantasy","Sci-Fi":"world",Horror:"endings",Comedy:"advanced",School:"library",Drama:"relationships"})[name]}/></span>
+            <span className="df-category-icon" aria-hidden="true"><ForgeIcon name={icon}/></span>
             <strong>{name}</strong>
             <small>{description}</small>
             <span className="df-category-count">{starterStories.filter(story => matchesCategory(story, name)).length} stories →</span>
@@ -463,7 +452,8 @@ function LibraryPage({
   stories,
   onCreate,
   onDelete,
-  onPlay
+  onPlay,
+  onOpen
 }) {
   const [creating, setCreating] = useState(false)
   const [editingStory, setEditingStory] = useState(null)
@@ -579,7 +569,7 @@ function LibraryPage({
                   >
                     {hasStoryProgress(story.id) ? "▶ Resume" : "▶ Play"}
                   </button>
-                  <button onClick={()=>onPlay(story,true)}>＋ New world</button>
+                  <button onClick={()=>onOpen(story)}>＋ New world</button>
 
                   <button
                     onClick={() => editStory(story)}
@@ -613,7 +603,7 @@ function LibraryPage({
    SETTINGS
 ========================= */
 
-function SettingsPage({ coins, characters, stories }) {
+function SettingsPage({ coins, characters, stories, initialTab }) {
   const [selected,setSelected]=useState(null)
   const future = [
     ["profile","Profile","Display name, profile photo, biography and public profile"],
@@ -631,7 +621,7 @@ function SettingsPage({ coins, characters, stories }) {
         <div><h1>Settings</h1><p>Manage your account and Dreamforge experience.</p></div>
       </div>
       <section className="df-account-banner">
-        <span className="df-account-avatar"><ForgeIcon name="characters"/></span><div className="df-account-identity"><h2>Guest profile</h2><p>Adventures and characters are stored in this browser.</p></div>
+        <ProfileBadge image={readProfile().avatar}/><div className="df-account-identity"><h2>{readProfile().name||"Guest profile"}</h2><p>Adventures and characters are stored in this browser.</p></div>
         <div className="df-account-actions"><button disabled title="Account services are not connected">Log in</button><button disabled title="Account services are not connected">Create account</button><button disabled title="No account is signed in">Log out</button><small>Account services coming soon</small></div>
       </section>
       <div className="df-settings-grid">
@@ -642,7 +632,7 @@ function SettingsPage({ coins, characters, stories }) {
           {[["inventory","Story and character storage","This browser"],["lock","Account services","Not connected"]].map(([icon,label,value])=><div className="df-setting-row" key={label}><span className="df-setting-label"><span className="df-setting-icon"><ForgeIcon name={icon}/></span>{label}</span><strong className={value==="Not connected"?"df-setting-inactive":""}>{value}</strong></div>)}
         </section>
       </div>
-      <ThemeSettings/>
+      <ThemeSettings initialTab={initialTab}/>
       <div className="df-future-heading"><h2>Account and preferences</h2><p>Planned settings · no account services connected yet.</p></div>
       <div className="df-future-grid">{future.map(([icon,label,description])=><button key={label} className={selected===label?"df-future-card active":"df-future-card"} onClick={()=>setSelected(selected===label?null:label)} aria-expanded={selected===label}><span className="df-future-icon"><ForgeIcon name={icon}/></span><span className="df-future-copy"><strong>{label}</strong><small>{description}</small>{selected===label&&<span className="df-future-note">Coming soon · this section is a preview only.</span>}</span><span className="df-future-status"><ForgeIcon name="lock"/><small>Planned</small></span></button>)}</div>
     </main>
@@ -710,6 +700,13 @@ function App() {
   const [page, setPage] = useState("home")
   const [search, setSearch] = useState("")
   const [genreFilter, setGenreFilter] = useState("All")
+  const [sort,setSort]=useState("featured")
+  const [favoritesOnly,setFavoritesOnly]=useState(false)
+  const [coverOnly,setCoverOnly]=useState(false)
+  const [filtersOpen,setFiltersOpen]=useState(false)
+  const [detailStory,setDetailStory]=useState(null)
+  const [settingsTab,setSettingsTab]=useState("palette")
+  const [,refreshFavorites]=useState(0)
 
   const [selectedCategory, setSelectedCategory] =
     useState(null)
@@ -762,8 +759,11 @@ function App() {
     useState([])
 
   const turnLock = useRef(false)
-  // Story detail cards dispatch through the shared application entry point.
-  window.dreamforgePlayStory=startPlayingStory
+  function openStory(story){
+    setDetailStory(userStories.find(s=>String(s.id)===String(story.id))||starterStories.find(s=>String(s.id)===String(story.id))||story)
+  }
+  function closeDetails(){setDetailStory(null);refreshFavorites(v=>v+1)}
+  const details=detailStory&&<StoryDetails key={detailStory.id} story={detailStory} catalog={starterStories} owned={userStories.some(s=>String(s.id)===String(detailStory.id))} onClose={closeDetails} onOpen={openStory} onPlay={s=>{closeDetails();startPlayingStory(s,true)}}/>
 
   function saveCharacters(updatedCharacters) {
     setCharacters(updatedCharacters)
@@ -924,7 +924,9 @@ function App() {
   }
 
   function navigate(destination) {
+    setDetailStory(null)
     window.scrollTo(0, 0)
+    if(destination==="theme"){setSettingsTab("banner");setPage("settings");return}
     if(["worlds","favorites","profile"].includes(destination)){setPage(destination);return}
 
     if (destination === "home") {
@@ -958,6 +960,7 @@ function App() {
     }
 
     if (destination === "settings") {
+      setSettingsTab("palette")
       setPage("settings")
       setSelectedCategory(null)
       return
@@ -1057,7 +1060,7 @@ function App() {
     )
   }
 
-  if(["worlds","favorites","profile"].includes(page)) return <div className="df-shell"><main className="df-page"><h1>{page==="worlds"?"World history":page==="favorites"?"Favorites":"Profile"}</h1>{page==="worlds"?<HistoryList stories={[...userStories,...starterStories]} onPlay={startPlayingStory}/>:page==="favorites"?<div className="library-story-grid">{readFavorites().map(s=><StoryCard key={s.id||s.title} {...s}/>)}</div>:<ProfilePage stories={userStories} onNavigate={navigate}/>}</main><BottomNav onNavigate={navigate} currentPage={page} stories={[...userStories,...starterStories]} onPlay={startPlayingStory}/></div>
+  if(["worlds","favorites","profile"].includes(page)) return <div className="df-shell"><main className="df-page"><h1>{page==="worlds"?"World history":page==="favorites"?"Favorites":"Profile"}</h1>{page==="worlds"?<HistoryList stories={[...userStories,...starterStories]} onPlay={startPlayingStory}/>:page==="favorites"?<div className="library-story-grid">{readFavorites().map(s=><StoryCard key={s.id||s.title} story={s} onOpen={openStory}/>)}</div>:<ProfilePage stories={userStories} catalog={starterStories} onNavigate={navigate} onOpen={openStory} onPlay={startPlayingStory}/>}</main><BottomNav onNavigate={navigate} currentPage={page} stories={[...userStories,...starterStories]} onPlay={startPlayingStory}/>{details}</div>
 
   /* =========================
      CATEGORIES
@@ -1206,6 +1209,7 @@ function App() {
           }}
 
           onPlay={startPlayingStory}
+          onOpen={openStory}
         />
 
         <BottomNav
@@ -1213,6 +1217,7 @@ function App() {
           currentPage={page} stories={[...userStories,...starterStories]} onPlay={startPlayingStory}
         />
 
+        {details}
       </div>
     )
   }
@@ -1225,7 +1230,7 @@ function App() {
     return (
       <div className="df-shell">
 
-        <SettingsPage coins={coins} characters={characters} stories={userStories} />
+        <SettingsPage coins={coins} characters={characters} stories={userStories} initialTab={settingsTab} />
 
         <BottomNav
           onNavigate={navigate}
@@ -1256,7 +1261,7 @@ function App() {
           <div className="df-page-heading"><h1>{selectedCategory} Stories</h1><p>{categoryStories.length} stories to discover</p></div>
           {categoryStories.length ? (
             <div className="all-stories">
-              {categoryStories.map(story => <StoryCard key={story.title} {...story} />)}
+              {categoryStories.map(story => <StoryCard key={story.id} story={story} onOpen={openStory} />)}
             </div>
           ) : <div className="empty-state"><h2>No stories yet</h2><p>Explore another category or create your own story in the library.</p><button onClick={() => navigate("library")}>Go to Library</button></div>}
         </main>
@@ -1266,6 +1271,7 @@ function App() {
           currentPage={page} stories={[...userStories,...starterStories]} onPlay={startPlayingStory}
         />
 
+        {details}
       </div>
     )
   }
@@ -1274,13 +1280,12 @@ function App() {
      HOME
   ========================= */
 
-  const filteredStories = starterStories.filter(story =>
-    (genreFilter === "All" || matchesCategory(story, genreFilter)) &&
-    [story.title, story.genre, story.description].join(" ").toLowerCase().includes(search.trim().toLowerCase())
-  )
-  const filtering = search.trim() !== "" || genreFilter !== "All"
+  const filteredStories=filterStories(starterStories,{query:search,genre:genreFilter,sort,favoritesOnly,coverOnly},readFavorites())
+  const filtering=search.trim()!==""||genreFilter!=="All"||sort!=="featured"||favoritesOnly||coverOnly
+  function clearFilters(){setSearch("");setGenreFilter("All");setSort("featured");setFavoritesOnly(false);setCoverOnly(false)}
   return (
-    <div className="df-shell">
+    <div className="df-shell df-discover-shell">
+      <HomeParticles/>
       <header className="home-header">
         <div className="header-top">
           <div className="holo-home-title"><span className="holo-orbit-icon"><ForgeIcon name="world"/></span><div><h1>Discover</h1><p>Explore interactive worlds</p></div></div>
@@ -1289,28 +1294,28 @@ function App() {
             <button aria-label="Open star store" onClick={() => setShowCoinStore(true)}>+</button>
           </div>
         </div>
-        <div className="search-bar">
-          <input aria-label="Search stories" type="search" placeholder="Search stories, genres, worlds..." value={search} onChange={event => setSearch(event.target.value)} />
-          <select aria-label="Filter by genre" value={genreFilter} onChange={event => setGenreFilter(event.target.value)}>
-            <option value="All">All genres</option>
-            {categories.map(([,name]) => <option key={name}>{name}</option>)}
-          </select>
+        <div className="df-discover-search">
+          <div className="df-search-input"><ForgeIcon name="quests"/><input aria-label="Search stories" type="search" placeholder="Search stories, genres, worlds…" value={search} onChange={e=>setSearch(e.target.value)}/></div>
+          <div className="df-genre-picker"><ForgeIcon name="categories"/><select aria-label="Filter by genre" value={genreFilter} onChange={e=>setGenreFilter(e.target.value)}><option value="All">All genres</option>{categories.map(([,name])=><option key={name}>{name}</option>)}</select></div>
+          <button className="df-filter-toggle" aria-expanded={filtersOpen} aria-controls="df-search-filters" onClick={()=>setFiltersOpen(v=>!v)}><ForgeIcon name="settings"/>Filters{(sort!=="featured"||favoritesOnly||coverOnly)&&<i/>}</button>
         </div>
+        {filtersOpen&&<div id="df-search-filters" className="df-search-filters"><label>Sort by<select value={sort} onChange={e=>setSort(e.target.value)}><option value="featured">Featured order</option><option value="az">Title A–Z</option><option value="za">Title Z–A</option></select></label><label><input type="checkbox" checked={favoritesOnly} onChange={e=>setFavoritesOnly(e.target.checked)}/> My favorites</label><label><input type="checkbox" checked={coverOnly} onChange={e=>setCoverOnly(e.target.checked)}/> With cover art</label><button onClick={clearFilters}>Reset filters</button></div>}
       </header>
       <main className="df-page df-home">
         {filtering ? (
           <section className="df-section">
-            <div className="section-header"><h2>Search results ({filteredStories.length})</h2><button onClick={() => {setSearch("");setGenreFilter("All")}}>Clear filters</button></div>
-            {filteredStories.length ? <div className="all-stories">{filteredStories.map(story => <StoryCard key={story.title} {...story} />)}</div> : <div className="empty-state"><h2>No matching stories</h2><p>Try a different search or genre.</p></div>}
+            <div className="section-header"><h2>Search results ({filteredStories.length})</h2><button onClick={clearFilters}>Clear filters</button></div>
+            {filteredStories.length ? <div className="all-stories">{filteredStories.map(story => <StoryCard key={story.id} story={story} onOpen={openStory} />)}</div> : <div className="empty-state"><h2>No matching stories</h2><p>Try a different search or genre.</p></div>}
           </section>
         ) : <>
-          <HologramCarousel stories={[starterStories[0],starterStories[2],starterStories[1],starterStories[4],starterStories[3]]} onNavigate={navigate}/>
-          <StorySection title="Fantasy worlds" category="Fantasy" onSeeAll={navigate} />
-          <StorySection title="Romance" category="Romance" onSeeAll={navigate} />
-          <StorySection title="Action & adventure" category="Action" onSeeAll={navigate} />
+          <HologramCarousel stories={[starterStories[0],starterStories[2],starterStories[1],starterStories[4],starterStories[3]]} onNavigate={navigate} onOpen={openStory} detailOpen={!!detailStory}/>
+          <StorySection title="Fantasy worlds" category="Fantasy" onSeeAll={navigate} onOpen={openStory} />
+          <StorySection title="Romance" category="Romance" onSeeAll={navigate} onOpen={openStory} />
+          <StorySection title="Action & adventure" category="Action" onSeeAll={navigate} onOpen={openStory} />
         </>}
       </main>
       <BottomNav onNavigate={navigate} currentPage={page} stories={[...userStories,...starterStories]} onPlay={startPlayingStory} />
+      {details}
       {showCoinStore && <StarStore onClose={() => setShowCoinStore(false)} />}
     </div>
   )

@@ -1,6 +1,7 @@
 import {useState,useEffect} from "react"
 import {HistoryList,readProfile} from "./WorldHub"
 import ForgeIcon from "./ForgeIcon"
+import {ProfileBadge} from "./ProfileAppearance"
 
 const links = [
   ["home", "Home"],
@@ -31,7 +32,7 @@ function BottomNav({ onNavigate, currentPage,stories=[],onPlay }) {
         ))}
       </div>
       <section className="df-nav-history"><h3>History</h3><HistoryList stories={stories} onPlay={onPlay} compact/></section>
-      <button className="df-nav-profile" onClick={()=>onNavigate("profile")}>{profile.avatar?<img src={profile.avatar} alt=""/>:<span>✦</span>}<strong>{profile.name||"Player"}</strong><span>›</span></button>
+      <button className="df-nav-profile" onClick={()=>onNavigate("profile")}><ProfileBadge image={profile.avatar}/><strong>{profile.name||"Player"}</strong><span>›</span></button>
     </nav>
   )
 }

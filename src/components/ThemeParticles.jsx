@@ -34,3 +34,7 @@ export function AdventureParticles({kind=readTheme().particles}) {
 export function ParticlePreview({kind}) {
   return <div className="df-particle-preview" aria-hidden="true"><ParticleField kind={kind} count={12}/>{kind==="off"&&<span>—</span>}</div>
 }
+
+export function HomeParticles({kind=readTheme().particles}){
+  return <div className="df-home-atmosphere" aria-hidden="true"><ParticleField kind={kind} count={38}/></div>
+}

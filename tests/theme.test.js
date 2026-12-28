@@ -16,10 +16,10 @@ test("theme options are independent, persisted, and invalid preferences fall bac
   assert.deepEqual(normalizeTheme({palette:"bad",design:"retro",particles:"nope"}),{...DEFAULT_THEME,design:"retro"})
   const nodes=new Map()
   const doc={documentElement:{dataset:{}},getElementById:key=>nodes.get(key),createElement:()=>({}),head:{appendChild:node=>nodes.set(node.id,node)}}
-  const selected={palette:"crimson",design:"arcane",particles:"snow"}
+  const selected={...DEFAULT_THEME,palette:"crimson",design:"arcane",particles:"snow",banner:"grid",profileIcon:"moon"}
   assert.deepEqual(saveTheme(selected,storage,doc),selected)
   assert.deepEqual(readTheme(storage),selected)
-  assert.deepEqual(doc.documentElement.dataset,{dfPalette:"crimson",dfDesign:"arcane",dfParticles:"snow"})
+  assert.deepEqual(doc.documentElement.dataset,{dfPalette:"crimson",dfDesign:"arcane",dfParticles:"snow",dfBanner:"grid",dfProfileIcon:"moon"})
   assert.equal(values.get("dreamforge_stories"),"existing data")
   assert.equal(values.get("dreamforge_characters"),"existing characters")
   assert.ok(nodes.get("df-theme-inks").textContent.includes("--df-ink-a78bfa:"))
@@ -73,7 +73,7 @@ test("theme settings render, particles respect off, and reader has no redundant 
 
 test("every color token used in the live CSS is represented in the palette registry",()=>{
   const known=new Set(themeInk)
-  for(const file of ["index.css","obsidian.css","holographic.css","theme.css","components/Adventure.css","components/AdventurePanels.css","components/CreatorStudio.css","components/StoryCard.css","coverCropper.js","characterSystem.js"]){
+  for(const file of ["index.css","obsidian.css","holographic.css","theme.css","display.css","components/Adventure.css","components/AdventurePanels.css","components/CreatorStudio.css","components/StoryCard.css","coverCropper.js","characterSystem.js"]){
     const css=readFileSync(new URL("../src/"+file,import.meta.url),"utf8")
     for(const match of css.matchAll(/--df-ink-([a-f0-9]{6})/g))assert.ok(known.has(match[1]),file+" "+match[1])
   }

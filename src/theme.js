@@ -39,14 +39,23 @@ export const PARTICLES = [
   ["off","None","—"],
 ].map(([id,name,glyph])=>({id,name,glyph}))
 
+export const BANNER_THEMES = [
+  ["forge","Forge Horizon","forge"],["nebula","Nebula","world"],["arcane","Arcane Seal","fantasy"],["grid","Cyber Grid","commands"],["eclipse","Eclipse","mana"],["aurora","Aurora","advanced"],["crystal","Crystal Rift","mana"],["verdant","Verdant","world"],["ocean","Deep Ocean","world"],["minimal","Minimal","minimal"]
+].map(([id,name,icon])=>({id,name,icon}))
+export const PROFILE_ICON_THEMES = [
+  ["forge","Forge Star","forge"],["royal","Royal Crest","progression"],["moon","Moon Crest","moon"],["blade","Blade","combat"],["crystal","Crystal","mana"],["heart","Heart","romance"],["orbit","Orbit","world"],["arcane","Arcane","fantasy"],["phantom","Phantom","endings"],["circuit","Circuit","commands"]
+].map(([id,name,icon])=>({id,name,icon}))
+
 export const THEME_KEY = "dreamforge_theme_v1"
-export const DEFAULT_THEME = Object.freeze({ palette:"violet", design:"holographic", particles:"forge" })
+export const DEFAULT_THEME = Object.freeze({ palette:"violet", design:"holographic", particles:"forge", banner:"forge", profileIcon:"forge" })
 
 export function normalizeTheme(value) {
   return {
     palette: PALETTES.some(p=>p.id===value?.palette)?value.palette:DEFAULT_THEME.palette,
     design: DESIGNS.some(d=>d.id===value?.design)?value.design:DEFAULT_THEME.design,
     particles: PARTICLES.some(p=>p.id===value?.particles)?value.particles:DEFAULT_THEME.particles,
+    banner: BANNER_THEMES.some(p=>p.id===value?.banner)?value.banner:DEFAULT_THEME.banner,
+    profileIcon: PROFILE_ICON_THEMES.some(p=>p.id===value?.profileIcon)?value.profileIcon:DEFAULT_THEME.profileIcon,
   }
 }
 
@@ -81,6 +90,8 @@ export function applyTheme(value,doc=globalThis.document) {
   root.dataset.dfPalette=theme.palette
   root.dataset.dfDesign=theme.design
   root.dataset.dfParticles=theme.particles
+  root.dataset.dfBanner=theme.banner
+  root.dataset.dfProfileIcon=theme.profileIcon
   let sheet=doc.getElementById("df-theme-inks")
   if(!sheet){sheet=doc.createElement("style");sheet.id="df-theme-inks";doc.head.appendChild(sheet)}
   const palette=PALETTES.find(p=>p.id===theme.palette)
