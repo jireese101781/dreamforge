@@ -183,3 +183,6 @@
 .df-notes-footer button{display:flex;align-items:center;gap:6px;font:inherit;font-size:13px;font-weight:700;background:var(--accent);color:white;border:1px solid var(--accent-light);border-radius:var(--df-control-radius,6px 12px);padding:9px 12px;cursor:pointer}
 .df-notes-status{color:var(--accent-light)!important;margin:0;font-size:12px}
 .df-notes-form .df-panel-note{margin:0}
+.df-media-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:10px;margin:0}
+.df-media-gallery img{width:100%;max-height:220px;object-fit:contain;display:block;border-radius:8px;background:rgb(var(--df-ink-11131c,17 19 28))}
+.df-media-gallery figcaption{font-size:12px;line-height:1.4}

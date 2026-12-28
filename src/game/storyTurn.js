@@ -1,3 +1,4 @@
+import {sceneMetadata} from "./creatorTools.js"
 import { initialWorldState, readWorldConfig, boundNumber, xpRequired } from "./worldConfig.js"
 import { MEMORY_LIMITS } from "./recall.js"
 import { MAX_NARRATION_CHARS } from "./storyLimits.js"
@@ -28,7 +29,7 @@ export function readTurnState(story, raw) {
   return state
 }
 
-export const EVENT_TYPES = ["health","defend","mana","stat","toggle","relationship","item_add","item_remove","xp","location","time","quest","ending",...EXTRA_EVENT_TYPES]
+export const EVENT_TYPES = ["health","defend","mana","stat","toggle","relationship","item_add","item_remove","xp","location","time","quest","ending","scene_image",...EXTRA_EVENT_TYPES]
 export const TURN_SCHEMA = {
   type:"object", additionalProperties:false, required:["narration","memory","events"],
   properties:{
@@ -49,6 +50,8 @@ export function applyStoryTurn(story, rawState, proposal) {
   if (systems.endings && state.ending) fail("This adventure has ended.")
   if (systems.health && (fields.deathRule === "permadeath" && state.health === 0)) fail("This character's adventure has ended.")
   const receipts = []
+  const sceneImages=[]
+  const sceneIds=new Set(sceneMetadata(story).map(item=>item.id))
   const defense=events.find(event=>event?.type==="defend")
   const seen = new Set()
   function requireSystem(key) { if (!systems[key]) fail("Disabled system: " + key) }
@@ -62,6 +65,11 @@ export function applyStoryTurn(story, rawState, proposal) {
   for(const event of events) {
     if (!event || !EVENT_TYPES.includes(event.type) || typeof event.target !== "string" || event.target.length > 200 || !int(event.amount,-1000000,1000000) || typeof event.reason !== "string" || event.reason.length>500) fail("Invalid gameplay event.")
     const {type,target,amount} = event
+    // Optional art must never invalidate an otherwise successful paid turn.
+    if(type==="scene_image"){
+      if(systems.media&&amount===0&&sceneIds.has(target)&&!sceneImages.includes(target)&&sceneImages.length<3)sceneImages.push(target)
+      continue
+    }
     const key = advancedEventKey(event) || (type.startsWith("item_") ? "item:"+target : ["stat","toggle","relationship"].includes(type) ? type+":"+target : type)
     if (seen.has(key)) fail("Duplicate gameplay event.")
     seen.add(key)
@@ -150,5 +158,5 @@ export function applyStoryTurn(story, rawState, proposal) {
   }
   state.turn++
   finishAdvancedTurn(state,{systems,fields,lists},receipts,new Set(events.filter(event=>event.type==="condition_add").map(event=>event.target)))
-  return {narration:proposal.narration.trim(),memory:proposal.memory.trim(),state,receipts}
+  return {narration:proposal.narration.trim(),memory:proposal.memory.trim(),state,receipts,sceneImages}
 }

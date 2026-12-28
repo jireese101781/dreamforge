@@ -1,0 +1,37 @@
+.df-extra-section{display:grid;gap:14px;min-width:0}
+.df-extra-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.df-extra-heading h3{margin:0;color:var(--text,#f5f5f7);font-size:1.2rem}
+.df-extra-heading p,.df-command-import p,.df-command-settings>p{color:var(--muted,#b5acc9);font-size:.88rem;line-height:1.5;margin:6px 0 0}
+.df-file-count{font-size:.8rem;color:var(--accent-light,#c4b5fd);padding:6px 12px;border:1px solid rgb(var(--df-ink-8b5cf6,139 92 246) / .35);border-radius:999px}
+.df-extra-actions{display:flex;gap:10px;flex-wrap:wrap}
+.df-extra-actions button,.df-file-button,.df-extra-heading>button,.df-command-import button{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:rgb(var(--df-ink-8b5cf6,139 92 246) / .14);border:1px solid rgb(var(--df-ink-8b5cf6,139 92 246) / .4);color:inherit;border-radius:10px;padding:10px 15px;font-size:.85rem;font-weight:650;cursor:pointer}
+.df-file-button{position:relative;overflow:hidden}
+.df-file-button input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.df-file-button:focus-within{outline:2px solid var(--accent-light,#c4b5fd)}
+.df-file-button svg,.df-extra-empty svg{width:20px;height:20px;color:var(--accent-light,#c4b5fd)}
+.df-file-button.is-busy,.df-command-import button:disabled{opacity:.5;cursor:not-allowed}
+.df-extra-empty{display:grid;place-items:center;gap:9px;text-align:center;padding:24px;border:1px dashed rgb(var(--df-ink-8b5cf6,139 92 246) / .3);border-radius:14px;background:rgb(var(--df-ink-11131c,17 19 28) / .65)}
+.df-extra-empty svg{width:34px;height:34px}
+.df-extra-empty p{margin:0;color:var(--muted,#b5acc9);font-size:13px}
+.df-asset-list{display:grid;gap:10px}
+.df-asset-file,.df-command-import,.df-ending-card{border:1px solid rgb(var(--df-ink-8b5cf6,139 92 246) / .3);border-radius:14px;background:linear-gradient(140deg,rgb(var(--df-ink-8b5cf6,139 92 246) / .08),rgb(var(--df-ink-11131c,17 19 28) / .85));overflow:hidden}
+.df-asset-head{display:grid;grid-template-columns:56px minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:12px}
+.df-asset-head img,.df-asset-icon{width:56px;height:56px;object-fit:cover;border-radius:9px;background:rgb(var(--df-ink-171a25,23 26 37));display:grid;place-items:center}
+.df-asset-head input{min-width:0;width:100%;padding:10px;color:inherit;background:rgb(var(--df-ink-11131c,17 19 28));border:1px solid rgb(var(--df-ink-8b5cf6,139 92 246) / .25);border-radius:8px}
+.df-asset-head button{padding:8px;border-radius:8px;color:inherit;background:rgb(var(--df-ink-8b5cf6,139 92 246) / .12);border:1px solid rgb(var(--df-ink-8b5cf6,139 92 246) / .25)}
+.df-asset-details{padding:16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;border-top:1px solid rgb(var(--df-ink-8b5cf6,139 92 246) / .2)}
+.df-asset-details>small{grid-column:1/-1}
+.df-command-import{padding:16px;display:grid;gap:10px}
+.df-command-import h4{margin:0;color:var(--accent-light,#c4b5fd)}
+.df-command-import>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px;border:1px solid rgb(var(--df-ink-8b5cf6,139 92 246) / .16);border-radius:9px}
+.df-command-import>div>span{display:grid;gap:5px;overflow-wrap:anywhere;min-width:0}
+.df-command-import small{color:var(--muted,#b5acc9)}
+.df-ending-card{padding:18px;display:grid;gap:14px}
+.df-ending-upload{display:flex;align-items:center;gap:15px;flex-wrap:wrap}
+.df-ending-upload>img,.df-ending-upload>.df-extra-empty{width:min(100%,220px);max-height:160px;object-fit:contain;border-radius:10px}
+.df-ending-upload>div:last-child{display:grid;gap:8px}
+.df-command-settings,.df-mature-settings{margin-top:20px}
+.df-command-settings .studio-field{min-width:0}
+.df-command-settings .studio-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:12px}
+.df-command-settings .studio-input-frame{display:block}.df-command-settings .studio-input-frame>*{width:100%;color:inherit;background:rgb(var(--df-ink-11131c,17 19 28));border:1px solid rgb(var(--df-ink-8b5cf6,139 92 246) / .3);padding:10px;border-radius:8px}
+@media(max-width:620px){.df-asset-details{grid-template-columns:1fr}.df-asset-head{grid-template-columns:42px minmax(0,1fr) auto auto;gap:6px;padding:8px}.df-asset-head img{width:42px;height:42px}.df-asset-head button{font-size:12px;padding:6px}}

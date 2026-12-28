@@ -3,6 +3,8 @@ import BottomNav from "./components/BottomNav"
 import { readFavorites, ProfilePage, HistoryList } from "./components/WorldHub"
 import ForgeIcon from "./components/ForgeIcon"
 import ThemeSettings from "./components/ThemeSettings"
+import {MySlashCommands,MatureContentSettings} from "./components/CreatorExtras"
+import {mayPlayStory,ADULT_LOCK_MESSAGE,storyForAI} from "./game/creatorTools.js"
 import HologramCarousel from "./components/HologramCarousel"
 import CharacterCreator from "./components/CharacterStudio"
 import StoryCard, {StoryDetails} from "./components/StoryCard"
@@ -494,6 +496,7 @@ function LibraryPage({
 
 function SettingsPage({ coins, characters, stories, initialTab }) {
   const [selected,setSelected]=useState(null)
+  const [section,setSection]=useState("general")
   const future = [
     ["profile","Profile","Display name, profile photo, biography and public profile"],
     ["lock","Account security","Email address, password, two-factor authentication and sessions"],
@@ -509,6 +512,8 @@ function SettingsPage({ coins, characters, stories, initialTab }) {
         <span className="df-settings-emblem"><ForgeIcon name="settings"/></span>
         <div><h1>Settings</h1><p>Manage your account and Dreamforge experience.</p></div>
       </div>
+      <div className="df-profile-tabs" aria-label="Settings sections">{[["general","settings","General & theme"],["commands","commands","Slash commands"],["mature","lock","18+ content"]].map(([key,icon,label])=><button key={key} aria-pressed={section===key} onClick={()=>setSection(key)}><ForgeIcon name={icon}/>{label}</button>)}</div>
+      {section==="commands"?<MySlashCommands/>:section==="mature"?<MatureContentSettings/>:<>
       <section className="df-account-banner">
         <ProfileBadge image={readProfile().avatar}/><div className="df-account-identity"><h2>{readProfile().name||"Guest profile"}</h2><p>Adventures and characters are stored in this browser.</p></div>
         <div className="df-account-actions"><button disabled title="Account services are not connected">Log in</button><button disabled title="Account services are not connected">Create account</button><button disabled title="No account is signed in">Log out</button><small>Account services coming soon</small></div>
@@ -524,6 +529,7 @@ function SettingsPage({ coins, characters, stories, initialTab }) {
       <ThemeSettings initialTab={initialTab}/>
       <div className="df-future-heading"><h2>Account and preferences</h2><p>Planned settings · no account services connected yet.</p></div>
       <div className="df-future-grid">{future.map(([icon,label,description])=><button key={label} className={selected===label?"df-future-card active":"df-future-card"} onClick={()=>setSelected(selected===label?null:label)} aria-expanded={selected===label}><span className="df-future-icon"><ForgeIcon name={icon}/></span><span className="df-future-copy"><strong>{label}</strong><small>{description}</small>{selected===label&&<span className="df-future-note">Coming soon · this section is a preview only.</span>}</span><span className="df-future-status"><ForgeIcon name="lock"/><small>Planned</small></span></button>)}</div>
+      </>}
     </main>
   )
 }
@@ -679,6 +685,7 @@ function App() {
   ========================= */
 
   function startPlayingStory(story, fresh=false) {
+    if(!mayPlayStory(story)){alert(ADULT_LOCK_MESSAGE);return}
     if(fresh) story={...story,sourceStoryId:story.sourceStoryId||story.id,id:crypto.randomUUID()};
     let progress = null
     try {
@@ -688,6 +695,7 @@ function App() {
       return
     }
 
+    if(progress?.story&&!mayPlayStory(progress.story)){alert(ADULT_LOCK_MESSAGE);return}
     if (progress && Array.isArray(progress.messages) && progress.messages.length > 0) {
       const savedCharacter = characters.find(character => String(character.id) === String(progress.characterId))
       if (!savedCharacter) {
@@ -767,7 +775,7 @@ function App() {
       const beforeState=JSON.parse(JSON.stringify(saved.state))
       let result
       // Exclude base64 media and avatars; send only story/character text and recent turns.
-      const story=Object.fromEntries(Object.entries(playingStory).filter(([key])=>!["cover","media"].includes(key)))
+      const story=storyForAI(playingStory)
       const character=Object.fromEntries(Object.entries(playerCharacter).filter(([key])=>key!=="avatar"))
       const controller=new AbortController()
       const timeout=setTimeout(()=>controller.abort(),engine==="claude"?CLAUDE_TURN_TIMEOUT_MS:AI_TURN_TIMEOUT_MS)
@@ -788,7 +796,7 @@ function App() {
       } finally {clearTimeout(timeout)}
       // If another tab advanced the story while we waited, don't overwrite its save.
       if(loadTurnProgress().updatedAt!==saved.updatedAt) throw new Error("This adventure changed in another tab. Exit and reopen it before continuing.")
-      const updatedMessages=[...saved.messages,...(continuing?[]:[{id:crypto.randomUUID(),type:"player",text,beforeState}]),{id:crypto.randomUUID(),type:"ai",text:result.narration,receipts:result.receipts,engine:"ai",coinCost,storyMode:mode,provider:engine,...(continuing?{beforeState}:{})}]
+      const updatedMessages=[...saved.messages,...(continuing?[]:[{id:crypto.randomUUID(),type:"player",text,beforeState}]),{id:crypto.randomUUID(),type:"ai",text:result.narration,receipts:result.receipts,sceneImages:result.sceneImages||[],endingName:result.state.ending||"",engine:"ai",coinCost,storyMode:mode,provider:engine,...(continuing?{beforeState}:{})}]
       saveTurnProgress(updatedMessages,result.state,result.memory?.trim()?result.memory:saved.memory||"")
       setStoryMessages(updatedMessages)
       setCoins(current=>Math.max(0,current-coinCost))
@@ -807,7 +815,7 @@ function App() {
     const state=checkpoint||initialWorldState(playingStory)
     const warning="This rewrites the story from this message onward, removes later messages and rewinds AI memory. Your pinned notes are kept; review them if the story changes. "+(checkpoint?"Gameplay state returns to before this turn.":"No older checkpoint exists; gameplay stats reset to initial values.")+" Continue?"
     if(!window.confirm(warning)) return false
-    const next=replacement===null?previous:[...previous,{...target,text:replacement,receipts:[],edited:true}]
+    const next=replacement===null?previous:[...previous,{...target,text:replacement,receipts:[],sceneImages:[],endingName:"",edited:true}]
     if(!next.length) throw new Error("Keep at least one message in the adventure.")
     const restored=rewindMemory(saved,previous.length)
     saveTurnProgress(next,state,restored.memory,restored.memoryCheckpoints)

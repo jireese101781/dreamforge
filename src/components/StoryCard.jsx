@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import ForgeIcon from "./ForgeIcon"
 import {readFavorites,toggleFavorite,readComments,saveComment,removeComment,recommendStories,storyGenres,genreLabel} from "../storyCatalog.js"
+import {storyAudience,mayPlayStory} from "../game/creatorTools.js"
 import {readProfile} from "../profileData.js"
 import "./StoryCard.css"
 
@@ -11,7 +12,7 @@ function Cover({story}) {
 export default function StoryCard({story,onOpen,triggerLabel}) {
   return triggerLabel?<button className="holo-primary" onClick={()=>onOpen(story)}>{triggerLabel} →</button>:<button className="story-card story-card-button" data-genre={story.genre} onClick={()=>onOpen(story)} aria-label={"View details for "+story.title}>
     <div className="story-cover"><Cover story={story}/></div>
-    <div className="story-info"><h3>{story.title}</h3><p className="story-genre">{genreLabel(story)}</p><p>{story.description||"No description yet."}</p><span className="story-view-label">View story →</span></div>
+    <div className="story-info"><h3>{story.title}</h3><p className="story-genre">{genreLabel(story)}{storyAudience(story)==="18+"?" · 18+":""}</p><p>{story.description||"No description yet."}</p><span className="story-view-label">View story →</span></div>
   </button>
 }
 
@@ -43,8 +44,8 @@ export function StoryDetails({story,catalog=[],onClose,onOpen,onPlay,owned=false
       <div className="df-world-detail-hero">
         {story.cover&&<img className="df-world-backdrop" src={story.cover} alt=""/>}
         <div className="df-world-portrait"><Cover story={story}/></div>
-        <div className="df-world-title"><span className="df-world-kind"><ForgeIcon name="world"/>{owned?"Your created world":"Interactive story"}</span><h1>{story.title}</h1><p>Created by {owned?readProfile().name:story.creator||"Dreamforge"}</p><div className="story-details-tags">{[...new Set([...storyGenres(story),...tags].filter(Boolean))].map(t=><span key={t}>{t}</span>)}</div>
-          <div className="story-details-actions"><button className="story-play-button" onClick={()=>onPlay(story)}><ForgeIcon name="intro"/>Start new world</button><button className={"story-secondary-button "+(favorite?"active":"")} aria-pressed={favorite} onClick={updateFavorite}>{favorite?"♥ Favorited":"♡ Favorite"}</button></div>
+        <div className="df-world-title"><span className="df-world-kind"><ForgeIcon name="world"/>{owned?"Your created world":"Interactive story"}</span><h1>{story.title}</h1><p>Created by {owned?readProfile().name:story.creator||"Dreamforge"}</p><div className="story-details-tags">{[...new Set([...storyGenres(story),...tags,storyAudience(story)].filter(Boolean))].map(t=><span key={t}>{t}</span>)}</div>
+          <div className="story-details-actions"><button className="story-play-button" disabled={!mayPlayStory(story)} title={!mayPlayStory(story)?"Verified adult account required":undefined} onClick={()=>onPlay(story)}><ForgeIcon name={mayPlayStory(story)?"intro":"lock"}/>{mayPlayStory(story)?"Start new world":"18+ · locked"}</button><button className={"story-secondary-button "+(favorite?"active":"")} aria-pressed={favorite} onClick={updateFavorite}>{favorite?"♥ Favorited":"♡ Favorite"}</button></div>
           {notice&&<p role="alert">{notice}</p>}
         </div>
       </div>

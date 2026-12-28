@@ -19,11 +19,13 @@ export const SYSTEMS = [
   ...EXTRA_SYSTEMS
 ]
 
+// Hide retired authoring modules from new worlds while continuing to read old saves.
+export const CREATOR_SYSTEMS=SYSTEMS.filter(([id])=>!["simulation","worldEvents"].includes(id))
 export const PRESETS = {
   "Minimal": [],
-  "Fantasy RPG": ["npcs","health","mana","stats","progression","combat","inventory","relationships","simulation","quests","media","commands","endings","memory","skills","equipment","economy","conditions","worldEvents"],
-  "Romance": ["npcs","relationships","simulation","media","endings","memory","worldEvents"],
-  "Shared RPG": SYSTEMS.map(([id]) => id)
+  "Fantasy RPG": ["npcs","health","mana","stats","progression","combat","inventory","relationships","quests","media","commands","endings","memory","skills","equipment","economy","conditions"],
+  "Romance": ["npcs","relationships","media","endings","memory"],
+  "Shared RPG": CREATOR_SYSTEMS.map(([id]) => id)
 }
 
 export const MODES = [
@@ -59,7 +61,7 @@ export function readWorldConfig(story) {
   const saved = story?.worldConfig
   const defaults = Object.fromEntries(SYSTEMS.map(([id]) => [id, false]))
   // Legacy stories keep their existing health/inventory mechanics; new worlds opt in.
-  if (story && !saved) Object.assign(defaults, {health:true, combat:true, inventory:true, stats:!!story.customStats, media:!!story.media?.length, npcs:!!story.characterBehavior})
+  if (story && !saved) Object.assign(defaults, {health:true, combat:true, inventory:true, stats:!!story.customStats, media:!!(story.media?.length||story.mediaTriggers?.length), npcs:!!story.characterBehavior})
   const fields = {...DEFAULT_FIELDS, ...(saved?.fields || {})}
   if (!saved && story) {
     fields.prompt = story.aiInstructions || story.description || story.world || ""

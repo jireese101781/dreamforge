@@ -13,8 +13,8 @@ export const readFavorites=storage=>readArray("dreamforge_favorites",storage)
 const same=(a,b)=>String(a)===String(b)
 export function toggleFavorite(story,storage=globalThis.localStorage){
   const all=readFavorites(storage),exists=all.some(s=>same(s.id,story.id))
-  const {id,title,genre,genres,description,cover,creator,tags,category}=story
-  const next=exists?all.filter(s=>!same(s.id,id)):[...all,{id,title,genre,genres,description,cover,creator,tags,category}]
+  const {id,title,genre,genres,description,cover,creator,tags,category,audience}=story
+  const next=exists?all.filter(s=>!same(s.id,id)):[...all,{id,title,genre,genres,description,cover,creator,tags,category,audience}]
   storage.setItem("dreamforge_favorites",JSON.stringify(next))
   return next
 }
